@@ -120,6 +120,7 @@ def _worker(job_id: str, resume: bool = False):
             progress_cb=lambda m: _update(job_id, message=m),
             on_submit=lambda info: _update(job_id, fal=info),
             resume=job.get("fal") if resume else None,
+            views={v: str(job_dir / f) for v, f in (job.get("views") or {}).items()},
         )
         files = {"glb": Path(result.glb_path).name}
         if result.thumbnail_path:
@@ -146,7 +147,10 @@ def config():
         "mock": providers.MOCK,
         "models": [
             {"key": k, **{f: v[f] for f in ("label", "description", "est_cost", "kind")},
-             "price": providers.PRICES.get(k, {})}
+             "price": providers.PRICES.get(k, {}),
+             # extra reference photos: None = not supported
+             "views": ({"positional": bool(providers.VIEW_SUPPORT[k].get("positional"))}
+                       if k in providers.VIEW_SUPPORT else None)}
             for k, v in providers.MODELS.items()
         ],
         "animations": providers.ANIMATIONS,
@@ -167,28 +171,49 @@ def balance(refresh: bool = False):
     return {**_balance_cache["data"], "checked_at": _balance_cache["at"]}
 
 
+IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif")
+
+
+async def _read_image(upload: UploadFile, what: str) -> tuple[bytes, str]:
+    ext = Path(upload.filename or "upload.png").suffix.lower() or ".png"
+    if ext not in IMAGE_EXTS:
+        raise HTTPException(400, f"Unsupported {what} type '{ext}'")
+    data = await upload.read()
+    if len(data) > 20 * 1024 * 1024:
+        raise HTTPException(400, f"{what.capitalize()} too large (max 20 MB)")
+    return data, ext
+
+
 @app.post("/api/jobs")
 async def create_job(
     image: UploadFile = File(...),
     model: str = Form(...),
     options: str = Form("{}"),
+    view_left: UploadFile | None = File(None),
+    view_back: UploadFile | None = File(None),
+    view_right: UploadFile | None = File(None),
 ):
     if model not in providers.MODELS:
         raise HTTPException(400, f"Unknown model '{model}'")
     if providers.MODELS[model].get("kind", "image") != "image":
         raise HTTPException(400, f"'{model}' works on an existing 3D model — run it from the library")
-    ext = Path(image.filename or "upload.png").suffix.lower() or ".png"
-    if ext not in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"):
-        raise HTTPException(400, f"Unsupported image type '{ext}'")
-    data = await image.read()
-    if len(data) > 20 * 1024 * 1024:
-        raise HTTPException(400, "Image too large (max 20 MB)")
+    data, ext = await _read_image(image, "image")
+    view_data = {}
+    for name, up in (("left", view_left), ("back", view_back), ("right", view_right)):
+        if up is not None and up.filename:
+            view_data[name] = await _read_image(up, f"{name} view")
 
     job_id = uuid.uuid4().hex[:12]
     job_dir = JOBS_DIR / job_id
     job_dir.mkdir(parents=True)
     input_name = f"input{ext}"
     (job_dir / input_name).write_bytes(data)
+    # keep only the views this model will actually use
+    views = {}
+    for name in providers.usable_views(model, {k: True for k in view_data}):
+        vdata, vext = view_data[name]
+        (job_dir / f"view_{name}{vext}").write_bytes(vdata)
+        views[name] = f"view_{name}{vext}"
 
     try:
         opts = json.loads(options)
@@ -196,6 +221,7 @@ async def create_job(
         opts = {}
     if not isinstance(opts, dict):
         opts = {}
+    opts["multiview"] = bool(views)  # priced by some models; set from what was actually sent
 
     with _lock:
         jobs[job_id] = {
@@ -206,6 +232,7 @@ async def create_job(
             "model_label": providers.MODELS[model]["label"],
             "options": opts,
             "input_image": input_name,
+            **({"views": views} if views else {}),
             "original_name": image.filename,
             "created_at": time.time(),
             "est_cost_usd": providers.estimate_cost(model, opts),
@@ -215,6 +242,66 @@ async def create_job(
 
     _start(job_id)
     return jobs[job_id]
+
+
+# ---- concept images: text → image, used as the input for image-to-3D ----
+CONCEPTS_DIR = DATA / "concepts"
+CONCEPTS_FILE = DATA / "concepts.json"
+
+
+def _load_concepts() -> list:
+    try:
+        return json.loads(CONCEPTS_FILE.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return []
+
+
+def _concepts_summary(items: list) -> dict:
+    return {
+        "items": [{**c, "url": f"/api/concepts/file/{c['file']}"} for c in reversed(items[-24:])],
+        "total_cost": round(sum(c.get("cost", 0) for c in items), 3),
+        "models": {k: {f: v[f] for f in ("label", "note", "price")} for k, v in providers.CONCEPT_MODELS.items()},
+    }
+
+
+@app.get("/api/concepts")
+def list_concepts():
+    return _concepts_summary(_load_concepts())
+
+
+@app.post("/api/concepts")
+def create_concepts(payload: dict):
+    """Generate 1–4 concept images from a prompt (blocking; runs in FastAPI's
+    threadpool). They're kept under data/concepts so picks survive a reload."""
+    prompt = (payload.get("prompt") or "").strip()
+    model = payload.get("model") or "flux2-flash"
+    if not prompt:
+        raise HTTPException(400, "Describe the object first")
+    if model not in providers.CONCEPT_MODELS:
+        raise HTTPException(400, f"Unknown image model '{model}'")
+    count = max(1, min(4, int(payload.get("count") or 1)))
+    try:
+        paths = providers.generate_concepts(model, prompt[:1000], count, str(CONCEPTS_DIR),
+                                            optimize=bool(payload.get("optimize", True)))
+    except Exception as e:
+        raise HTTPException(502, str(e)[:500])
+    cost = 0 if providers.MOCK else providers.CONCEPT_MODELS[model]["price"]
+    with _lock:
+        items = _load_concepts()
+        new = [{"file": Path(p).name, "prompt": prompt[:1000], "model": model,
+                "created_at": time.time(), "cost": cost} for p in paths]
+        items.extend(new)
+        CONCEPTS_FILE.write_text(json.dumps(items, indent=1), encoding="utf-8")
+    out = _concepts_summary(items)
+    out["new"] = [f"/api/concepts/file/{c['file']}" for c in new]
+    return out
+
+
+@app.get("/api/concepts/file/{name}")
+def concept_file(name: str):
+    if not re.fullmatch(r"concept-\d+-\d\.(png|jpg|jpeg|webp)", name) or not (CONCEPTS_DIR / name).exists():
+        raise HTTPException(404, "No such image")
+    return FileResponse(CONCEPTS_DIR / name)
 
 
 # ---- clip library: reusable animations (Meshy rigs share one skeleton, so a

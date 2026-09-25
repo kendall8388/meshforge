@@ -28,13 +28,46 @@
 </header>
 
 <div id="left">
-  <h3>1 · Input image</h3>
-  <div id="drop">
-    <div id="dropText">Drop an image here, paste one<br>(Ctrl+V), or click to browse</div>
-    <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
-    <img id="preview" alt="">
-    <div id="imgInfo"><div id="imgName"></div><div id="imgMeta"></div></div>
-    <button id="imgClear" title="Remove image" aria-label="Remove image">✕</button>
+  <div class="stepHead">
+    <h3>1 · Input</h3>
+    <div class="seg" role="tablist" aria-label="Input type">
+      <button id="tabImage" role="tab" aria-selected="true" class="on">Image</button>
+      <button id="tabText" role="tab" aria-selected="false">Text</button>
+    </div>
+  </div>
+  <div id="imagePane">
+    <div id="drop">
+      <div id="dropText">Drop an image here, paste one<br>(Ctrl+V), or click to browse<br><span class="hint">several images = one model each</span></div>
+      <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple hidden>
+      <img id="preview" alt="">
+      <div id="imgInfo"><div id="imgName"></div><div id="imgMeta"></div></div>
+      <button id="imgClear" title="Remove image" aria-label="Remove image">✕</button>
+    </div>
+    <div id="batchStrip" hidden></div>
+    <div id="viewsBox" hidden>
+      <div class="viewsHead">Extra views <span class="hint">optional · sharper backs &amp; sides</span></div>
+      <div class="viewSlots">
+        <div class="viewSlot" data-view="left" tabindex="0" role="button" aria-label="Add left view"><span>+ Left</span></div>
+        <div class="viewSlot" data-view="back" tabindex="0" role="button" aria-label="Add back view"><span>+ Back</span></div>
+        <div class="viewSlot" data-view="right" tabindex="0" role="button" aria-label="Add right view"><span>+ Right</span></div>
+      </div>
+      <input type="file" id="viewInput" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+      <div id="viewsNote" class="hint"></div>
+    </div>
+  </div>
+  <div id="textPane" hidden>
+    <textarea id="conceptPrompt" rows="3" placeholder="Describe the object — e.g. “a weathered bronze dragon statue on a round base”"></textarea>
+    <div class="conceptRow">
+      <select id="conceptModel" aria-label="Image model"></select>
+      <select id="conceptCount" aria-label="Number of images">
+        <option value="1">1 image</option><option value="2">2 images</option>
+        <option value="3">3 images</option><option value="4" selected>4 images</option>
+      </select>
+    </div>
+    <label class="opt"><input type="checkbox" id="conceptOptimize" checked> Optimize for 3D <span class="hint">(plain background, whole object)</span></label>
+    <button id="conceptGo" class="btn2">Create images</button>
+    <div id="conceptGrid"></div>
+    <div class="hint" id="conceptHint">Pick an image to use it as the input, then generate the 3D model as usual.</div>
   </div>
 
   <h3>2 · Model</h3>

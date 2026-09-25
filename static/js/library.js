@@ -4,7 +4,7 @@ import { $, ago, confirmDlg, errText, esc, money, toast } from './util.js';
 import { camera, renderer, scene } from './viewer.js';
 import { clearViewer, modelLoading, setBanner, showModel } from './model.js';
 import { refreshBalance } from './header.js';
-import { IMAGE_RE, cfg, setImage } from './generate.js';
+import { IMAGE_RE, cfg, conceptSpend, setImages } from './generate.js';
 import { openRemeshModal, openRetexModal, openRigModal } from './actions.js';
 
 // banner for the selected job: progress while running, error if it failed
@@ -79,7 +79,7 @@ async function refreshJobs() {
   // skip the rebuild when nothing visible changed — avoids thumbnail flicker and lost hover/focus.
   // The minute bucket keeps "5m ago" labels fresh.
   const query = $('libSearch').value.trim().toLowerCase();
-  const sig = JSON.stringify([jobsList, S.selectedJob, query, Math.floor(Date.now() / 60000)]);
+  const sig = JSON.stringify([jobsList, S.selectedJob, query, conceptSpend, Math.floor(Date.now() / 60000)]);
   if (sig === refreshJobs._sig) return;
   refreshJobs._sig = sig;
   const focusedId = document.activeElement?.closest?.('.job')?.dataset.id;
@@ -90,9 +90,13 @@ async function refreshJobs() {
     `${jobName(j)} ${j.original_name || ''} ${j.model_label}`.toLowerCase().includes(query)) : jobsList;
   $('emptyLib').style.display = shown.length ? 'none' : 'block';
   $('emptyLib').textContent = jobsList.length ? `No matches for "${query}"` : 'No generations yet';
-  const spent = jobsList.filter(j => j.status === 'done').reduce((s, j) => s + (j.est_cost_usd || 0), 0);
+  const runs = jobsList.filter(j => j.status === 'done').reduce((s, j) => s + (j.est_cost_usd || 0), 0);
+  const spent = runs + conceptSpend;
   $('spend').hidden = !spent;
-  $('spend').textContent = `≈ ${money(spent)} spent on ${jobsList.filter(j => j.status === 'done' && j.est_cost_usd).length} paid runs`;
+  $('spend').textContent = `≈ ${money(spent)} spent on ${jobsList.filter(j => j.status === 'done' && j.est_cost_usd).length} paid runs` +
+    (conceptSpend ? ` + concept images` : '');
+  $('spend').title = `3D runs ~${money(runs)}` + (conceptSpend ? ` · concept images ~${money(conceptSpend)}` : '') +
+    ' — estimated from list prices; check your fal.ai dashboard for exact billing';
   // the selected job drives the banner/viewer even when filtered out of the list
   const selJ = jobsList.find(j => j.id === S.selectedJob);
   if (selJ) {
@@ -281,8 +285,9 @@ vwrap.ondrop = e => {
   e.preventDefault();
   const f = e.dataTransfer.files[0];
   if (!f) return;
-  // images dropped on the viewer become the generation input; anything else is an import
-  if (f.type.startsWith('image/') || IMAGE_RE.test(f.name)) setImage(f); else importGlb(f);
+  // images dropped on the viewer become the generation input (several = batch); anything else is an import
+  const imgs = [...e.dataTransfer.files].filter(x => x.type.startsWith('image/') || IMAGE_RE.test(x.name));
+  if (imgs.length) setImages(imgs); else importGlb(f);
 };
 
 // ---------- thumbnail capture (for imports / jobs without one) ----------

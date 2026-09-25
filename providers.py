@@ -184,8 +184,8 @@ PRICES = {
     "rodin-fast":       {"base": 0.10},
     "hunyuan-31-rapid": {"base": 0.225, "pbr": 0.15},
     "tripo-h31":        {"base": 0.30, "hd_texture": 0.10, "detailed_geometry": 0.20, "quad": 0.05},
-    "hunyuan-31-pro":   {"base": 0.375, "pbr": 0.15},
-    "hunyuan3d-v3":     {"base": 0.375, "pbr": 0.15},
+    "hunyuan-31-pro":   {"base": 0.375, "pbr": 0.15, "multiview": 0.15},
+    "hunyuan3d-v3":     {"base": 0.375, "pbr": 0.15, "multiview": 0.15},
     "rodin-v25":        {"base": 0.40},
     "meshy-6":          {"base": 0.80},
     "tripo-p2":         {"base": 1.10, "texture_quality": {"detailed": 0.10, "extreme": 0.20}},
@@ -195,6 +195,34 @@ PRICES = {
     "meshy-remesh":     {"base": 0.20},
     "meshy-retexture":  {"base": 0.30},
 }
+
+
+# Extra reference photos (besides the main front image) a model can use.
+# "fal_id" switches to the model's multi-image endpoint when views are given;
+# "positional" models read [front, left, back, right] by position, so a
+# missing view ends the list (e.g. no left → back and right are dropped).
+VIEW_ORDER = ["left", "back", "right"]
+VIEW_SUPPORT = {
+    "meshy-71":       {"fal_id": "meshy/v7.1/multi-image-to-3d"},
+    "tripo-h31":      {"fal_id": "tripo3d/h3.1/multiview-to-3d", "positional": True},
+    "rodin-fast":     {},
+    "rodin-v25":      {},
+    "hunyuan-31-pro": {},
+    "hunyuan3d-v3":   {},
+}
+
+
+def usable_views(model_key: str, views: dict | None) -> list[str]:
+    """Names of the given views this model will actually receive, in order."""
+    if not views or model_key not in VIEW_SUPPORT:
+        return []
+    names = []
+    for v in VIEW_ORDER:
+        if views.get(v):
+            names.append(v)
+        elif VIEW_SUPPORT[model_key].get("positional"):
+            break
+    return names
 
 
 def estimate_cost(model_key: str, options: dict) -> float:
@@ -234,6 +262,73 @@ def get_balance() -> dict:
         return {"available": False, "reason": "error", "detail": "No credits in response"}
     return {"available": True, "balance": credits["current_balance"],
             "currency": credits.get("currency", "USD")}
+
+
+# ---- text → concept image (the input for image-to-3D) ----
+CONCEPT_MODELS = {
+    "flux2-flash": {
+        "label": "FLUX.2 [flash]", "fal_id": "fal-ai/flux-2/flash",
+        "note": "fast drafts", "price": 0.0053,  # $0.005/MP × 1024² ≈ 1.05 MP
+    },
+    "nano-banana": {
+        "label": "Nano Banana (Gemini)", "fal_id": "fal-ai/nano-banana",
+        "note": "best prompt following", "price": 0.039,
+    },
+}
+# Appended when "optimize for 3D" is on: image-to-3D models want one isolated,
+# fully visible object on a plain background.
+CONCEPT_SUFFIX = (". Single object, centered, entire object in frame, three-quarter front view, "
+                  "plain white background, soft even studio lighting, no text, 3D model reference")
+
+
+def _placeholder_png(path: Path, seed: int):
+    """Mock-mode stand-in: a small gradient PNG with a coloured disc."""
+    import zlib
+    w = h = 256
+    hue = [(230, 90, 90), (90, 170, 230), (120, 200, 120), (220, 180, 80)][seed % 4]
+    rows = bytearray()
+    for y in range(h):
+        rows.append(0)
+        for x in range(w):
+            inside = (x - 128) ** 2 + (y - 128) ** 2 < 70 ** 2
+            rows += bytes(hue if inside else (245, 245, 248))
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    png += chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b"")
+    path.write_bytes(png)
+
+
+def generate_concepts(model_key: str, prompt: str, count: int, out_dir: str, optimize: bool = True) -> list[str]:
+    """Text → 1–4 images via a fal text-to-image model (synchronous endpoint).
+    Returns the saved file paths."""
+    m = CONCEPT_MODELS[model_key]
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    stem = f"concept-{int(time.time() * 1000)}"
+    if MOCK:
+        time.sleep(1)
+        paths = [out / f"{stem}-{i}.png" for i in range(count)]
+        for i, p in enumerate(paths):
+            _placeholder_png(p, i)
+        return [str(p) for p in paths]
+    full = prompt.strip() + (CONCEPT_SUFFIX if optimize else "")
+    payload = {"prompt": full, "num_images": count, "output_format": "png"}
+    if model_key == "flux2-flash":
+        payload["image_size"] = "square_hd"
+    else:
+        payload["aspect_ratio"] = "1:1"
+    with httpx.Client(headers={"Authorization": f"Key {FAL_KEY}"}, timeout=180) as client:
+        r = client.post(f"https://fal.run/{m['fal_id']}", json=payload)
+        _raise_for(r, "Image generation")
+        images = r.json().get("images") or []
+        if not images:
+            raise RuntimeError("The image model returned no images")
+        paths = []
+        for i, im in enumerate(images[:count]):
+            ext = _url_ext(im["url"]) or ".png"
+            paths.append(_download(client, im["url"], out / f"{stem}-{i}{ext}"))
+        return paths
 
 
 @dataclass
@@ -289,28 +384,39 @@ def bake_yaw_rotation(glb_path: str, degrees: float):
     p.write_bytes(out)
 
 
+UPLOAD_TYPES = {
+    ".glb": "model/gltf-binary", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif",
+}
+
+
 def _upload_to_fal(client: httpx.Client, path: str) -> str:
     """Upload a local file to fal's CDN storage (free); returns a public URL."""
     p = Path(path)
+    ctype = UPLOAD_TYPES.get(p.suffix.lower(), "application/octet-stream")
     r = client.post(
         f"{REST_BASE}/storage/upload/initiate",
         params={"storage_type": "fal-cdn-v3"},
-        json={"content_type": "model/gltf-binary", "file_name": p.name},
+        json={"content_type": ctype, "file_name": p.name},
     )
     _raise_for(r, "Upload to fal storage")
     info = r.json()
     up = client.put(
         info["upload_url"],
         content=p.read_bytes(),
-        headers={"Content-Type": "model/gltf-binary"},
+        headers={"Content-Type": ctype},
         timeout=300,
     )
     _raise_for(up, "Upload to fal storage")
     return info["file_url"]
 
 
-def _build_input(model_key: str, source_url: str, options: dict) -> dict:
-    """source_url: image data URI for kind=image, fal storage URL for kind=mesh."""
+def _build_input(model_key: str, source_url: str, options: dict, view_urls: dict | None = None) -> dict:
+    """source_url: image data URI / URL for kind=image, fal storage URL for kind=mesh.
+    view_urls: {"left"|"back"|"right": url} extra reference photos (already
+    filtered by usable_views)."""
+    view_urls = view_urls or {}
+    extra = [view_urls[v] for v in VIEW_ORDER if v in view_urls]
     if model_key == "trellis-2":
         payload = {"image_url": source_url}
         if options.get("resolution") in ("512", "1024", "1536"):
@@ -323,7 +429,7 @@ def _build_input(model_key: str, source_url: str, options: dict) -> dict:
     if model_key in ("rodin-fast", "rodin-v25"):
         # full v2.5 defaults to material "All" (PBR + Shaded variants); pin it
         # to one so the result has a single main mesh, as with Fast
-        payload = {"image_urls": [source_url],
+        payload = {"image_urls": [source_url, *extra],
                    "material": "PBR" if options.get("pbr") else "Shaded"}
         if options.get("hd_texture"):
             payload["hd_texture"] = True
@@ -331,7 +437,8 @@ def _build_input(model_key: str, source_url: str, options: dict) -> dict:
             payload["seed"] = int(options["seed"])
         return payload
     if model_key == "tripo-h31":
-        payload = {"image_url": source_url}
+        # multiview endpoint takes [front, left, back, right] positionally
+        payload = {"image_urls": [source_url, *extra]} if extra else {"image_url": source_url}
         if options.get("hd_texture"):
             payload["texture_quality"] = "detailed"
         if options.get("detailed_geometry"):
@@ -352,6 +459,9 @@ def _build_input(model_key: str, source_url: str, options: dict) -> dict:
         return payload
     if model_key in ("hunyuan3d-v3", "hunyuan-31-pro", "hunyuan-31-rapid"):
         payload = {"input_image_url": source_url}
+        if model_key != "hunyuan-31-rapid":
+            for v, url in view_urls.items():
+                payload[f"{v}_image_url"] = url
         if options.get("pbr"):
             payload["enable_pbr"] = True
         if options.get("seed") and model_key != "hunyuan-31-rapid":  # Rapid has no seed
@@ -359,6 +469,8 @@ def _build_input(model_key: str, source_url: str, options: dict) -> dict:
         return payload
     if model_key in ("meshy-6", "meshy-71"):
         payload = {"image_url": source_url, "should_texture": True}
+        if extra and model_key == "meshy-71":  # multi-image endpoint: 1–4 photos
+            payload = {"image_urls": [source_url, *extra], "should_texture": True}
         if options.get("pbr"):
             payload["enable_pbr"] = True
         if options.get("topology") in ("quad", "triangle"):
@@ -469,8 +581,11 @@ def _score_glb(name: str) -> int:
 
 
 def generate(model_key: str, input_path: str, options: dict, out_dir: str,
-             progress_cb=None, on_submit=None, resume: dict | None = None) -> GenerationResult:
+             progress_cb=None, on_submit=None, resume: dict | None = None,
+             views: dict | None = None) -> GenerationResult:
     """Blocking call: submits to fal queue, polls until done, downloads files.
+
+    views: {"left"|"back"|"right": local image path} extra reference photos.
 
     on_submit(info) is called with {status_url, response_url, submitted_at}
     as soon as fal accepts the job, so the caller can persist it. Passing that
@@ -501,15 +616,24 @@ def generate(model_key: str, input_path: str, options: dict, out_dir: str,
             started = resume.get("submitted_at") or time.time()
             report("Reconnecting to fal.ai job…")
         else:
+            use_views = usable_views(model_key, views)
+            view_urls = {}
             if model.get("kind") == "mesh":
                 report("Uploading model to fal storage…")
                 source_url = _upload_to_fal(client, input_path)
+            elif use_views:
+                # several photos would make a huge inline request — upload them instead
+                report(f"Uploading {len(use_views) + 1} photos to fal storage…")
+                source_url = _upload_to_fal(client, input_path)
+                view_urls = {v: _upload_to_fal(client, views[v]) for v in use_views}
             else:
                 source_url = _image_to_data_uri(input_path)
-            payload = _build_input(model_key, source_url, options)
+            payload = _build_input(model_key, source_url, options, view_urls)
+            fal_id = VIEW_SUPPORT.get(model_key, {}).get("fal_id") if use_views else None
+            fal_id = fal_id or model["fal_id"]
 
             report("Submitting job to fal.ai…")
-            resp = client.post(f"{QUEUE_BASE}/{model['fal_id']}", json=payload)
+            resp = client.post(f"{QUEUE_BASE}/{fal_id}", json=payload)
             _raise_for(resp, "Submit")
             sub = resp.json()
             status_url = sub.get("status_url")

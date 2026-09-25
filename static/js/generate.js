@@ -1,11 +1,11 @@
 // Input image, model picker + options, cost estimate, and starting a generation.
 import { S } from './state.js';
 import { $, confirmDlg, errText, esc, money, store, toast } from './util.js';
-import { balanceInfo } from './header.js';
+import { balanceInfo, refreshBalance } from './header.js';
 import { refreshJobs } from './library.js';
 
 // ---------- app state ----------
-let cfg = null, selectedModel = 'trellis-2', imageFile = null;
+let cfg = null, selectedModel = 'trellis-2';
 
 // model -> options panel (model families share one)
 const OPT_DIVS = {
@@ -35,6 +35,7 @@ function selectModel(key) {
   if (panel && selCard && panel.parentElement !== selCard.querySelector('.optSlot'))
     selCard.querySelector('.optSlot').appendChild(panel);
   saveGenPrefs();
+  renderViews();  // which extra views this model can use
   updateGenerateBtn();
 }
 // price tiers for grouping the picker, by default-options price
@@ -93,41 +94,88 @@ async function loadConfig() {
 }
 for (const id of OPT_CTRLS) $(id).addEventListener('change', () => { saveGenPrefs(); updateGenerateBtn(); });
 
-// upload widget
+
+// ---------- input: one image, a batch, or text → concept images ----------
 const drop = $('drop'), fileInput = $('fileInput');
+const IMAGE_RE = /\.(png|jpe?g|webp|gif|avif)$/i;
+const isImage = f => f.type.startsWith('image/') || IMAGE_RE.test(f.name);
+let images = [];  // 1 = normal run, 2+ = batch (one model per image)
+const VIEW_NAMES = ['left', 'back', 'right'];
+const views = { left: null, back: null, right: null };  // extra reference photos (single-image runs)
+
+const blobUrls = new Map();
+function urlFor(f) {
+  if (!blobUrls.has(f)) blobUrls.set(f, URL.createObjectURL(f));
+  return blobUrls.get(f);
+}
+function forget(f) {
+  if (f && blobUrls.has(f)) { URL.revokeObjectURL(blobUrls.get(f)); blobUrls.delete(f); }
+}
+
+function setImages(files) {
+  files = [...files];
+  const ok = files.filter(isImage), bad = files.filter(f => !isImage(f));
+  if (bad.length) toast(`${bad.length === 1 ? `"${bad[0].name}" isn't` : `${bad.length} files aren't`} a supported image — use PNG, JPG, WebP, GIF or AVIF.`);
+  if (!ok.length) return;
+  images.forEach(forget);
+  VIEW_NAMES.forEach(v => { forget(views[v]); views[v] = null; });  // views belong to the old object
+  images = ok;
+  renderInput();
+}
+const setImage = f => setImages([f]);
+
+function renderInput() {
+  const img = $('preview'), f = images[0];
+  drop.classList.toggle('has', !!f);
+  if (!f) {
+    img.removeAttribute('src');
+    drop.title = '';
+  } else if (images.length > 1) {
+    img.onload = null;
+    img.src = urlFor(f);
+    $('imgName').textContent = `${images.length} images · batch`;
+    $('imgMeta').textContent = 'One model per image';
+    drop.title = 'Click, drop or paste to replace the batch';
+  } else {
+    const size = `${(f.size / 1048576).toFixed(1)} MB`;
+    img.onload = () => { $('imgMeta').textContent = `${img.naturalWidth} × ${img.naturalHeight} · ${size}`; };
+    img.src = urlFor(f);
+    $('imgName').textContent = f.name;
+    $('imgMeta').textContent = size;
+    drop.title = `${f.name} — click, drop or paste to replace`;
+  }
+  const strip = $('batchStrip');
+  strip.hidden = images.length < 2;
+  strip.innerHTML = '';
+  if (images.length > 1) images.forEach((im, i) => {
+    const d = document.createElement('div');
+    d.className = 'bthumb';
+    d.title = im.name;
+    const pic = document.createElement('img');
+    pic.alt = '';
+    pic.src = urlFor(im);
+    const x = document.createElement('button');
+    x.textContent = '✕';
+    x.setAttribute('aria-label', `Remove ${im.name}`);
+    x.onclick = () => { forget(im); images.splice(i, 1); renderInput(); };
+    d.append(pic, x);
+    strip.appendChild(d);
+  });
+  renderViews();
+  updateGenerateBtn();
+}
+
 drop.onclick = () => fileInput.click();
 drop.ondragover = e => { e.preventDefault(); drop.classList.add('drag'); };
 drop.ondragleave = () => drop.classList.remove('drag');
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove('drag'); if (e.dataTransfer.files[0]) setImage(e.dataTransfer.files[0]); };
-fileInput.onchange = () => { if (fileInput.files[0]) setImage(fileInput.files[0]); fileInput.value = ''; };
-const IMAGE_RE = /\.(png|jpe?g|webp|gif|avif)$/i;
-function setImage(f) {
-  if (!f.type.startsWith('image/') && !IMAGE_RE.test(f.name)) {
-    toast(`"${f.name}" isn't a supported image — use PNG, JPG, WebP, GIF or AVIF.`);
-    return;
-  }
-  imageFile = f;
-  const img = $('preview');
-  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
-  img.onload = () => {
-    $('imgMeta').textContent = `${img.naturalWidth} × ${img.naturalHeight} · ${(f.size / 1024 / 1024).toFixed(1)} MB`;
-  };
-  img.src = URL.createObjectURL(f);
-  $('imgName').textContent = f.name;
-  $('imgMeta').textContent = '';
-  drop.title = `${f.name} — click, drop or paste to replace`;
-  drop.classList.add('has');
-  updateGenerateBtn();
-}
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('drag'); if (e.dataTransfer.files.length) setImages(e.dataTransfer.files); };
+fileInput.onchange = () => { if (fileInput.files.length) setImages(fileInput.files); fileInput.value = ''; };
 $('imgClear').onclick = e => {
   e.stopPropagation();  // don't open the file picker
-  imageFile = null;
-  const img = $('preview');
-  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
-  img.removeAttribute('src');
-  drop.classList.remove('has');
-  drop.title = '';
-  updateGenerateBtn();
+  images.forEach(forget);
+  images = [];
+  VIEW_NAMES.forEach(v => { forget(views[v]); views[v] = null; });
+  renderInput();
 };
 // paste an image from the clipboard (screenshots, "copy image" in a browser)
 document.addEventListener('paste', e => {
@@ -139,7 +187,179 @@ document.addEventListener('paste', e => {
   setImage(new File([f], `pasted-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.${ext}`, { type: f.type }));
 });
 
-// generate
+// ---- extra reference views ----
+const modelCfg = () => cfg?.models.find(m => m.key === selectedModel);
+// mirrors providers.usable_views: positional models stop at the first missing view
+function usableViews() {
+  const mv = modelCfg()?.views;
+  if (!mv || images.length !== 1) return [];
+  const out = [];
+  for (const v of VIEW_NAMES) {
+    if (views[v]) out.push(v);
+    else if (mv.positional) break;
+  }
+  return out;
+}
+function renderViews() {
+  const m = modelCfg(), given = VIEW_NAMES.filter(v => views[v]);
+  const box = $('viewsBox');
+  box.hidden = images.length !== 1 || (!m?.views && !given.length);
+  if (box.hidden) return;
+  const used = usableViews();
+  for (const slot of box.querySelectorAll('.viewSlot')) {
+    const v = slot.dataset.view, f = views[v], Label = v[0].toUpperCase() + v.slice(1);
+    slot.classList.toggle('has', !!f);
+    slot.classList.toggle('off', !!f && !used.includes(v));
+    slot.setAttribute('aria-label', f ? `Replace ${v} view` : `Add ${v} view`);
+    slot.innerHTML = f ? `<img alt=""><span class="vlabel">${Label}</span><button class="vclear" aria-label="Remove ${v} view">✕</button>`
+      : `<span>+ ${Label}</span>`;
+    if (f) {
+      slot.querySelector('img').src = urlFor(f);
+      slot.querySelector('.vclear').onclick = e => {
+        e.stopPropagation();
+        forget(views[v]);
+        views[v] = null;
+        renderViews();
+        updateGenerateBtn();
+      };
+    }
+  }
+  let note;
+  if (!m?.views) note = `${m?.label || 'This model'} only uses the front image — Meshy 7.1, Tripo H3.1, Rodin and Hunyuan 3D Pro / v3 can use extra views.`;
+  else if (used.length < given.length) note = 'Tripo reads views in order left → back → right, so a missing view skips the ones after it (dimmed).';
+  else if (m.price?.multiview) note = `Extra views add $${m.price.multiview.toFixed(2)} on ${m.label}.`;
+  else note = 'Photos of the same object from the side and back — no extra cost.';
+  $('viewsNote').textContent = note;
+}
+function setRefView(v, f) {
+  if (!isImage(f)) { toast(`"${f.name}" isn't a supported image`); return; }
+  forget(views[v]);
+  views[v] = f;
+  renderViews();
+  updateGenerateBtn();
+}
+let viewTarget = null;
+for (const slot of document.querySelectorAll('.viewSlot')) {
+  const pick = () => { viewTarget = slot.dataset.view; $('viewInput').click(); };
+  slot.onclick = pick;
+  slot.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+  slot.ondragover = e => { e.preventDefault(); e.stopPropagation(); slot.classList.add('drag'); };
+  slot.ondragleave = () => slot.classList.remove('drag');
+  slot.ondrop = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    slot.classList.remove('drag');
+    if (e.dataTransfer.files[0]) setRefView(slot.dataset.view, e.dataTransfer.files[0]);
+  };
+}
+$('viewInput').onchange = () => {
+  if ($('viewInput').files[0] && viewTarget) setRefView(viewTarget, $('viewInput').files[0]);
+  $('viewInput').value = '';
+};
+
+// ---- Image / Text tabs ----
+function showTab(t) {
+  for (const [id, name] of [['tabImage', 'image'], ['tabText', 'text']]) {
+    $(id).classList.toggle('on', t === name);
+    $(id).setAttribute('aria-selected', t === name);
+  }
+  $('imagePane').hidden = t !== 'image';
+  $('textPane').hidden = t !== 'text';
+  if (t === 'text') { loadConcepts(); $('conceptPrompt').focus(); }
+}
+$('tabImage').onclick = () => showTab('image');
+$('tabText').onclick = () => showTab('text');
+
+// ---- text → concept images (the input for image-to-3D) ----
+let conceptInfo = null;  // { models, items, total_cost }
+let conceptSpend = 0;    // shown in the library's spend tally
+async function loadConcepts() {
+  try { conceptInfo = await (await fetch('/api/concepts')).json(); } catch { return; }
+  conceptSpend = conceptInfo.total_cost || 0;
+  const sel = $('conceptModel');
+  if (!sel.options.length) {
+    for (const [k, m] of Object.entries(conceptInfo.models)) sel.add(new Option(`${m.label} · ${m.note}`, k));
+    const saved = store.get('concept');
+    if (saved?.model in conceptInfo.models) sel.value = saved.model;
+    if (saved?.count) $('conceptCount').value = saved.count;
+  }
+  renderConcepts();
+  updateConceptBtn();
+}
+function updateConceptBtn() {
+  const m = conceptInfo?.models[$('conceptModel').value], n = +$('conceptCount').value;
+  const what = `Create ${n} image${n > 1 ? 's' : ''}`;
+  $('conceptGo').textContent = !m ? 'Create images' : cfg?.mock ? `${what} · mock (free)` : `${what} · ~${money(m.price * n)}`;
+}
+for (const id of ['conceptModel', 'conceptCount']) $(id).addEventListener('change', () => {
+  store.set('concept', { model: $('conceptModel').value, count: $('conceptCount').value });
+  updateConceptBtn();
+});
+function renderConcepts(fresh = []) {
+  const grid = $('conceptGrid');
+  grid.innerHTML = '';
+  const items = conceptInfo?.items || [];
+  const isNew = c => fresh.includes(c.url);
+  const groups = [['New', items.filter(isNew)], ['Recent', items.filter(c => !isNew(c)).slice(0, fresh.length ? 4 : 8)]];
+  for (const [title, list] of groups) {
+    if (!list.length) continue;
+    if (fresh.length || title === 'Recent') {
+      const h = document.createElement('div');
+      h.className = 'conceptSec';
+      h.textContent = title;
+      grid.appendChild(h);
+    }
+    for (const c of list) {
+      const b = document.createElement('button');
+      b.className = 'concept';
+      b.title = c.prompt;
+      b.innerHTML = '<img alt=""><span class="use">Use as input</span>';
+      b.querySelector('img').src = c.url;
+      b.onclick = () => useConcept(c, b);
+      grid.appendChild(b);
+    }
+  }
+}
+async function useConcept(c, el) {
+  const blob = await (await fetch(c.url)).blob();
+  const slug = c.prompt.replace(/[^\w\s-]/g, '').trim().split(/\s+/).slice(0, 6).join(' ') || 'concept';
+  const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+  document.querySelectorAll('.concept.picked').forEach(x => x.classList.remove('picked'));
+  el.classList.add('picked');
+  setImage(new File([blob], `${slug}.${ext}`, { type: blob.type || 'image/png' }));
+  showTab('image');
+  toast('Concept set as the input image — pick a model and generate.', 'ok');
+}
+$('conceptGo').onclick = async () => {
+  const prompt = $('conceptPrompt').value.trim();
+  if (!prompt) { toast('Describe the object first'); $('conceptPrompt').focus(); return; }
+  const b = $('conceptGo');
+  b.disabled = true;
+  b.textContent = 'Creating…';
+  try {
+    const res = await fetch('/api/concepts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, model: $('conceptModel').value, count: +$('conceptCount').value,
+        optimize: $('conceptOptimize').checked }),
+    });
+    if (!res.ok) { toast('Image generation failed: ' + await errText(res)); return; }
+    conceptInfo = { ...conceptInfo, ...await res.json() };
+    conceptSpend = conceptInfo.total_cost || 0;
+    renderConcepts(conceptInfo.new || []);
+    if (!cfg?.mock) setTimeout(() => refreshBalance(true), 4000);
+  } catch (e) {
+    toast('Could not reach the MeshForge server — is it still running?\n' + e);
+  } finally {
+    b.disabled = false;
+    updateConceptBtn();
+  }
+};
+// Ctrl+Enter in the prompt creates images (instead of the global "generate 3D")
+$('conceptPrompt').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); $('conceptGo').click(); }
+});
+
+// ---------- generate ----------
 function collectOpts() {
   const opts = {};
   const panel = OPT_DIVS[selectedModel];
@@ -152,6 +372,7 @@ function collectOpts() {
   }
   if (panel === 'optTripoP2') { opts.texture_quality = $('p2Tex').value; opts.quad = $('p2Quad').checked; }
   if ($('seed').value) opts.seed = $('seed').value;
+  if (usableViews().length) opts.multiview = true;  // (the server re-derives this from the uploaded views)
   return opts;
 }
 // mirrors providers.estimate_cost
@@ -165,46 +386,61 @@ function estimateCost(modelKey, opts) {
     else if (k !== 'base' && opts[k]) total += v;
   }
   return total;
-}  // $0.30, $0.375
+}
 function updateGenerateBtn() {
-  const b = $('generateBtn');
-  b.disabled = !imageFile;
-  b.title = imageFile ? 'Ctrl+Enter' : '';
+  const b = $('generateBtn'), n = images.length;
+  b.disabled = !n;
+  b.title = n ? 'Ctrl+Enter' : '';
   if (!cfg) return;
+  const per = estimateCost(selectedModel, collectOpts());
   // selected card's chip shows the price with its current options
   const chip = document.querySelector('.modelCard.sel .price');
-  if (chip) chip.textContent = money(estimateCost(selectedModel, collectOpts()));
+  if (chip) chip.textContent = money(per);
   document.querySelectorAll('.modelCard:not(.sel) .price').forEach(c => {
     c.textContent = money(cfg.models.find(m => m.key === c.closest('.modelCard').dataset.key)?.price.base || 0);
   });
-  b.textContent = !imageFile ? 'Add an image to generate'
-    : cfg.mock ? 'Generate 3D model · mock (free)'
-    : `Generate 3D model · ~${money(estimateCost(selectedModel, collectOpts()))}`;
+  const what = n > 1 ? `Generate ${n} models` : 'Generate 3D model';
+  b.textContent = !n ? 'Add an image to generate' : cfg.mock ? `${what} · mock (free)` : `${what} · ~${money(per * n)}`;
 }
 
 $('generateBtn').onclick = async () => {
-  if (!imageFile) return;
-  const est = estimateCost(selectedModel, collectOpts());
+  if (!images.length) return;
+  const opts = collectOpts(), n = images.length;
+  const label = cfg.models.find(m => m.key === selectedModel)?.label || 'generation';
+  const est = estimateCost(selectedModel, opts) * n;
   if (!cfg.mock && balanceInfo?.available && balanceInfo.balance < est) {
     const fmt = v => '$' + v.toFixed(2);
     if (!await confirmDlg('Low fal balance',
       `Your fal balance (${fmt(balanceInfo.balance)}) is below this run's estimate (~${money(est)}). fal may reject the job.\n\nTop up at fal.ai/dashboard/billing, or run it anyway?`,
       { ok: 'Run anyway' })) return;
+  } else if (n > 1 && !await confirmDlg(`Generate ${n} models?`,
+    `One ${label} run per image${cfg.mock ? ' (mock mode, free)' : `, ~${money(est)} in total`}.`, { ok: `Generate ${n}` })) return;
+  const used = usableViews(), b = $('generateBtn');
+  b.disabled = true;
+  let started = 0, firstId = null;
+  for (const [i, f] of [...images].entries()) {
+    if (n > 1) b.textContent = `Starting ${i + 1} / ${n}…`;
+    const fd = new FormData();
+    fd.append('image', f);
+    fd.append('model', selectedModel);
+    fd.append('options', JSON.stringify(opts));
+    if (n === 1) for (const v of used) fd.append(`view_${v}`, views[v]);
+    try {
+      const res = await fetch('/api/jobs', { method: 'POST', body: fd });
+      if (!res.ok) { toast(`Could not start ${n > 1 ? `"${f.name}"` : 'generation'}: ` + await errText(res)); continue; }
+      const job = await res.json();
+      firstId ??= job.id;
+      started++;
+    } catch (e) {
+      toast('Could not reach the MeshForge server — is it still running?\n' + e);
+      break;
+    }
   }
-  const fd = new FormData();
-  fd.append('image', imageFile);
-  fd.append('model', selectedModel);
-  fd.append('options', JSON.stringify(collectOpts()));
-  $('generateBtn').disabled = true;
-  try {
-    const res = await fetch('/api/jobs', { method: 'POST', body: fd });
-    if (!res.ok) { toast('Could not start generation: ' + await errText(res)); return; }
-    S.selectedJob = (await res.json()).id;
-    toast(`Started ${cfg.models.find(m => m.key === selectedModel)?.label || 'generation'} — progress shows in the viewer and library.`, 'info');
-    await refreshJobs();
-  } catch (e) {
-    toast('Could not reach the MeshForge server — is it still running?\n' + e);
-  } finally { $('generateBtn').disabled = !imageFile; }
+  if (firstId) S.selectedJob = firstId;
+  if (started) toast(started > 1 ? `Started ${started} ${label} runs — they appear in the library as they finish.`
+    : `Started ${label}${used.length ? ` with ${used.length + 1} photos` : ''} — progress shows in the viewer and library.`, 'info');
+  await refreshJobs();
+  updateGenerateBtn();
 };
 
-export { IMAGE_RE, cfg, loadConfig, setImage };
+export { IMAGE_RE, cfg, conceptSpend, loadConfig, setImage, setImages };
