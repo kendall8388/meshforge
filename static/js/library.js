@@ -6,6 +6,7 @@ import { clearViewer, modelLoading, setBanner, showModel } from './model.js';
 import { refreshBalance } from './header.js';
 import { IMAGE_RE, cfg, conceptSpend, setImages } from './generate.js';
 import { openRemeshModal, openRetexModal, openRigModal } from './actions.js';
+import { CAPTURE_ITEMS, EXPORT_ITEMS } from './export.js';
 
 // banner for the selected job: progress while running, error if it failed
 function updateJobBanner(j) {
@@ -231,13 +232,13 @@ function selectJobView(j) {
   entries.sort((a, b) => order(a) - order(b));
   let lastGroup = null;
   const GROUPS = ['Model', 'Requested clips', 'Bonus animations', 'Texture maps'];
+  const heading = text => {
+    const h = document.createElement('div');
+    h.className = 'dlgroup'; h.textContent = text;
+    menu.appendChild(h);
+  };
   for (const e of entries) {
-    if (GROUPS[order(e)] !== lastGroup && entries.some(x => order(x) > 0)) {
-      lastGroup = GROUPS[order(e)];
-      const h = document.createElement('div');
-      h.className = 'dlgroup'; h.textContent = lastGroup;
-      menu.appendChild(h);
-    }
+    if (GROUPS[order(e)] !== lastGroup) heading(lastGroup = GROUPS[order(e)]);
     const a = document.createElement('a');
     a.textContent = fileLabel(e[0], e[1], j);
     const url = `/api/jobs/${j.id}/file/${e[1]}`;
@@ -247,6 +248,18 @@ function selectJobView(j) {
       a.href = `${url}?dl=${encodeURIComponent(downloadName(e[0], jobsById[j.id] || j))}`;
     });
     menu.appendChild(a);
+  }
+  // conversions and captures made in the browser from the model as shown
+  for (const [title, items] of [['Export (converted here)', EXPORT_ITEMS], ['Capture', CAPTURE_ITEMS]]) {
+    heading(title);
+    for (const [label, fn] of items) {
+      const a = document.createElement('a');
+      a.href = '#';
+      a.setAttribute('role', 'button');
+      a.textContent = label;
+      a.onclick = ev => { ev.preventDefault(); menu.hidden = true; fn(); };
+      menu.appendChild(a);
+    }
   }
   dlBtn.onclick = () => { menu.hidden = !menu.hidden; };
   wrap.append(dlBtn, menu);

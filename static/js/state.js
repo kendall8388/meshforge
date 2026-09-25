@@ -12,4 +12,5 @@ export const S = {
   animSpeed: 1,
   scrubbing: false,
   poseMode: false,
+  frameHook: null,  // optional per-frame callback (turntable recording)
 };

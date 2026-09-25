@@ -1,7 +1,7 @@
 // Viewer toolbar and lighting-panel wiring.
 import { S } from './state.js';
 import { $, store } from './util.js';
-import { L, L_DEFAULTS, applyLighting, setView } from './viewer.js';
+import { L, L_DEFAULTS, applyLighting, setSurface, setView } from './viewer.js';
 import { buildMapsPanel } from './inspect.js';
 
 // ---------- lighting panel wiring ----------
@@ -48,6 +48,7 @@ function syncLightPanel() {
     if (kind === 'checked') $(id).checked = L[key]; else $(id).value = L[key];
   }
 }
+$('surfaceSel').onchange = e => setSurface(e.target.value);
 $('wireBtn').onclick = () => setView(L.view === 'shaded' ? L.wireLast : 'shaded');
 $('lp_reset').onclick = () => { Object.assign(L, L_DEFAULTS); syncLightPanel(); applyLighting(); store.set('lighting', null); };
 syncLightPanel();

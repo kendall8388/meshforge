@@ -12,6 +12,7 @@ function openModal(title, desc, bodyHtml, onGo) {
   $('modalDesc').textContent = desc;
   $('modalBody').innerHTML = bodyHtml;
   modalAction = onGo;
+  $('modalGo').textContent = 'Start';  // callers may relabel it after opening
   $('modal').classList.remove('side');
   $('modal').hidden = false;
 }
@@ -159,4 +160,4 @@ function openRetexModal(j) {
   $('modalCost').textContent = 'Estimated cost: $0.30';
 }
 
-export { closeModal, openRemeshModal, openRetexModal, openRigModal };
+export { closeModal, openModal, openRemeshModal, openRetexModal, openRigModal };

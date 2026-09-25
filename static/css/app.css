@@ -300,6 +300,7 @@ select, input[type=number] {
   padding: 8px 14px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
 }
 .vbtn:hover, .vbtn.on { border-color: var(--accent); }
+select.vbtn { width: auto; padding: 8px 10px; }
 #lightPanel {
   position: absolute; top: 52px; right: 14px; width: 250px; background: var(--popover);
   backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 12px; padding: 12px;

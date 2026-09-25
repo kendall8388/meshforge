@@ -127,14 +127,17 @@ const L_DEFAULTS = {
   view: 'shaded',        // 'shaded' | 'overlay' (wires over the model) | 'wire' (wires only, x-ray)
   wireLast: 'overlay',   // what the ▦ button turns on
   wireOpacity: 0.35,
+  surface: 'textured',   // 'textured' | 'clay' | 'normals' | 'uv' (inspection materials)
 };
 const VIEWS = ['shaded', 'overlay', 'wire'];
+const SURFACES = ['textured', 'clay', 'normals', 'uv'];
 const TONEMAPS = { aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, linear: THREE.LinearToneMapping };
 const L = { ...L_DEFAULTS };
 for (const [k, v] of Object.entries(store.get('lighting') || {}))
   if (k in L_DEFAULTS && typeof v === typeof L_DEFAULTS[k]) L[k] = v;
 if (!(L.preset in ENVS)) L.preset = L_DEFAULTS.preset;
 if (!VIEWS.includes(L.view)) L.view = 'shaded';
+if (!SURFACES.includes(L.surface)) L.surface = 'textured';
 if (store.get('lighting')?.wire === true && !store.get('lighting').view) L.view = 'wire';
 
 function applyLighting() {
@@ -156,7 +159,7 @@ function applyLighting() {
   fillLight.intensity = L.fill;
   grid.visible = L.grid;
   controls.autoRotate = L.spin;
-  const bg = L.bg === 'auto' ? (document.documentElement.dataset.theme === 'light' ? 'light' : 'space') : L.bg;
+  const bg = bgKey();
   document.getElementById('viewerWrap').style.background = BGS[bg] || BGS.space;
   // the dark grid lines are heavy on a light backdrop — fade them there
   grid.material.transparent = true;
@@ -167,6 +170,10 @@ function applyLighting() {
   const wb = document.getElementById('wireBtn');  // (`$` isn't declared yet on the first call)
   wb.classList.toggle('on', L.view !== 'shaded');
   wb.textContent = L.view === 'wire' ? '▦ Wires only' : '▦ Wireframe';
+  document.getElementById('surfaceSel').value = L.surface;
+  document.getElementById('surfaceSel').classList.toggle('on', L.surface !== 'textured');
+  // inspection surfaces sit under overlay wires the same way the model's own materials do
+  for (const m of Object.values(surfaceMats)) m.polygonOffset = L.view === 'overlay';
   if (S.currentModel) S.currentModel.traverse(o => {
     if (!o.isMesh || !o.material) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -193,10 +200,52 @@ const wireMat = new THREE.MeshBasicMaterial({
 const depthOnlyMat = new THREE.MeshBasicMaterial({
   colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
 });
+// ---------- inspection surfaces ----------
+// Clay (neutral lit grey), normals, and a UV checker — drawn with the same
+// override-pass trick as the wireframe, so they follow skinning too.
+function uvCheckerTexture() {
+  const c = document.createElement('canvas'), n = 8, px = 64;
+  c.width = c.height = n * px;
+  const g = c.getContext('2d');
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    g.fillStyle = `hsl(${(x * 45 + y * 20) % 360} 55% ${(x + y) % 2 ? 62 : 38}%)`;
+    g.fillRect(x * px, y * px, px, px);
+    g.fillStyle = (x + y) % 2 ? '#111' : '#fff';
+    g.font = 'bold 20px sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(String.fromCharCode(65 + y) + (x + 1), x * px + px / 2, y * px + px / 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const OFFSET = { polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+const surfaceMats = {
+  clay: new THREE.MeshStandardMaterial({ color: 0xc8c4bc, roughness: 0.7, metalness: 0, ...OFFSET }),
+  normals: new THREE.MeshNormalMaterial({ ...OFFSET }),
+  uv: new THREE.MeshBasicMaterial({ map: uvCheckerTexture(), ...OFFSET }),
+};
+function setSurface(v) {
+  L.surface = v;
+  applyLighting();
+  store.set('lighting', L);
+}
+
+// what the backdrop currently is (resolving "match theme")
+function bgKey() {
+  return L.bg === 'auto' ? (document.documentElement.dataset.theme === 'light' ? 'light' : 'space') : L.bg;
+}
+// the backdrop as colour stops, for captures that need it baked into pixels
+const BG_STOPS = { space: ['#141a28', '#0a0d13'], charcoal: ['#15181e', '#15181e'], light: ['#f2f4f8', '#c9ced8'], black: ['#000', '#000'] };
+const bgStops = () => BG_STOPS[bgKey()] || BG_STOPS.space;
+
 function renderView() {
-  if (L.view === 'shaded' || !S.currentModel) { renderer.render(scene, camera); return; }
+  const surf = S.currentModel && surfaceMats[L.surface];
+  if ((L.view === 'shaded' && !surf) || !S.currentModel) { renderer.render(scene, camera); return; }
   const wireOnly = L.view === 'wire';
-  // pass 1: the normal scene (without the model in wires-only mode)
+  // pass 1: the normal scene (without the model in wires-only mode). The model
+  // stays in for other modes so its shadow is still cast.
   if (wireOnly) S.currentModel.visible = false;
   renderer.render(scene, camera);
   S.currentModel.visible = true;
@@ -209,8 +258,16 @@ function renderView() {
   renderer.shadowMap.autoUpdate = false;
   try {
     if (wireOnly) { scene.overrideMaterial = depthOnlyMat; renderer.render(scene, camera); }
-    scene.overrideMaterial = wireMat;
-    renderer.render(scene, camera);
+    else if (surf) {
+      // redraw the model on a fresh depth buffer with the inspection material
+      renderer.clearDepth();
+      scene.overrideMaterial = surf;
+      renderer.render(scene, camera);
+    }
+    if (L.view !== 'shaded') {
+      scene.overrideMaterial = wireMat;
+      renderer.render(scene, camera);
+    }
   } finally {
     renderer.autoClear = true;
     renderer.shadowMap.autoUpdate = true;
@@ -272,8 +329,9 @@ resize();
     animScrubEl.value = t;
     animTimeEl.textContent = `${t.toFixed(1)} / ${d.toFixed(1)}s`;
   }
+  S.frameHook?.(dt);  // e.g. the turntable recorder driving the camera
   controls.update();
   renderView();
 })();
 
-export { L, L_DEFAULTS, VIEWS, animScrubEl, animTimeEl, applyLighting, camera, canvas, frontGroup, grid, loader, renderer, scene, setView, shadowPlane, tc };
+export { L, L_DEFAULTS, SURFACES, VIEWS, animScrubEl, animTimeEl, applyLighting, bgStops, camera, canvas, controls, frontGroup, grid, loader, renderView, renderer, scene, setSurface, setView, shadowPlane, tc };

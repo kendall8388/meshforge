@@ -31,6 +31,24 @@ Plus **3D-to-3D actions** you can run on any finished model in your library
 | **🔧 Remesh** (Meshy 5) | Retopologize to quads (animation-ready) or decimate triangles to a polycount budget. Shape and textures preserved. | $0.20 |
 | **🎨 Retexture** (Meshy 5) | Repaint textures from a text style prompt, geometry unchanged. Optional PBR. | $0.30 |
 
+**Other ways in:**
+
+- **Text → 3D:** the *Text* tab turns a prompt into 1–4 concept images
+  (FLUX.2 flash ≈ $0.005 each, or Nano Banana $0.039 each), optionally tuned
+  for 3D (plain background, whole object). Pick one and generate as usual,
+  so you only pay for 3D once the image looks right.
+- **Extra photos:** add left / back / right views of the same object for
+  sharper backs and sides. Meshy 7.1, Tripo H3.1 and Rodin take them at no
+  extra cost; Hunyuan 3D Pro / v3 add $0.15. Tripo reads them in order
+  (left → back → right), so a missing view skips the later ones.
+- **Batch:** select or drop several images to start one model per image.
+
+**Exports and captures** (⬇ Downloads menu, converted in the browser, free):
+OBJ (current pose), USDZ for AR Quick Look on iPhone/iPad, **STL for 3D
+printing** (millimetre sizing, Z-up, placed on the bed, with a hole /
+non-manifold check), a transparent PNG snapshot at 2× resolution, and a
+6-second turntable video (MP4 or WebM, depending on the browser).
+
 ## Setup (one time, ~5 minutes)
 
 1. **Install Python 3.10+** if you don't have it (`python3 --version` to check).
@@ -89,10 +107,11 @@ static/js/          ES modules, no build step:
   viewer.js         three.js scene, lighting, wireframe, render loop
   model.js          load / show / dispose models
   inspect.js        stats, texture-map inspector, PBR maps
-  generate.js       input image, model picker, cost estimate
+  generate.js       input (image / batch / extra views / text concepts), model picker, cost
   library.js        library list, rename, downloads, import
   anim.js editor.js animation playback and the animation editor
   actions.js        rig / remesh / retexture dialogs
+  export.js         OBJ / USDZ / print STL exports, snapshot, turntable video
   header.js viewerui.js  theme, balance, viewer toolbar
 ```
 
@@ -109,6 +128,9 @@ static/js/          ES modules, no build step:
 - **Settings stick:** your last model, its options, the lighting panel and the
   light/dark theme (☀/☾ in the header) are remembered per browser. Esc closes
   panels and dialogs; Ctrl+Enter generates.
+- **Surface views:** the ◐ menu over the viewer (or **V**) switches between
+  textured, clay (shape only), normals, and a UV checker for spotting
+  stretched or badly split UVs.
 - **Wireframe:** the ▦ button over the viewer (or **W**) shows the mesh
   topology: wires over the shaded model, or wires only (hidden-line). Wire
   opacity is in the ☀ Lighting panel. Wires follow animations and pose edits,
@@ -187,12 +209,6 @@ static/js/          ES modules, no build step:
   previews live and gets baked into the GLB before upload. For manual
   marker-guided rigging (wrists/chin/knees), export the GLB and use Adobe
   Mixamo (free), then bring the FBX into your engine.
-
-## Roadmap ideas (not built yet)
-
-- **Text-to-3D** — most of these model families support text prompts; only
-  needs a second input mode in the UI.
-- **Batch mode** — drop a folder of images, queue them all.
 
 ## How it works
 
