@@ -75,6 +75,27 @@ restarts.
 the header) — the full UI works and shows a sample model, it just doesn't call
 the paid API. Great for kicking the tires.
 
+## Project layout
+
+```
+app.py              FastAPI server: jobs, library, clips, balance, file downloads
+providers.py        fal.ai client: models, prices, request payloads, queue polling
+static/index.html   page markup
+static/css/app.css  styles (dark + light theme tokens)
+static/js/          ES modules, no build step:
+  main.js           entry point + global shortcuts
+  state.js          state shared across modules
+  util.js           helpers ($, toast, confirm dialog, storage)
+  viewer.js         three.js scene, lighting, wireframe, render loop
+  model.js          load / show / dispose models
+  inspect.js        stats, texture-map inspector, PBR maps
+  generate.js       input image, model picker, cost estimate
+  library.js        library list, rename, downloads, import
+  anim.js editor.js animation playback and the animation editor
+  actions.js        rig / remesh / retexture dialogs
+  header.js viewerui.js  theme, balance, viewer toolbar
+```
+
 ## Tips
 
 - **Paid jobs aren't lost.** Once fal.ai accepts a job, MeshForge saves its

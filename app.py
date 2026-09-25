@@ -88,6 +88,16 @@ _save_jobs(jobs)
 app = FastAPI(title="MeshForge")
 
 
+@app.middleware("http")
+async def revalidate_static(request, call_next):
+    """The front end is plain ES modules served as-is: make the browser
+    revalidate them (cheap 304s) so an update never runs against stale JS."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 def _update(job_id: str, **fields):
     with _lock:
         if job_id not in jobs:  # deleted while its worker was still running

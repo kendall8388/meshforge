@@ -1,0 +1,303 @@
+// Library list (search, rename, delete, retry), downloads, GLB import, thumbnails.
+import { S } from './state.js';
+import { $, ago, confirmDlg, errText, esc, money, toast } from './util.js';
+import { camera, renderer, scene } from './viewer.js';
+import { clearViewer, modelLoading, setBanner, showModel } from './model.js';
+import { refreshBalance } from './header.js';
+import { IMAGE_RE, cfg, setImage } from './generate.js';
+import { openRemeshModal, openRetexModal, openRigModal } from './actions.js';
+
+// banner for the selected job: progress while running, error if it failed
+function updateJobBanner(j) {
+  if (!j) { if (!modelLoading) setBanner(null, null); return; }
+  if (j.status === 'queued' || j.status === 'generating') setBanner(j.message, 'busy');
+  else if (j.status === 'failed') setBanner(j.message, 'error');
+  else if (!modelLoading) setBanner(null, null);
+}
+
+const jobName = j => j.name || j.original_name || j.id;
+let jobsById = {}, renamingId = null;
+
+// swap a row's name for an input; Enter/blur saves, Esc cancels, empty restores the original name
+function startRename(d, j) {
+  renamingId = j.id;
+  const input = document.createElement('input');
+  input.className = 'nameInput';
+  input.value = jobName(j);
+  input.maxLength = 120;
+  input.setAttribute('aria-label', 'New name (leave empty to restore the original)');
+  d.querySelector('.name').replaceWith(input);
+  input.focus();
+  const dot = input.value.lastIndexOf('.');
+  input.setSelectionRange(0, dot > 0 ? dot : input.value.length);  // select the stem, not ".png"
+  let finished = false;
+  const finish = async save => {
+    if (finished) return;
+    finished = true;
+    const val = input.value.trim();
+    if (save && val !== jobName(j)) {
+      const res = await fetch(`/api/jobs/${j.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: val }),
+      });
+      if (!res.ok) toast('Rename failed: ' + await errText(res));
+    }
+    renamingId = null;
+    refreshJobs._sig = null;
+    await refreshJobs();
+    $('jobList').querySelector(`.job[data-id="${j.id}"]`)?.focus();
+  };
+  input.onkeydown = e => {
+    e.stopPropagation();  // keep row/global shortcuts out of the text box
+    if (e.key === 'Enter') finish(true);
+    else if (e.key === 'Escape') finish(false);
+  };
+  input.onblur = () => finish(true);
+  input.onclick = e => e.stopPropagation();
+}
+
+async function refreshJobs() {
+  clearTimeout(refreshJobs._t);
+  let jobsList;
+  try {
+    const res = await fetch('/api/jobs');
+    if (!res.ok) throw new Error(res.status);
+    jobsList = await res.json();
+  } catch {
+    // server restarting / stopped — keep what's on screen and try again
+    refreshJobs._t = setTimeout(refreshJobs, 5000);
+    return;
+  }
+  jobsById = Object.fromEntries(jobsList.map(j => [j.id, j]));
+  const active =jobsList.some(j => j.status === 'queued' || j.status === 'generating');
+  refreshJobs._t = setTimeout(refreshJobs, active ? 2500 : 10000);
+  // a paid run just finished → the wallet changed (fal's ledger lags a little)
+  const doneCount = jobsList.filter(j => j.status === 'done').length;
+  if (refreshJobs._done !== undefined && doneCount > refreshJobs._done) setTimeout(() => refreshBalance(true), 5000);
+  refreshJobs._done = doneCount;
+  if (renamingId) return;  // don't rebuild the list under an open rename box
+  if (S.selectedJob && !jobsList.some(j => j.id === S.selectedJob)) S.selectedJob = null;
+  // skip the rebuild when nothing visible changed — avoids thumbnail flicker and lost hover/focus.
+  // The minute bucket keeps "5m ago" labels fresh.
+  const query = $('libSearch').value.trim().toLowerCase();
+  const sig = JSON.stringify([jobsList, S.selectedJob, query, Math.floor(Date.now() / 60000)]);
+  if (sig === refreshJobs._sig) return;
+  refreshJobs._sig = sig;
+  const focusedId = document.activeElement?.closest?.('.job')?.dataset.id;
+
+  const wrap = $('jobList'); wrap.innerHTML = '';
+  $('libSearch').hidden = jobsList.length < 6 && !query;
+  const shown = query ? jobsList.filter(j =>
+    `${jobName(j)} ${j.original_name || ''} ${j.model_label}`.toLowerCase().includes(query)) : jobsList;
+  $('emptyLib').style.display = shown.length ? 'none' : 'block';
+  $('emptyLib').textContent = jobsList.length ? `No matches for "${query}"` : 'No generations yet';
+  const spent = jobsList.filter(j => j.status === 'done').reduce((s, j) => s + (j.est_cost_usd || 0), 0);
+  $('spend').hidden = !spent;
+  $('spend').textContent = `≈ ${money(spent)} spent on ${jobsList.filter(j => j.status === 'done' && j.est_cost_usd).length} paid runs`;
+  // the selected job drives the banner/viewer even when filtered out of the list
+  const selJ = jobsList.find(j => j.id === S.selectedJob);
+  if (selJ) {
+    updateJobBanner(selJ);
+    if (selJ.status === 'done' && selJ.files?.glb) selectJobView(selJ);
+  }
+  for (const j of shown) {
+    const busy = j.status === 'queued' || j.status === 'generating';
+    const d = document.createElement('div');
+    d.className = 'job' + (j.id === S.selectedJob ? ' sel' : '');
+    d.dataset.id = j.id;
+    d.tabIndex = 0;
+    d.setAttribute('role', 'button');
+    const thumbSrc = j.files?.thumbnail
+      ? `/api/jobs/${j.id}/file/${j.files.thumbnail}`
+      : j.input_image && !j.input_image.endsWith('.glb') ? `/api/jobs/${j.id}/file/${j.input_image}` : '';
+    const name = jobName(j);
+    const sub = j.status === 'done' ? ago(j.created_at) : j.status === 'failed' ? 'failed' : j.message;
+    d.title = [name, j.name && j.original_name && j.name !== j.original_name ? `from ${j.original_name}` : '',
+      j.model_label,
+      j.est_cost_usd ? `~${money(j.est_cost_usd)}` : '',
+      new Date(j.created_at * 1000).toLocaleString(),
+      j.status === 'failed' ? '⚠ ' + j.message : ''].filter(Boolean).join('\n');
+    d.innerHTML = `
+      <span class="dot ${j.status}"></span>
+      <img class="thumb" ${thumbSrc ? `src="${thumbSrc}"` : ''} alt="" onerror="this.style.visibility='hidden'">
+      <div class="meta">
+        <div class="name">${esc(name)}</div>
+        <div class="sub">${esc(j.model_label)} · ${esc(sub)}</div>
+      </div>
+      ${j.status === 'failed' ? `<button class="retry" title="Retry — runs the job again (billed)" aria-label="Retry ${esc(name)}">↻</button>` : ''}
+      <button class="ren" title="Rename (F2)" aria-label="Rename ${esc(name)}">✎</button>
+      <button class="del" title="Delete" aria-label="Delete ${esc(name)}">✕</button>`;
+    d.querySelector('.ren').onclick = () => startRename(d, j);
+    d.querySelector('.name').ondblclick = () => startRename(d, j);
+    d.onclick = e => {
+      if (e.target.closest('button')) return;
+      S.selectedJob = j.id;
+      document.querySelectorAll('.job').forEach(x => x.classList.remove('sel'));
+      d.classList.add('sel');
+      updateJobBanner(j);
+      if (j.status === 'done' && j.files?.glb) selectJobView(j);
+    };
+    d.onkeydown = e => {
+      if (e.target !== d) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); d.click(); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        (e.key === 'ArrowDown' ? d.nextElementSibling : d.previousElementSibling)?.focus();
+      } else if (e.key === 'Delete') d.querySelector('.del').click();
+      else if (e.key === 'F2') { e.preventDefault(); startRename(d, j); }
+    };
+    d.querySelector('.retry')?.addEventListener('click', async () => {
+      const cost = cfg.mock ? 'mock mode, free' : `~${money(j.est_cost_usd || 0)}`;
+      if (!await confirmDlg('Retry this job?', `Runs "${name}" through ${j.model_label} again (${cost}).`, { ok: 'Retry' })) return;
+      const res = await fetch(`/api/jobs/${j.id}/retry`, { method: 'POST' });
+      if (!res.ok) return toast('Retry failed: ' + await errText(res));
+      S.selectedJob = j.id;
+      refreshJobs();
+    });
+    d.querySelector('.del').onclick = async () => {
+      const warn = busy ? '\n\nIt is still generating — fal.ai will still bill for the run.' : '';
+      if (!await confirmDlg('Delete this model?',
+        `"${name}" (${j.model_label}) and all its files will be removed. This can't be undone.${warn}`,
+        { ok: 'Delete', danger: true })) return;
+      const res = await fetch(`/api/jobs/${j.id}`, { method: 'DELETE' });
+      if (!res.ok && res.status !== 404) return toast('Delete failed: ' + await errText(res));
+      if (S.selectedJob === j.id) { S.selectedJob = null; updateJobBanner(null); }
+      if (S.shownJobId === j.id) clearViewer();
+      toast(`Deleted "${name}"`, 'ok');
+      refreshJobs();
+    };
+    wrap.appendChild(d);
+  }
+  if (focusedId) wrap.querySelector(`.job[data-id="${focusedId}"]`)?.focus();
+}
+$('libSearch').addEventListener('input', () => refreshJobs());
+
+function fileLabel(key, filename, j) {
+  const ext = (filename.split('.').pop() || '').toUpperCase();
+  return `${fileBase(key, j)} (${ext})`;
+}
+// Friendly download name, e.g. "temple_snake - Meshy 6", "goblin - Meshy Rig + Animate - Clip Walk"
+// (the server appends the real extension).
+function downloadName(key, j) {
+  const stem = jobName(j).replace(/\.(png|jpe?g|webp|gif|avif|glb)$/i, '');
+  const model = (j.model_label || '').replace(/\s*\([^)]*\)\s*$/, '');  // "TRELLIS 2 (Microsoft)" → "TRELLIS 2"
+  const part = fileBase(key, j);
+  return [stem, model === 'Imported' ? '' : model, part === 'Model' ? '' : part.replace(/:\s*/, ' ')]
+    .filter(Boolean).join(' - ');
+}
+function fileBase(key, j) {
+  const k = key.replace(/_\d+$/, '');  // strip dedupe suffix; format comes from the real extension
+  let base;
+  const clip = k.match(/^animations_(\d+)/);
+  if (k === 'glb' || k === 'file' || k === 'model' || /^model(_urls)?/.test(k)) base = 'Model';
+  else if (/^rigged_character/.test(k)) base = 'Rigged character';
+  else if (clip) {
+    const ids = j.options?.animation_action_ids || [];
+    const lib = (cfg.animations_full?.length ? cfg.animations_full : cfg.animations) || [];
+    const lbl = lib.find(a => a.id === ids[+clip[1]])?.label;
+    base = 'Clip: ' + (lbl || `#${+clip[1] + 1}`);
+  }
+  else if (/^basic_animations_/.test(k)) base = 'Bonus: ' + k.replace(/^basic_animations_/, '').replace(/_/g, ' ');
+  else if (/^tex_/.test(k)) base = 'Map: ' + (k.replace(/^tex_/, '').replace(/_/g, ' ') || 'texture');
+  else base = k.replace(/_/g, ' ');
+  return base;
+}
+
+document.addEventListener('click', e => {
+  const menu = document.getElementById('dlMenu');
+  if (menu && !menu.hidden && !e.target.closest('#dlMenuWrap')) menu.hidden = true;
+});
+
+function selectJobView(j) {
+  if (S.shownJobId === j.id) return;
+  S.shownJobId = j.id;
+  showModel(`/api/jobs/${j.id}/file/${j.files.glb}`, () => {
+    if (!j.files.thumbnail) captureThumbnail(j.id);
+  }, j);
+  const bar = $('dlBar'); bar.style.display = 'flex'; bar.innerHTML = '';
+  const entries = Object.entries(j.files).filter(([k]) => k !== 'thumbnail');
+  const wrap = document.createElement('div');
+  wrap.id = 'dlMenuWrap';
+  const dlBtn = document.createElement('button');
+  dlBtn.textContent = `⬇ Downloads (${entries.length})`;
+  const menu = document.createElement('div');
+  menu.id = 'dlMenu';
+  menu.hidden = true;
+  // group: main files first, then clips, bonus, maps
+  const order = e => /^tex_/.test(e[0]) ? 3 : /^basic_/.test(e[0]) ? 2 : /^animations_/.test(e[0]) ? 1 : 0;
+  entries.sort((a, b) => order(a) - order(b));
+  let lastGroup = null;
+  const GROUPS = ['Model', 'Requested clips', 'Bonus animations', 'Texture maps'];
+  for (const e of entries) {
+    if (GROUPS[order(e)] !== lastGroup && entries.some(x => order(x) > 0)) {
+      lastGroup = GROUPS[order(e)];
+      const h = document.createElement('div');
+      h.className = 'dlgroup'; h.textContent = lastGroup;
+      menu.appendChild(h);
+    }
+    const a = document.createElement('a');
+    a.textContent = fileLabel(e[0], e[1], j);
+    const url = `/api/jobs/${j.id}/file/${e[1]}`;
+    a.href = url; a.download = '';
+    // name resolved at click time so a rename after opening the model still applies
+    a.addEventListener('click', () => {
+      a.href = `${url}?dl=${encodeURIComponent(downloadName(e[0], jobsById[j.id] || j))}`;
+    });
+    menu.appendChild(a);
+  }
+  dlBtn.onclick = () => { menu.hidden = !menu.hidden; };
+  wrap.append(dlBtn, menu);
+  bar.appendChild(wrap);
+  const acts = [
+    ['🦴 Rig / Animate', openRigModal],
+    ['🔧 Remesh', openRemeshModal],
+    ['🎨 Retexture', openRetexModal],
+  ];
+  for (const [label, fn] of acts) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = () => fn(j);
+    bar.appendChild(b);
+  }
+}
+
+// ---------- GLB import ----------
+async function importGlb(f) {
+  if (!f.name.toLowerCase().endsWith('.glb')) { toast('Only .glb files can be imported'); return; }
+  const fd = new FormData();
+  fd.append('model_file', f);
+  const res = await fetch('/api/import', { method: 'POST', body: fd });
+  if (!res.ok) { toast('Import failed: ' + await errText(res)); return; }
+  S.selectedJob = (await res.json()).id;
+  await refreshJobs();
+}
+$('importBtn').onclick = () => $('glbInput').click();
+$('glbInput').onchange = () => {
+  if ($('glbInput').files[0]) importGlb($('glbInput').files[0]);
+  $('glbInput').value = '';
+};
+const vwrap = document.getElementById('viewerWrap');
+vwrap.ondragover = e => e.preventDefault();
+vwrap.ondrop = e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  // images dropped on the viewer become the generation input; anything else is an import
+  if (f.type.startsWith('image/') || IMAGE_RE.test(f.name)) setImage(f); else importGlb(f);
+};
+
+// ---------- thumbnail capture (for imports / jobs without one) ----------
+async function captureThumbnail(jobId) {
+  renderer.render(scene, camera);  // fresh frame; WebGL buffer must be read same-task
+  const src = renderer.domElement;
+  const side = Math.min(src.width, src.height);
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  c.getContext('2d').drawImage(src, (src.width - side) / 2, (src.height - side) / 2, side, side, 0, 0, 256, 256);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  if (!blob) return;
+  const fd = new FormData();
+  fd.append('thumbnail', blob, 'thumbnail.png');
+  const res = await fetch(`/api/jobs/${jobId}/thumbnail`, { method: 'POST', body: fd });
+  if (res.ok) refreshJobs();
+}
+
+export { downloadName, jobsById, refreshJobs };
