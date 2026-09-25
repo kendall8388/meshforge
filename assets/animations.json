@@ -1,0 +1,4699 @@
+[
+ {
+  "id": 0,
+  "label": "Idle",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle.gif"
+ },
+ {
+  "id": 1,
+  "label": "Walking Woman",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walking_Woman_woman.gif"
+ },
+ {
+  "id": 2,
+  "label": "Alert",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Alert.gif"
+ },
+ {
+  "id": 3,
+  "label": "Arise",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Arise.gif"
+ },
+ {
+  "id": 4,
+  "label": "Attack",
+  "category": "Fighting",
+  "sub": "",
+  "gif": null
+ },
+ {
+  "id": 5,
+  "label": "BackLeft run",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/BackLeft_run.gif"
+ },
+ {
+  "id": 6,
+  "label": "BackRight Run",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/BackRight_Run.gif"
+ },
+ {
+  "id": 7,
+  "label": "BeHit FlyUp",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/BeHit_FlyUp.gif"
+ },
+ {
+  "id": 8,
+  "label": "Dead",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Dead.gif"
+ },
+ {
+  "id": 9,
+  "label": "ForwardLeft Run Fight",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/ForwardLeft_Run_Fight.gif"
+ },
+ {
+  "id": 10,
+  "label": "ForwardRight Run Fight",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/ForwardRight_Run_Fight.gif"
+ },
+ {
+  "id": 11,
+  "label": "Idle 02",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_02.gif"
+ },
+ {
+  "id": 12,
+  "label": "Idle 03",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_03.gif"
+ },
+ {
+  "id": 13,
+  "label": "Jump Run",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Run.gif"
+ },
+ {
+  "id": 14,
+  "label": "Run 02",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_02.gif"
+ },
+ {
+  "id": 15,
+  "label": "Run 03",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_03.gif"
+ },
+ {
+  "id": 16,
+  "label": "RunFast",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/RunFast.gif"
+ },
+ {
+  "id": 17,
+  "label": "Skill 01",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Skill_01.gif"
+ },
+ {
+  "id": 18,
+  "label": "Skill 02",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Skill_02.gif"
+ },
+ {
+  "id": 19,
+  "label": "Skill 03",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Skill_03.gif"
+ },
+ {
+  "id": 20,
+  "label": "Walk Fight Back",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Fight_Back.gif"
+ },
+ {
+  "id": 21,
+  "label": "Walk Fight Forward",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Fight_Forward.gif"
+ },
+ {
+  "id": 22,
+  "label": "FunnyDancing 01",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/FunnyDancing_01.gif"
+ },
+ {
+  "id": 23,
+  "label": "FunnyDancing 02",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/FunnyDancing_02.gif"
+ },
+ {
+  "id": 24,
+  "label": "FunnyDancing 03",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/FunnyDancing_03.gif"
+ },
+ {
+  "id": 25,
+  "label": "Agree Gesture",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Agree_Gesture.gif"
+ },
+ {
+  "id": 26,
+  "label": "Angry Stomp",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Angry_Stomp.gif"
+ },
+ {
+  "id": 27,
+  "label": "Big Heart Gesture",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Big_Heart_Gesture.gif"
+ },
+ {
+  "id": 28,
+  "label": "Big Wave Hello",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Big_Wave_Hello.gif"
+ },
+ {
+  "id": 29,
+  "label": "Call Gesture",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Call_Gesture.gif"
+ },
+ {
+  "id": 30,
+  "label": "Casual Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Casual_Walk.gif"
+ },
+ {
+  "id": 31,
+  "label": "Catching Breath",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Catching_Breath.gif"
+ },
+ {
+  "id": 32,
+  "label": "Chair Sit Idle F",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Chair_Sit_Idle_F.gif"
+ },
+ {
+  "id": 33,
+  "label": "Chair Sit Idle M",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Chair_Sit_Idle_M.gif"
+ },
+ {
+  "id": 34,
+  "label": "Checkout Gesture",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Checkout_Gesture.gif"
+ },
+ {
+  "id": 35,
+  "label": "Clapping Run",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Clapping_Run.gif"
+ },
+ {
+  "id": 36,
+  "label": "Confused Scratch",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Confused_Scratch.gif"
+ },
+ {
+  "id": 37,
+  "label": "Discuss While Moving",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Discuss_While_Moving.gif"
+ },
+ {
+  "id": 38,
+  "label": "Dozing Elderly",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Dozing_Elderly.gif"
+ },
+ {
+  "id": 39,
+  "label": "Excited Walk F",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Excited_Walk_F.gif"
+ },
+ {
+  "id": 40,
+  "label": "Excited Walk M",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Excited_Walk_M.gif"
+ },
+ {
+  "id": 41,
+  "label": "Formal Bow",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Formal_Bow.gif"
+ },
+ {
+  "id": 42,
+  "label": "Gentlemans Bow",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Gentleman%E2%80%99s_Bow.gif"
+ },
+ {
+  "id": 43,
+  "label": "Handbag Walk",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Handbag_Walk.gif"
+ },
+ {
+  "id": 44,
+  "label": "Happy jump f",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Happy_Jump_F.gif"
+ },
+ {
+  "id": 45,
+  "label": "Indoor Play",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Indoor_Play.gif"
+ },
+ {
+  "id": 46,
+  "label": "Jump Rope",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": null
+ },
+ {
+  "id": 47,
+  "label": "Listening Gesture",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Listening_Gesture.gif"
+ },
+ {
+  "id": 48,
+  "label": "Mirror Viewing",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Mirror_Viewing.gif"
+ },
+ {
+  "id": 49,
+  "label": "Motivational Cheer",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Motivational_Cheer.gif"
+ },
+ {
+  "id": 50,
+  "label": "Phone Call Gesture",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Phone_Call_Gesture.gif"
+ },
+ {
+  "id": 51,
+  "label": "Shouting Angrily",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shouting_Angrily.gif"
+ },
+ {
+  "id": 52,
+  "label": "Sit to Stand Transition F",
+  "category": "Transitioning",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_to_Stand_Transition_F.gif"
+ },
+ {
+  "id": 53,
+  "label": "Sit to Stand Transition M",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_to_Stand_Transition_M.gif"
+ },
+ {
+  "id": 54,
+  "label": "Squat Stance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Squat_Stance.gif"
+ },
+ {
+  "id": 55,
+  "label": "Stage Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stage_Walk.gif"
+ },
+ {
+  "id": 56,
+  "label": "Stand and Chat",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_and_Chat.gif"
+ },
+ {
+  "id": 57,
+  "label": "Stand to Sit Transition M",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_to_Sit_Transition_M.gif"
+ },
+ {
+  "id": 58,
+  "label": "Step to Sit Transition",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Step_to_Sit_Transition.gif"
+ },
+ {
+  "id": 59,
+  "label": "Victory Cheer",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Victory_Cheer.gif"
+ },
+ {
+  "id": 60,
+  "label": "Walk to Sit",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_to_Sit.gif"
+ },
+ {
+  "id": 61,
+  "label": "happy jump m",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Happy_Jump_M.gif"
+ },
+ {
+  "id": 62,
+  "label": "penguin walk",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Penguin_walk.gif"
+ },
+ {
+  "id": 63,
+  "label": "Arm Circle Shuffle",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Arm_Circle_Shuffle.gif"
+ },
+ {
+  "id": 64,
+  "label": "All Night Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/All_Night_Dance.gif"
+ },
+ {
+  "id": 65,
+  "label": "Bass Beats",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Bass_Beats.gif"
+ },
+ {
+  "id": 66,
+  "label": "Boom Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Boom_Dance.gif"
+ },
+ {
+  "id": 67,
+  "label": "Bubble Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Bubble_Dance.gif"
+ },
+ {
+  "id": 68,
+  "label": "Cherish Pop Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cherish_Pop_Dance.gif"
+ },
+ {
+  "id": 69,
+  "label": "Crystal Beads",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crystal_Beads.gif"
+ },
+ {
+  "id": 70,
+  "label": "Cardio Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cardio_Dance.gif"
+ },
+ {
+  "id": 71,
+  "label": "Denim Pop Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Denim_Pop_Dance.gif"
+ },
+ {
+  "id": 72,
+  "label": "Dont You Dare",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Dont_You_Dare.gif"
+ },
+ {
+  "id": 73,
+  "label": "Fast Lightning",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fast_Lightning.gif"
+ },
+ {
+  "id": 74,
+  "label": "Gangnam Groove",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Gangnam_Groove.gif"
+ },
+ {
+  "id": 75,
+  "label": "Indoor Swing",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Indoor_Swing.gif"
+ },
+ {
+  "id": 76,
+  "label": "Love You Pop Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Love_You_Pop_Dance.gif"
+ },
+ {
+  "id": 77,
+  "label": "Magic Genie",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Magic_Genie.gif"
+ },
+ {
+  "id": 78,
+  "label": "Not Your Mom",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Not_Your_Mom.gif"
+ },
+ {
+  "id": 79,
+  "label": "OMG Groove",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/OMG_Groove.gif"
+ },
+ {
+  "id": 80,
+  "label": "Pop Dance LSA2",
+  "category": "Dancing",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Pop_Dance_LSA2.gif"
+ },
+ {
+  "id": 81,
+  "label": "Pod Baby Groove",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Pod_Baby_Groove.gif"
+ },
+ {
+  "id": 82,
+  "label": "Shake It Off Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shake_It_Off_Dance.gif"
+ },
+ {
+  "id": 83,
+  "label": "Superlove Pop Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Superlove_Pop_Dance.gif"
+ },
+ {
+  "id": 84,
+  "label": "You Groove",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/You_Groove.gif"
+ },
+ {
+  "id": 85,
+  "label": "Axe Stance",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Axe_Stance.gif"
+ },
+ {
+  "id": 86,
+  "label": "Basic Jump",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Basic_Jump.gif"
+ },
+ {
+  "id": 87,
+  "label": "Boxing Practice",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Boxing_Practice.gif"
+ },
+ {
+  "id": 88,
+  "label": "Chest Pound Taunt",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Chest_Pound_Taunt.gif"
+ },
+ {
+  "id": 89,
+  "label": "Combat Stance",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Combat_Stance.gif"
+ },
+ {
+  "id": 90,
+  "label": "Counterstrike",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Counterstrike.gif"
+ },
+ {
+  "id": 91,
+  "label": "Double Blade Spin",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": null
+ },
+ {
+  "id": 92,
+  "label": "Double Combo Attack",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Double_Combo_Attack.gif"
+ },
+ {
+  "id": 93,
+  "label": "Dodge and Counter",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Dodge_and_Counter.gif"
+ },
+ {
+  "id": 94,
+  "label": "Flying Fist Kick",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Flying_Fist_Kick.gif"
+ },
+ {
+  "id": 95,
+  "label": "Gun Hold Left Turn",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Gun_Hold_Left_Turn.gif"
+ },
+ {
+  "id": 96,
+  "label": "Kung Fu Punch",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Kung_Fu_Punch.gif"
+ },
+ {
+  "id": 97,
+  "label": "Left Slash",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Left_Slash.gif"
+ },
+ {
+  "id": 98,
+  "label": "Run and Shoot",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_and_Shoot.gif"
+ },
+ {
+  "id": 99,
+  "label": "Reaping Swing",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Reaping_Swing.gif"
+ },
+ {
+  "id": 100,
+  "label": "Rightward Spin",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Rightward_Spin.gif"
+ },
+ {
+  "id": 101,
+  "label": "Sword Shout",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_Shout.gif"
+ },
+ {
+  "id": 102,
+  "label": "Sword Judgment",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_Judgment.gif"
+ },
+ {
+  "id": 103,
+  "label": "Simple Kick",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Simple_Kick.gif"
+ },
+ {
+  "id": 104,
+  "label": "Side Shot",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Side_Shot.gif"
+ },
+ {
+  "id": 105,
+  "label": "Triple Combo Attack",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Triple_Combo_Attack.gif"
+ },
+ {
+  "id": 106,
+  "label": "Confident Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Confident_Walk.gif"
+ },
+ {
+  "id": 107,
+  "label": "Confident Strut",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Confident_Strut.gif"
+ },
+ {
+  "id": 108,
+  "label": "Flirty Strut",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Flirty_Strut.gif"
+ },
+ {
+  "id": 109,
+  "label": "Groovy Walk",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Groovy_Walk.gif"
+ },
+ {
+  "id": 110,
+  "label": "Hello Run",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hello_Run.gif"
+ },
+ {
+  "id": 111,
+  "label": "Injured Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Injured_Walk.gif"
+ },
+ {
+  "id": 112,
+  "label": "Monster Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Monster_Walk.gif"
+ },
+ {
+  "id": 113,
+  "label": "Mummy Stagger",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Mummy_Stagger.gif"
+ },
+ {
+  "id": 114,
+  "label": "WalkAndRun",
+  "category": "Walking",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Proud_Strut.gif"
+ },
+ {
+  "id": 115,
+  "label": "Quick Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Quick_Walk.gif"
+ },
+ {
+  "id": 116,
+  "label": "Run to Walk Transition",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_to_Walk_Transition.gif"
+ },
+ {
+  "id": 117,
+  "label": "Red Carpet Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Red_Carpet_Walk.gif"
+ },
+ {
+  "id": 118,
+  "label": "Skip Forward",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Skip_Forward.gif"
+ },
+ {
+  "id": 119,
+  "label": "Slow Orc Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Slow_Orc_Walk.gif"
+ },
+ {
+  "id": 120,
+  "label": "Touch and Run",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Touch_and_Run.gif"
+ },
+ {
+  "id": 121,
+  "label": "Thoughtful Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Thoughtful_Walk.gif"
+ },
+ {
+  "id": 122,
+  "label": "Texting Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Texting_Walk.gif"
+ },
+ {
+  "id": 123,
+  "label": "Unsteady Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Unsteady_Walk.gif"
+ },
+ {
+  "id": 124,
+  "label": "Walking with Phone",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walking_with_Phone.gif"
+ },
+ {
+  "id": 125,
+  "label": "Charged Spell Cast",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Charged_Spell_Cast.gif"
+ },
+ {
+  "id": 126,
+  "label": "Charged Spell Cast 1",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Charged_Spell_Cast_1.gif"
+ },
+ {
+  "id": 127,
+  "label": "Charged Ground Slam",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Charged_Ground_Slam.gif"
+ },
+ {
+  "id": 128,
+  "label": "Heavy Hammer Swing",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Heavy_Hammer_Swing.gif"
+ },
+ {
+  "id": 129,
+  "label": "mage soell cast",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/mage_soell_cast.gif"
+ },
+ {
+  "id": 130,
+  "label": "mage soell cast 1",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/mage_soell_cast_1.gif"
+ },
+ {
+  "id": 131,
+  "label": "mage soell cast 2",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/mage_soell_cast_2.gif"
+ },
+ {
+  "id": 132,
+  "label": "mage soell cast 3",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/mage_soell_cast_3.gif"
+ },
+ {
+  "id": 133,
+  "label": "mage soell cast 4",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/mage_soell_cast_4.gif"
+ },
+ {
+  "id": 134,
+  "label": "mage soell cast 5",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/mage_soell_cast_5.gif"
+ },
+ {
+  "id": 135,
+  "label": "mage soell cast 6",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/mage_soell_cast_6.gif"
+ },
+ {
+  "id": 136,
+  "label": "mage soell cast 7",
+  "category": "Fighting",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/mage_soell_cast_7.gif"
+ },
+ {
+  "id": 137,
+  "label": "mage soell cast 8",
+  "category": "Fighting",
+  "sub": "CastingSpell",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/mage_soell_cast_8.gif"
+ },
+ {
+  "id": 138,
+  "label": "Block1",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Block1.gif"
+ },
+ {
+  "id": 139,
+  "label": "Block2",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Block2.gif"
+ },
+ {
+  "id": 140,
+  "label": "Block3",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Block3.gif"
+ },
+ {
+  "id": 141,
+  "label": "Block4",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Block4.gif"
+ },
+ {
+  "id": 142,
+  "label": "Block5",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Block5.gif"
+ },
+ {
+  "id": 143,
+  "label": "Block6",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Block6.gif"
+ },
+ {
+  "id": 144,
+  "label": "Block8",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Block8.gif"
+ },
+ {
+  "id": 145,
+  "label": "Block9",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Block9.gif"
+ },
+ {
+  "id": 146,
+  "label": "Block10",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Block10.gif"
+ },
+ {
+  "id": 147,
+  "label": "Sword Parry",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_Parry.gif"
+ },
+ {
+  "id": 148,
+  "label": "Sword Parry Backward",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_Parry_Backward.gif"
+ },
+ {
+  "id": 149,
+  "label": "Two Handed Parry",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Two_Handed_Parry.gif"
+ },
+ {
+  "id": 150,
+  "label": "Hit Reaction with Bow",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hit_Reaction_with_Bow.gif"
+ },
+ {
+  "id": 151,
+  "label": "Sword Parry Backward 1",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_Parry_Backward_1.gif"
+ },
+ {
+  "id": 152,
+  "label": "Sword Parry Backward 2",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_Parry_Backward_2.gif"
+ },
+ {
+  "id": 153,
+  "label": "Sword Parry Backward 3",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_Parry_Backward_3.gif"
+ },
+ {
+  "id": 154,
+  "label": "Sword Parry Backward 4",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_Parry_Backward_4.gif"
+ },
+ {
+  "id": 155,
+  "label": "Sword Parry Backward 5",
+  "category": "Fighting",
+  "sub": "Blocking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_Parry_Backward_5.gif"
+ },
+ {
+  "id": 156,
+  "label": "Stand Dodge",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Dodge.gif"
+ },
+ {
+  "id": 157,
+  "label": "Stand Dodge 1",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Dodge_1.gif"
+ },
+ {
+  "id": 158,
+  "label": "Roll Dodge",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Roll_Dodge.gif"
+ },
+ {
+  "id": 159,
+  "label": "Roll Dodge 1",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Roll_Dodge_1.gif"
+ },
+ {
+  "id": 160,
+  "label": "Roll Dodge 2",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Roll_Dodge_2.gif"
+ },
+ {
+  "id": 161,
+  "label": "Roll Dodge 3",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Roll_Dodge_3.gif"
+ },
+ {
+  "id": 162,
+  "label": "Stand Dodge 2",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Dodge_2.gif"
+ },
+ {
+  "id": 163,
+  "label": "Roll Dodge 4",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Roll_Dodge_4.gif"
+ },
+ {
+  "id": 164,
+  "label": "Stand Dodge 3",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": null
+ },
+ {
+  "id": 165,
+  "label": "Kneeling Reload",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Kneeling_Reload.gif"
+ },
+ {
+  "id": 166,
+  "label": "Running Reload",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Running_Reload.gif"
+ },
+ {
+  "id": 167,
+  "label": "Slow Walk Reload",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Slow_Walk_Reload.gif"
+ },
+ {
+  "id": 168,
+  "label": "Prone Reload",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Prone_Reload.gif"
+ },
+ {
+  "id": 169,
+  "label": "Forward Reload Subtle",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Forward_Reload_Subtle.gif"
+ },
+ {
+  "id": 170,
+  "label": "Standing Reload",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Standing_Reload.gif"
+ },
+ {
+  "id": 171,
+  "label": "Hit Reaction to Waist",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hit_Reaction_to_Waist.gif"
+ },
+ {
+  "id": 172,
+  "label": "Electrocution Reaction",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Electrocution_Reaction.gif"
+ },
+ {
+  "id": 173,
+  "label": "Slap Reaction",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Slap_Reaction.gif"
+ },
+ {
+  "id": 174,
+  "label": "Face Punch Reaction",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Face_Punch_Reaction.gif"
+ },
+ {
+  "id": 175,
+  "label": "Face Punch Reaction 1",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": null
+ },
+ {
+  "id": 176,
+  "label": "Face Punch Reaction 2",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Face_Punch_Reaction_2.gif"
+ },
+ {
+  "id": 177,
+  "label": "Gunshot Reaction",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Gunshot_Reaction.gif"
+ },
+ {
+  "id": 178,
+  "label": "Hit Reaction",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hit_Reaction.gif"
+ },
+ {
+  "id": 179,
+  "label": "Hit Reaction 1",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hit_Reaction_1.gif"
+ },
+ {
+  "id": 180,
+  "label": "Shot in the Back and Fall",
+  "category": "Fighting",
+  "sub": "GettingHit",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shot_in_the_Back_and_Fall.gif"
+ },
+ {
+  "id": 181,
+  "label": "Electrocuted Fall",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Electrocuted_Fall.gif"
+ },
+ {
+  "id": 182,
+  "label": "Shot and Blown Back",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shot_and_Blown_Back.gif"
+ },
+ {
+  "id": 183,
+  "label": "Shot and Fall Backward",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shot_and_Fall_Backward.gif"
+ },
+ {
+  "id": 184,
+  "label": "Shot and Fall Forward",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shot_and_Fall_Forward.gif"
+ },
+ {
+  "id": 185,
+  "label": "Shot and Slow Fall Backward",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shot_and_Slow_Fall_Backward.gif"
+ },
+ {
+  "id": 186,
+  "label": "Strangled and Fall Forward",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Strangled_and_Fall_Forward.gif"
+ },
+ {
+  "id": 187,
+  "label": "Knock Down",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Knock_Down.gif"
+ },
+ {
+  "id": 188,
+  "label": "Fall Dead from Abdominal Injury",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fall_Dead_from_Abdominal_Injury.gif"
+ },
+ {
+  "id": 189,
+  "label": "dying backwards",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/dying_backwards.gif"
+ },
+ {
+  "id": 190,
+  "label": "Knock Down 1",
+  "category": "Fighting",
+  "sub": "Dying",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Knock_Down_1.gif"
+ },
+ {
+  "id": 191,
+  "label": "Left Jab from Guard",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Left_Jab_from_Guard.gif"
+ },
+ {
+  "id": 192,
+  "label": "Right Jab from Guard",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Right_Jab_from_Guard.gif"
+ },
+ {
+  "id": 193,
+  "label": "Left Hook from Guard",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Left_Hook_from_Guard.gif"
+ },
+ {
+  "id": 194,
+  "label": "Right Uppercut from Guard",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Right_Uppercut_from_Guard.gif"
+ },
+ {
+  "id": 195,
+  "label": "Right Upper Hook from Guard",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Right_Upper_Hook_from_Guard.gif"
+ },
+ {
+  "id": 196,
+  "label": "Left Uppercut from Guard",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Left_Uppercut_from_Guard.gif"
+ },
+ {
+  "id": 197,
+  "label": "Left Short Hook from Guard",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": null
+ },
+ {
+  "id": 198,
+  "label": "Punch Combo",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Punch_Combo.gif"
+ },
+ {
+  "id": 199,
+  "label": "Weapon Combo",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Weapon_Combo.gif"
+ },
+ {
+  "id": 200,
+  "label": "Punch Combo 1",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Punch_Combo_1.gif"
+ },
+ {
+  "id": 201,
+  "label": "Punch Combo 2",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Punch_Combo_2.gif"
+ },
+ {
+  "id": 202,
+  "label": "Weapon Combo 1",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Weapon_Combo_1.gif"
+ },
+ {
+  "id": 203,
+  "label": "Punch Combo 3",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Punch_Combo_3.gif"
+ },
+ {
+  "id": 204,
+  "label": "Punch Combo 4",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Punch_Combo_4.gif"
+ },
+ {
+  "id": 205,
+  "label": "Punch Combo 5",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Punch_Combo_5.gif"
+ },
+ {
+  "id": 206,
+  "label": "Spartan Kick",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Spartan_Kick.gif"
+ },
+ {
+  "id": 207,
+  "label": "Roundhouse Kick",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Roundhouse_Kick.gif"
+ },
+ {
+  "id": 208,
+  "label": "Lunge Roundhouse Kick",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Lunge_Roundhouse_Kick.gif"
+ },
+ {
+  "id": 210,
+  "label": "Boxing Guard Prep Straight Punch",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Boxing_Guard_Prep_Straight_Punch.gif"
+ },
+ {
+  "id": 211,
+  "label": "Boxing Guard Step Knee Strike",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Boxing_Guard_Step_Knee_Strike.gif"
+ },
+ {
+  "id": 212,
+  "label": "Elbow Strike",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Elbow_Strike.gif"
+ },
+ {
+  "id": 213,
+  "label": "Leg Sweep",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Leg_Sweep.gif"
+ },
+ {
+  "id": 214,
+  "label": "Punch Forward with Both Fists",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Punch_Forward_with_Both_Fists.gif"
+ },
+ {
+  "id": 215,
+  "label": "High Kick",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/High_Kick.gif"
+ },
+ {
+  "id": 216,
+  "label": "Lunge Spin Kick",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Lunge_Spin_Kick.gif"
+ },
+ {
+  "id": 217,
+  "label": "Sweeping Kick",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sweeping_Kick.gif"
+ },
+ {
+  "id": 218,
+  "label": "Step in High Kick",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Step_in_High_Kick.gif"
+ },
+ {
+  "id": 219,
+  "label": "Right Hand Sword Slash",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Right_Hand_Sword_Slash.gif"
+ },
+ {
+  "id": 220,
+  "label": "Shield Push Left",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shield_Push_Left.gif"
+ },
+ {
+  "id": 221,
+  "label": "Charged Upward Slash",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Charged_Upward_Slash.gif"
+ },
+ {
+  "id": 222,
+  "label": "Draw and Shoot from Back",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Draw_and_Shoot_from_Back.gif"
+ },
+ {
+  "id": 223,
+  "label": "Draw and Shoot from Back 1",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Draw_and_Shoot_from_Back_1.gif"
+ },
+ {
+  "id": 224,
+  "label": "Archery Shot",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Archery_Shot.gif"
+ },
+ {
+  "id": 225,
+  "label": "Archery Shot 1",
+  "category": "Fighting",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Archery_Shot_1.gif"
+ },
+ {
+  "id": 226,
+  "label": "Archery Shot 2",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Archery_Shot_2.gif"
+ },
+ {
+  "id": 227,
+  "label": "Archery Shot 3",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Archery_Shot_3.gif"
+ },
+ {
+  "id": 228,
+  "label": "Walk Forward with Bow Aimed",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Forward_with_Bow_Aimed.gif"
+ },
+ {
+  "id": 229,
+  "label": "Draw and Shoot from Back 2",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Draw_and_Shoot_from_Back_2.gif"
+ },
+ {
+  "id": 230,
+  "label": "Walk Backward with Bow Aimed",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Bow_Aimed.gif"
+ },
+ {
+  "id": 231,
+  "label": "Archery Aim with Lateral Scan",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Archery_Aim_with_Lateral_Scan.gif"
+ },
+ {
+  "id": 232,
+  "label": "Cowboy Quick Draw Shooting",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cowboy_Quick_Draw_Shooting.gif"
+ },
+ {
+  "id": 233,
+  "label": "Walk Backward While Shooting",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_While_Shooting.gif"
+ },
+ {
+  "id": 234,
+  "label": "Walk Forward While Shooting",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Forward_While_Shooting.gif"
+ },
+ {
+  "id": 235,
+  "label": "Forward Roll and Fire",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Forward_Roll_and_Fire.gif"
+ },
+ {
+  "id": 236,
+  "label": "Draw and Shoot Left",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Draw_and_Shoot_Left.gif"
+ },
+ {
+  "id": 237,
+  "label": "Charged Axe Chop",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Charged_Axe_Chop.gif"
+ },
+ {
+  "id": 238,
+  "label": "Axe Spin Attack",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Axe_Spin_Attack.gif"
+ },
+ {
+  "id": 239,
+  "label": "Crouch Pull and Throw",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_Pull_and_Throw.gif"
+ },
+ {
+  "id": 240,
+  "label": "Thrust Slash",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Thrust_Slash.gif"
+ },
+ {
+  "id": 241,
+  "label": "Weapon Combo 2",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Weapon_Combo_2.gif"
+ },
+ {
+  "id": 242,
+  "label": "Charged Slash",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Charged_Slash.gif"
+ },
+ {
+  "id": 243,
+  "label": "Idle 3",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_3.gif"
+ },
+ {
+  "id": 244,
+  "label": "Idle 4",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_4.gif"
+ },
+ {
+  "id": 245,
+  "label": "Idle 5",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_5.gif"
+ },
+ {
+  "id": 246,
+  "label": "Idle 6",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_6.gif"
+ },
+ {
+  "id": 247,
+  "label": "Idle 7",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_7.gif"
+ },
+ {
+  "id": 248,
+  "label": "Idle 8",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_8.gif"
+ },
+ {
+  "id": 249,
+  "label": "Idle 9",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_9.gif"
+ },
+ {
+  "id": 250,
+  "label": "Idle 10",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_10.gif"
+ },
+ {
+  "id": 251,
+  "label": "Idle 11",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_11.gif"
+ },
+ {
+  "id": 252,
+  "label": "Idle 12",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_12.gif"
+ },
+ {
+  "id": 253,
+  "label": "Idle 13",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_13.gif"
+ },
+ {
+  "id": 254,
+  "label": "Idle 14",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_14.gif"
+ },
+ {
+  "id": 255,
+  "label": "Angry Ground Stomp",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Angry_Ground_Stomp.gif"
+ },
+ {
+  "id": 256,
+  "label": "Angry Ground Stomp 1",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Angry_Ground_Stomp_1.gif"
+ },
+ {
+  "id": 257,
+  "label": "Angry Ground Stomp 2",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Angry_Ground_Stomp_2.gif"
+ },
+ {
+  "id": 258,
+  "label": "CrouchLookAroundBow",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/CrouchLookAroundBow.gif"
+ },
+ {
+  "id": 259,
+  "label": "Step Forward and Push",
+  "category": "DailyActions",
+  "sub": "Pushing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Step_Forward_and_Push.gif"
+ },
+ {
+  "id": 260,
+  "label": "Push Forward and Stop",
+  "category": "DailyActions",
+  "sub": "Pushing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Push_Forward_and_Stop.gif"
+ },
+ {
+  "id": 261,
+  "label": "Push and Walk Forward",
+  "category": "DailyActions",
+  "sub": "Pushing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Push_and_Walk_Forward.gif"
+ },
+ {
+  "id": 262,
+  "label": "Crouch and Push Forward",
+  "category": "DailyActions",
+  "sub": "Pushing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_and_Push_Forward.gif"
+ },
+ {
+  "id": 263,
+  "label": "Sleep on Desk",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sleep_on_Desk.gif"
+ },
+ {
+  "id": 264,
+  "label": "Cough While Sleeping",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cough_While_Sleeping.gif"
+ },
+ {
+  "id": 265,
+  "label": "Groan Holding Stomach in Sleep",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Groan_Holding_Stomach_in_Sleep.gif"
+ },
+ {
+  "id": 266,
+  "label": "Lie Down Hands Spread",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Lie_Down_Hands_Spread.gif"
+ },
+ {
+  "id": 267,
+  "label": "Sleep Normally",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sleep_Normally.gif"
+ },
+ {
+  "id": 268,
+  "label": "Sit and Doze Off",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_and_Doze_Off.gif"
+ },
+ {
+  "id": 269,
+  "label": "sleep",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": null
+ },
+ {
+  "id": 270,
+  "label": "Toss and Turn",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Toss_and_Turn.gif"
+ },
+ {
+  "id": 271,
+  "label": "Wake Up and Look Up",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wake_Up_and_Look_Up.gif"
+ },
+ {
+  "id": 272,
+  "label": "Lie on Chair Sunbathe and Sleep",
+  "category": "DailyActions",
+  "sub": "Sleeping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Lie_on_Chair_Sunbathe_and_Sleep.gif"
+ },
+ {
+  "id": 273,
+  "label": "Male Run Forward Pick Up Left",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Male_Run_Forward_Pick_Up_Left.gif"
+ },
+ {
+  "id": 274,
+  "label": "Female Crouch Pick Up Place Side",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Crouch_Pick_Up_Place_Side.gif"
+ },
+ {
+  "id": 275,
+  "label": "Female Run Forward Pick Up Right",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Run_Forward_Pick_Up_Right.gif"
+ },
+ {
+  "id": 276,
+  "label": "Male Bend Over Pick Up",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Male_Bend_Over_Pick_Up.gif"
+ },
+ {
+  "id": 277,
+  "label": "Female Crouch Pick Fruit Basket Stand",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Crouch_Pick_Fruit_Basket_Stand.gif"
+ },
+ {
+  "id": 278,
+  "label": "Female Stand Pick Fruit Basket",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Stand_Pick_Fruit_Basket.gif"
+ },
+ {
+  "id": 279,
+  "label": "Female Crouch Pick Gun Point Forward",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Crouch_Pick_Gun_Point_Forward.gif"
+ },
+ {
+  "id": 280,
+  "label": "Female Crouch Pick Throw Forward",
+  "category": "PickingUpItem",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Crouch_Pick_Throw_Forward.gif"
+ },
+ {
+  "id": 281,
+  "label": "Female Bend Over Pick Up Inspect",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Bend_Over_Pick_Up_Inspect.gif"
+ },
+ {
+  "id": 282,
+  "label": "Female Walk Pick Put In Pocket",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Walk_Pick_Put_In_Pocket.gif"
+ },
+ {
+  "id": 283,
+  "label": "Pull Radish",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Pull_Radish.gif"
+ },
+ {
+  "id": 284,
+  "label": "Collect Object",
+  "category": "DailyActions",
+  "sub": "PickingUpItem",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Collect_Object.gif"
+ },
+ {
+  "id": 285,
+  "label": "open door",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": null
+ },
+ {
+  "id": 286,
+  "label": "open door 1",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/open_door_1.gif"
+ },
+ {
+  "id": 287,
+  "label": "open door 2",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/open_door_2.gif"
+ },
+ {
+  "id": 288,
+  "label": "open door 3",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/open_door_3.gif"
+ },
+ {
+  "id": 289,
+  "label": "open door 4",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/open_door_4.gif"
+ },
+ {
+  "id": 290,
+  "label": "Wave One Hand",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wave_One_Hand.gif"
+ },
+ {
+  "id": 291,
+  "label": "Wave for Help",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wave_for_Help.gif"
+ },
+ {
+  "id": 292,
+  "label": "Gesture with Hand on Gun",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Gesture_with_Hand_on_Gun.gif"
+ },
+ {
+  "id": 293,
+  "label": "Wave for Help 1",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wave_for_Help_1.gif"
+ },
+ {
+  "id": 294,
+  "label": "Wave for Help 2",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wave_for_Help_2.gif"
+ },
+ {
+  "id": 295,
+  "label": "Wave for Help 3",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wave_for_Help_3.gif"
+ },
+ {
+  "id": 296,
+  "label": "Wave for Help 4",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wave_for_Help_4.gif"
+ },
+ {
+  "id": 298,
+  "label": "Cheer with Both Hands Up",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cheer_with_Both_Hands_Up.gif"
+ },
+ {
+  "id": 299,
+  "label": "Stand Clap and Sit Down",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Clap_and_Sit_Down.gif"
+ },
+ {
+  "id": 300,
+  "label": "Sit Cheer with Left Hand",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_Cheer_with_Left_Hand.gif"
+ },
+ {
+  "id": 301,
+  "label": "Cheer with Both Hands 1",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cheer_with_Both_Hands_1.gif"
+ },
+ {
+  "id": 302,
+  "label": "Stand Wave and Sit Down",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Wave_and_Sit_Down.gif"
+ },
+ {
+  "id": 303,
+  "label": "Cheer with Both Hands",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cheer_with_Both_Hands.gif"
+ },
+ {
+  "id": 304,
+  "label": "Seated Fist Pump",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Seated_Fist_Pump.gif"
+ },
+ {
+  "id": 305,
+  "label": "Stand Cheer and Sit Down",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Cheer_and_Sit_Down.gif"
+ },
+ {
+  "id": 306,
+  "label": "Cheer with One Hand Up",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cheer_with_One_Hand_Up.gif"
+ },
+ {
+  "id": 307,
+  "label": "Sitting Answering Questions",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": null
+ },
+ {
+  "id": 308,
+  "label": "Talk Passionately",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Talk_Passionately.gif"
+ },
+ {
+  "id": 309,
+  "label": "Talk with Left Hand on Hip",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Talk_with_Left_Hand_on_Hip.gif"
+ },
+ {
+  "id": 310,
+  "label": "Talk with Left Hand Raised",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Talk_with_Left_Hand_Raised.gif"
+ },
+ {
+  "id": 311,
+  "label": "Stand Talking Angry",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Talking_Angry.gif"
+ },
+ {
+  "id": 312,
+  "label": "Phone Conversation",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Phone_Conversation.gif"
+ },
+ {
+  "id": 313,
+  "label": "Talk with Hands Open",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Talk_with_Hands_Open.gif"
+ },
+ {
+  "id": 314,
+  "label": "Talk with Right Hand Open",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Talk_with_Right_Hand_Open.gif"
+ },
+ {
+  "id": 315,
+  "label": "Hand on Hip Gesture",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hand_on_Hip_Gesture.gif"
+ },
+ {
+  "id": 316,
+  "label": "Headache Relief",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Headache_Relief.gif"
+ },
+ {
+  "id": 317,
+  "label": "Shrug",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Shrug.gif"
+ },
+ {
+  "id": 318,
+  "label": "Scheming Hand Rub",
+  "category": "DailyActions",
+  "sub": "Interacting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Scheming_Hand_Rub.gif"
+ },
+ {
+  "id": 319,
+  "label": "air squat",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/air_squat.gif"
+ },
+ {
+  "id": 320,
+  "label": "bicep curl",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/bicep_curl.gif"
+ },
+ {
+  "id": 321,
+  "label": "bicycle crunch",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/bicycle_crunch.gif"
+ },
+ {
+  "id": 322,
+  "label": "circle crunch",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/circle_crunch.gif"
+ },
+ {
+  "id": 323,
+  "label": "golf drive",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/golf_drive.gif"
+ },
+ {
+  "id": 324,
+  "label": "idle to push up",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/idle_to_push_up.gif"
+ },
+ {
+  "id": 325,
+  "label": "jump push up",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/jump_push_up.gif"
+ },
+ {
+  "id": 326,
+  "label": "jumping jacks",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/jumping_jacks.gif"
+ },
+ {
+  "id": 327,
+  "label": "kettlebell swing",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/kettlebell_swing.gif"
+ },
+ {
+  "id": 328,
+  "label": "push up to idle",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/push_up_to_idle.gif"
+ },
+ {
+  "id": 329,
+  "label": "push up",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/push_up.gif"
+ },
+ {
+  "id": 330,
+  "label": "situps",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/situps.gif"
+ },
+ {
+  "id": 331,
+  "label": "Sumo High Pull",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sumo_High_Pull.gif"
+ },
+ {
+  "id": 333,
+  "label": "Look Around Dumbfounded",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Look_Around_Dumbfounded.gif"
+ },
+ {
+  "id": 334,
+  "label": "Lower Weapon Look Raise",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Lower_Weapon_Look_Raise.gif"
+ },
+ {
+  "id": 335,
+  "label": "Axe Breathe and Look Around",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Axe_Breathe_and_Look_Around.gif"
+ },
+ {
+  "id": 336,
+  "label": "Long Breathe and Look Around",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Long_Breathe_and_Look_Around.gif"
+ },
+ {
+  "id": 337,
+  "label": "Torch Look Around",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Torch_Look_Around.gif"
+ },
+ {
+  "id": 338,
+  "label": "Short Breathe and Look Around",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Short_Breathe_and_Look_Around.gif"
+ },
+ {
+  "id": 339,
+  "label": "Walking Scan with Sudden Look Back",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walking_Scan_with_Sudden_Look_Back.gif"
+ },
+ {
+  "id": 340,
+  "label": "Crawl and Look Back",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crawl_and_Look_Back.gif"
+ },
+ {
+  "id": 341,
+  "label": "Walk Slowly and Look Around",
+  "category": "DailyActions",
+  "sub": "LookingAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Slowly_and_Look_Around.gif"
+ },
+ {
+  "id": 342,
+  "label": "Stand and Drink",
+  "category": "DailyActions",
+  "sub": "Drinking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_and_Drink.gif"
+ },
+ {
+  "id": 343,
+  "label": "Sit and Drink",
+  "category": "DailyActions",
+  "sub": "Drinking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_and_Drink.gif"
+ },
+ {
+  "id": 344,
+  "label": "Stand Up1",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Up1.gif"
+ },
+ {
+  "id": 345,
+  "label": "Stand Up2",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Up2.gif"
+ },
+ {
+  "id": 346,
+  "label": "Stand Up3",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Up3.gif"
+ },
+ {
+  "id": 347,
+  "label": "Stand Up4",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Up4.gif"
+ },
+ {
+  "id": 348,
+  "label": "Stand Up5",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Up5.gif"
+ },
+ {
+  "id": 349,
+  "label": "Stand Up6",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Up6.gif"
+ },
+ {
+  "id": 350,
+  "label": "Stand Up7",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Up7.gif"
+ },
+ {
+  "id": 351,
+  "label": "Stand Up8",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Up8.gif"
+ },
+ {
+  "id": 352,
+  "label": "Stand Up9",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_Up9.gif"
+ },
+ {
+  "id": 354,
+  "label": "Sitting Clap",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sitting_Clap.gif"
+ },
+ {
+  "id": 355,
+  "label": "Sit Finger Wag No",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_Finger_Wag_No.gif"
+ },
+ {
+  "id": 356,
+  "label": "Sit Hands on Head Lean Back",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_Hands_on_Head_Lean_Back.gif"
+ },
+ {
+  "id": 357,
+  "label": "Sit Thumbs Up Right",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_Thumbs_Up_Right.gif"
+ },
+ {
+  "id": 358,
+  "label": "Sit Shout Hands on Mouth",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_Shout_Hands_on_Mouth.gif"
+ },
+ {
+  "id": 359,
+  "label": "Look Back and Sit",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Look_Back_and_Sit.gif"
+ },
+ {
+  "id": 360,
+  "label": "Sit to standTransition Female 2",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_to_standTransition_Female_2.gif"
+ },
+ {
+  "id": 361,
+  "label": "Sit Dodge",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_Dodge.gif"
+ },
+ {
+  "id": 362,
+  "label": "Sit Cross Legged",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_Cross_Legged.gif"
+ },
+ {
+  "id": 363,
+  "label": "Sit Cross Legged on Floor",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": null
+ },
+ {
+  "id": 364,
+  "label": "Sit on Chair Arms Crossed",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_on_Chair_Arms_Crossed.gif"
+ },
+ {
+  "id": 365,
+  "label": "Kneel on One Knee and Stand",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Kneel_on_One_Knee_and_Stand.gif"
+ },
+ {
+  "id": 366,
+  "label": "falling down",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/falling_down.gif"
+ },
+ {
+  "id": 367,
+  "label": "SideLying Reach Help",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/SideLying_Reach_Help.gif"
+ },
+ {
+  "id": 368,
+  "label": "Angry To Tantrum Sit",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Angry_To_Tantrum_Sit.gif"
+ },
+ {
+  "id": 369,
+  "label": "DailyActions",
+  "category": "Transitioning",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Lie_Back_Leg_Swing.gif"
+ },
+ {
+  "id": 370,
+  "label": "Stand To Side Lying",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_To_Side_Lying.gif"
+ },
+ {
+  "id": 371,
+  "label": "Sit Lie Bed",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sit_Lie_Bed.gif"
+ },
+ {
+  "id": 372,
+  "label": "Prone Reach Help",
+  "category": "DailyActions",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Prone_Reach_Help.gif"
+ },
+ {
+  "id": 375,
+  "label": "Handstand Flip",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Handstand_Flip.gif"
+ },
+ {
+  "id": 376,
+  "label": "Punch Pose",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": null
+ },
+ {
+  "id": 377,
+  "label": "Relax arms then strike battle pose",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Relax_arms_then_strike_battle_pose.gif"
+ },
+ {
+  "id": 378,
+  "label": "Large step then high kick",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Large_step_then_high_kick.gif"
+ },
+ {
+  "id": 379,
+  "label": "Side jumps in horse stance",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Side_jumps_in_horse_stance.gif"
+ },
+ {
+  "id": 381,
+  "label": "Step Right for Exercise",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Step_Right_for_Exercise.gif"
+ },
+ {
+  "id": 382,
+  "label": "Jump and Slam Back Down",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_and_Slam_Back_Down.gif"
+ },
+ {
+  "id": 384,
+  "label": "Quick Step and Spin Dodge",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Quick_Step_and_Spin_Dodge.gif"
+ },
+ {
+  "id": 385,
+  "label": "Boxing Warmup",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Boxing_Warmup.gif"
+ },
+ {
+  "id": 386,
+  "label": "Zombie Scream",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Zombie_Scream.gif"
+ },
+ {
+  "id": 387,
+  "label": "Half Squat with Thumb Up",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Half_Squat_with_Thumb_Up.gif"
+ },
+ {
+  "id": 388,
+  "label": "Show Both Arm Muscles",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Show_Both_Arm_Muscles.gif"
+ },
+ {
+  "id": 389,
+  "label": "Grip and Throw Down",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Grip_and_Throw_Down.gif"
+ },
+ {
+  "id": 390,
+  "label": "Stand on Pole and Balance",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stand_on_Pole_and_Balance.gif"
+ },
+ {
+  "id": 391,
+  "label": "Head Hold in Pain",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Head_Hold_in_Pain.gif"
+ },
+ {
+  "id": 392,
+  "label": "Ground Flip and Sweep Up",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Ground_Flip_and_Sweep_Up.gif"
+ },
+ {
+  "id": 393,
+  "label": "baseball pitching",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/baseball_pitching.gif"
+ },
+ {
+  "id": 394,
+  "label": "Backflip and Hooks",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Backflip_and_Hooks.gif"
+ },
+ {
+  "id": 395,
+  "label": "Breakdance 1990",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Breakdance_1990.gif"
+ },
+ {
+  "id": 396,
+  "label": "Burpee Exercise",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Burpee_Exercise.gif"
+ },
+ {
+  "id": 397,
+  "label": "360 Power Spin Jump",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/360_Power_Spin_Jump.gif"
+ },
+ {
+  "id": 398,
+  "label": "Crouch Charge and Throw",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_Charge_and_Throw.gif"
+ },
+ {
+  "id": 399,
+  "label": "Step Step Turn Kick",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Step_Step_Turn_Kick.gif"
+ },
+ {
+  "id": 401,
+  "label": "Sprint Roll and Flip",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sprint_Roll_and_Flip.gif"
+ },
+ {
+  "id": 402,
+  "label": "Run and Leap",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_and_Leap.gif"
+ },
+ {
+  "id": 403,
+  "label": "Victory Fist Pump",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Victory_Fist_Pump.gif"
+ },
+ {
+  "id": 404,
+  "label": "Crouch and Step Back",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_and_Step_Back.gif"
+ },
+ {
+  "id": 405,
+  "label": "Joyful Dance with Hand Sway",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Joyful_Dance_with_Hand_Sway.gif"
+ },
+ {
+  "id": 406,
+  "label": "Thomas Flair to Jump Up",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Thomas_Flair_to_Jump_Up.gif"
+ },
+ {
+  "id": 408,
+  "label": "Jazz Hands",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jazz_Hands.gif"
+ },
+ {
+  "id": 409,
+  "label": "Finger Wag No",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Finger_Wag_No.gif"
+ },
+ {
+  "id": 410,
+  "label": "Kick a Soccer Ball",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Kick_a_Soccer_Ball.gif"
+ },
+ {
+  "id": 411,
+  "label": "Neck Slashing Gesture",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Neck_Slashing_Gesture.gif"
+ },
+ {
+  "id": 412,
+  "label": "victory",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/victory.gif"
+ },
+ {
+  "id": 413,
+  "label": "Backflip and Rise",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Backflip_and_Rise.gif"
+ },
+ {
+  "id": 414,
+  "label": "Double kick forward",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Double_kick_forward.gif"
+ },
+ {
+  "id": 415,
+  "label": "Happy Sway Standing",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Happy_Sway_Standing.gif"
+ },
+ {
+  "id": 416,
+  "label": "Hit in Back While Running",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hit_in_Back_While_Running.gif"
+ },
+ {
+  "id": 417,
+  "label": "Hop with Arms Raised",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hop_with_Arms_Raised.gif"
+ },
+ {
+  "id": 419,
+  "label": "Jump to Catch and Fall",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_to_Catch_and_Fall.gif"
+ },
+ {
+  "id": 420,
+  "label": "Left Hand Bitten Step Back",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Left_Hand_Bitten_Step_Back.gif"
+ },
+ {
+  "id": 421,
+  "label": "Over Shoulder Throw",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Over_Shoulder_Throw.gif"
+ },
+ {
+  "id": 422,
+  "label": "Rising Flying Kick",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Rising_Flying_Kick.gif"
+ },
+ {
+  "id": 425,
+  "label": "Vault with Rifle",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Vault_with_Rifle.gif"
+ },
+ {
+  "id": 426,
+  "label": "Roll Behind Cover",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Roll_Behind_Cover.gif"
+ },
+ {
+  "id": 427,
+  "label": "Vault and Land",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Vault_and_Land.gif"
+ },
+ {
+  "id": 428,
+  "label": "Unarmed Vault",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Unarmed_Vault.gif"
+ },
+ {
+  "id": 429,
+  "label": "Parkour Vault",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Parkour_Vault.gif"
+ },
+ {
+  "id": 430,
+  "label": "Parkour Vault with Roll",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Parkour_Vault_with_Roll.gif"
+ },
+ {
+  "id": 431,
+  "label": "Parkour Vault 1",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Parkour_Vault_1.gif"
+ },
+ {
+  "id": 432,
+  "label": "Parkour Vault 2",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Parkour_Vault_2.gif"
+ },
+ {
+  "id": 433,
+  "label": "Parkour Vault 3",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Parkour_Vault_3.gif"
+ },
+ {
+  "id": 434,
+  "label": "Fast Ladder Climb",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fast_Ladder_Climb.gif"
+ },
+ {
+  "id": 435,
+  "label": "Ladder Climb Finish",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Ladder_Climb_Finish.gif"
+ },
+ {
+  "id": 436,
+  "label": "Ladder Mount Start",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Ladder_Mount_Start.gif"
+ },
+ {
+  "id": 437,
+  "label": "Slow Ladder Climb",
+  "category": "BodyMovements",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Slow_Ladder_Climb.gif"
+ },
+ {
+  "id": 438,
+  "label": "Ladder Climb Loop",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Ladder_Climb_Loop.gif"
+ },
+ {
+  "id": 439,
+  "label": "Climb Left with Both Limbs",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Left_with_Both_Limbs.gif"
+ },
+ {
+  "id": 440,
+  "label": "Climb Right with Both Limbs",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Right_with_Both_Limbs.gif"
+ },
+ {
+  "id": 441,
+  "label": "Climb Stairs",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Stairs.gif"
+ },
+ {
+  "id": 442,
+  "label": "Fast Stair Climb",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fast_Stair_Climb.gif"
+ },
+ {
+  "id": 444,
+  "label": "climbing up wall",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/climbing_up_wall.gif"
+ },
+ {
+  "id": 445,
+  "label": "diagonal wall run",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/diagonal_wall_run.gif"
+ },
+ {
+  "id": 446,
+  "label": "Hang and Climb Left",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hang_and_Climb_Left.gif"
+ },
+ {
+  "id": 447,
+  "label": "Hang and Climb Rght",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hang_and_Climb_Rght.gif"
+ },
+ {
+  "id": 448,
+  "label": "Jump and Grab Wall",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_and_Grab_Wall.gif"
+ },
+ {
+  "id": 449,
+  "label": "Climb Up Rope",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Up_Rope.gif"
+ },
+ {
+  "id": 450,
+  "label": "Wall Flip",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wall_Flip.gif"
+ },
+ {
+  "id": 451,
+  "label": "One Arm Handstand",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/One_Arm_Handstand.gif"
+ },
+ {
+  "id": 452,
+  "label": "Backflip",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Backflip.gif"
+ },
+ {
+  "id": 453,
+  "label": "Backflip Sweep Kick",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Backflip_Sweep_Kick.gif"
+ },
+ {
+  "id": 455,
+  "label": "Sweep Kick",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sweep_Kick.gif"
+ },
+ {
+  "id": 456,
+  "label": "Jumping Head Scissor Takedown",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jumping_Head_Scissor_Takedown.gif"
+ },
+ {
+  "id": 457,
+  "label": "Jumping Punch",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jumping_Punch.gif"
+ },
+ {
+  "id": 458,
+  "label": "Unicycle Jump Dismount",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Unicycle_Jump_Dismount.gif"
+ },
+ {
+  "id": 459,
+  "label": "Run Jump and Roll",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_Jump_and_Roll.gif"
+ },
+ {
+  "id": 460,
+  "label": "Jump with Arms Open",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_with_Arms_Open.gif"
+ },
+ {
+  "id": 461,
+  "label": "Jump with Arms and Legs Open",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_with_Arms_and_Legs_Open.gif"
+ },
+ {
+  "id": 462,
+  "label": "Backflip Jump",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Backflip_Jump.gif"
+ },
+ {
+  "id": 463,
+  "label": "Run and Jump",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_and_Jump.gif"
+ },
+ {
+  "id": 464,
+  "label": "Leap and Punch",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Leap_and_Punch.gif"
+ },
+ {
+  "id": 465,
+  "label": "Leap Right and Catch",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Leap_Right_and_Catch.gif"
+ },
+ {
+  "id": 466,
+  "label": "Regular Jump",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Regular_Jump.gif"
+ },
+ {
+  "id": 467,
+  "label": "Jump Over Obstacle 2",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Over_Obstacle_2.gif"
+ },
+ {
+  "id": 468,
+  "label": "Back Jump",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Back_Jump.gif"
+ },
+ {
+  "id": 470,
+  "label": "Jumping Down",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jumping_Down.gif"
+ },
+ {
+  "id": 471,
+  "label": "Jump Over Obstacle",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Over_Obstacle.gif"
+ },
+ {
+  "id": 472,
+  "label": "Jump Over Obstacle 1",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Over_Obstacle_1.gif"
+ },
+ {
+  "id": 473,
+  "label": "Quad Jump Left",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Quad_Jump_Left.gif"
+ },
+ {
+  "id": 474,
+  "label": "Quad Jump Up",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Quad_Jump_Up.gif"
+ },
+ {
+  "id": 475,
+  "label": "Quad Climb Right",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Quad_Climb_Right.gif"
+ },
+ {
+  "id": 476,
+  "label": "Hang and Push with Foot",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hang_and_Push_with_Foot.gif"
+ },
+ {
+  "id": 477,
+  "label": "Rope Hang Idle",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Rope_Hang_Idle.gif"
+ },
+ {
+  "id": 478,
+  "label": "Bar Hang Idle",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Bar_Hang_Idle.gif"
+ },
+ {
+  "id": 480,
+  "label": "Upside Down Rope Hang 1",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Upside_Down_Rope_Hang_1.gif"
+ },
+ {
+  "id": 481,
+  "label": "Upside Down Rope Hang 2",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Upside_Down_Rope_Hang_2.gif"
+ },
+ {
+  "id": 482,
+  "label": "Grab Wall Midair Idle",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Grab_Wall_Midair_Idle.gif"
+ },
+ {
+  "id": 483,
+  "label": "Slow Bar Hang Left",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Slow_Bar_Hang_Left.gif"
+ },
+ {
+  "id": 484,
+  "label": "Slow Bar Hang Right",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Slow_Bar_Hang_Right.gif"
+ },
+ {
+  "id": 485,
+  "label": "Jump and Hang on Bar",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_and_Hang_on_Bar.gif"
+ },
+ {
+  "id": 486,
+  "label": "Wall Support to Step Down",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wall_Support_to_Step_Down.gif"
+ },
+ {
+  "id": 487,
+  "label": "Climb Attempt and Fall 3",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Attempt_and_Fall_3.gif"
+ },
+ {
+  "id": 488,
+  "label": "Climb Attempt and Fall 4",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Attempt_and_Fall_4.gif"
+ },
+ {
+  "id": 489,
+  "label": "Climb Attempt and Fall 5",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": null
+ },
+ {
+  "id": 490,
+  "label": "Fall Down",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fall_Down.gif"
+ },
+ {
+  "id": 491,
+  "label": "Fall from Bar",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fall_from_Bar.gif"
+ },
+ {
+  "id": 492,
+  "label": "Wall Support Jump to Ground",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Wall_Support_Jump_to_Ground.gif"
+ },
+ {
+  "id": 493,
+  "label": "Jump Down from Wall",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Down_from_Wall.gif"
+ },
+ {
+  "id": 494,
+  "label": "Swing on Rope to Ground",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Swing_on_Rope_to_Ground.gif"
+ },
+ {
+  "id": 495,
+  "label": "BodyMovements",
+  "category": "HangingfromLedge",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Grab_Bar_and_Swing_Forward.gif"
+ },
+ {
+  "id": 496,
+  "label": "Rope Hang Backflip to Crouch",
+  "category": "BodyMovements",
+  "sub": "HangingfromLedge",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Rope_Hang_Backflip_to_Crouch.gif"
+ },
+ {
+  "id": 497,
+  "label": "climbing down wall",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/climbing_down_wall.gif"
+ },
+ {
+  "id": 498,
+  "label": "Climb Attempt and Fall",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Attempt_and_Fall.gif"
+ },
+ {
+  "id": 499,
+  "label": "Climb Attempt and Fall 1",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Attempt_and_Fall_1.gif"
+ },
+ {
+  "id": 500,
+  "label": "Climb Attempt and Fall 2",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Attempt_and_Fall_2.gif"
+ },
+ {
+  "id": 501,
+  "label": "Leap of Faith",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Leap_of_Faith.gif"
+ },
+ {
+  "id": 502,
+  "label": "Fall1",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fall1.gif"
+ },
+ {
+  "id": 503,
+  "label": "Fall2",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fall2.gif"
+ },
+ {
+  "id": 504,
+  "label": "Fall3",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fall3.gif"
+ },
+ {
+  "id": 505,
+  "label": "Fall4",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Fall4.gif"
+ },
+ {
+  "id": 506,
+  "label": "Dive Down and Land",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Dive_Down_and_Land.gif"
+ },
+ {
+  "id": 507,
+  "label": "Dive Down and Land 1",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Dive_Down_and_Land_1.gif"
+ },
+ {
+  "id": 508,
+  "label": "Dive Down and Land 2",
+  "category": "BodyMovements",
+  "sub": "FallingFreely",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Dive_Down_and_Land_2.gif"
+ },
+ {
+  "id": 509,
+  "label": "Lean Forward Sprint",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Lean_Forward_Sprint.gif"
+ },
+ {
+  "id": 510,
+  "label": "Standard Forward Charge",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Standard_Forward_Charge.gif"
+ },
+ {
+  "id": 511,
+  "label": "Rifle Charge",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": null
+ },
+ {
+  "id": 512,
+  "label": "Male Head Down Charge",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Male_Head_Down_Charge.gif"
+ },
+ {
+  "id": 513,
+  "label": "Female Head Down Charge",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Head_Down_Charge.gif"
+ },
+ {
+  "id": 514,
+  "label": "Female Bow Charge Left Hand",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Bow_Charge_Left_Hand.gif"
+ },
+ {
+  "id": 515,
+  "label": "Female Throwing Stance Charge",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Throwing_Stance_Charge.gif"
+ },
+ {
+  "id": 516,
+  "label": "slide light",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/slide_light.gif"
+ },
+ {
+  "id": 517,
+  "label": "slide right",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/slide_right.gif"
+ },
+ {
+  "id": 518,
+  "label": "sliding rool",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/sliding_rool.gif"
+ },
+ {
+  "id": 519,
+  "label": "sliding stumble",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/sliding_stumble.gif"
+ },
+ {
+  "id": 520,
+  "label": "Crouch Walk with Torch",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_Walk_with_Torch.gif"
+ },
+ {
+  "id": 521,
+  "label": "Crouch Walk Left with Torch",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_Walk_Left_with_Torch.gif"
+ },
+ {
+  "id": 522,
+  "label": "Crouch Walk Right with Torch",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_Walk_Right_with_Torch.gif"
+ },
+ {
+  "id": 523,
+  "label": "Cautious Crouch Walk Backward",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cautious_Crouch_Walk_Backward.gif"
+ },
+ {
+  "id": 524,
+  "label": "Cautious Crouch Walk Forward",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cautious_Crouch_Walk_Forward.gif"
+ },
+ {
+  "id": 525,
+  "label": "Cautious Crouch Walk Left",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cautious_Crouch_Walk_Left.gif"
+ },
+ {
+  "id": 526,
+  "label": "Cautious Crouch Walk Right",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cautious_Crouch_Walk_Right.gif"
+ },
+ {
+  "id": 527,
+  "label": "Crouch Walk Left with Gun",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_Walk_Left_with_Gun.gif"
+ },
+ {
+  "id": 528,
+  "label": "Walk Left with Gun",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Left_with_Gun.gif"
+ },
+ {
+  "id": 529,
+  "label": "Walk Backward with Gun",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Gun.gif"
+ },
+ {
+  "id": 530,
+  "label": "run fast 3",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_3.gif"
+ },
+ {
+  "id": 531,
+  "label": "Sprint and Sudden Stop",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sprint_and_Sudden_Stop.gif"
+ },
+ {
+  "id": 532,
+  "label": "run fast 4",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_4.gif"
+ },
+ {
+  "id": 533,
+  "label": "run fast 5",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_5.gif"
+ },
+ {
+  "id": 534,
+  "label": "run fast 6",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_6.gif"
+ },
+ {
+  "id": 535,
+  "label": "run fast 7",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_7.gif"
+ },
+ {
+  "id": 536,
+  "label": "run fast 8",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_8.gif"
+ },
+ {
+  "id": 537,
+  "label": "run fast 9",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_9.gif"
+ },
+ {
+  "id": 538,
+  "label": "run fast 10",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_10.gif"
+ },
+ {
+  "id": 539,
+  "label": "WalkAndRun",
+  "category": "Running",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_2.gif"
+ },
+ {
+  "id": 540,
+  "label": "Injured Walk Backward",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Injured_Walk_Backward.gif"
+ },
+ {
+  "id": 541,
+  "label": "Walk Backward with Gun 1",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Gun_1.gif"
+ },
+ {
+  "id": 542,
+  "label": "Walk Backward with Grenade",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Grenade.gif"
+ },
+ {
+  "id": 543,
+  "label": "Step Back",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Step_Back.gif"
+ },
+ {
+  "id": 544,
+  "label": "Walk Backward",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": null
+ },
+ {
+  "id": 545,
+  "label": "Walk Backward with Bow",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Bow.gif"
+ },
+ {
+  "id": 546,
+  "label": "Walk Backward with Sword",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Sword.gif"
+ },
+ {
+  "id": 547,
+  "label": "Walk Backward with Bow 1",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Bow_1.gif"
+ },
+ {
+  "id": 548,
+  "label": "Walk Backward with Sword Shield",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Sword_Shield.gif"
+ },
+ {
+  "id": 549,
+  "label": "Crawl Backward",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crawl_Backward.gif"
+ },
+ {
+  "id": 550,
+  "label": "Carry Heavy Cannon Forward",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Carry_Heavy_Cannon_Forward.gif"
+ },
+ {
+  "id": 551,
+  "label": "Carry Heavy Object Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Carry_Heavy_Object_Walk.gif"
+ },
+ {
+  "id": 552,
+  "label": "Carry Water Bucket Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Carry_Water_Bucket_Walk.gif"
+ },
+ {
+  "id": 553,
+  "label": "Elderly Shaky Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Elderly_Shaky_Walk.gif"
+ },
+ {
+  "id": 554,
+  "label": "Funky Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Funky_Walk.gif"
+ },
+ {
+  "id": 555,
+  "label": "Limping Walk 1",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Limping_Walk_1.gif"
+ },
+ {
+  "id": 556,
+  "label": "Limping Walk 2",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Limping_Walk_2.gif"
+ },
+ {
+  "id": 557,
+  "label": "Limping Walk 3",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Limping_Walk_3.gif"
+ },
+ {
+  "id": 558,
+  "label": "Limping Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Limping_Walk.gif"
+ },
+ {
+  "id": 559,
+  "label": "Sneaky Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sneaky_Walk.gif"
+ },
+ {
+  "id": 560,
+  "label": "Spear Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Spear_Walk.gif"
+ },
+ {
+  "id": 561,
+  "label": "Step Hip Hop Dance",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Step_Hip_Hop_Dance.gif"
+ },
+ {
+  "id": 562,
+  "label": "Stumble Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stumble_Walk.gif"
+ },
+ {
+  "id": 563,
+  "label": "Stylish Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stylish_Walk.gif"
+ },
+ {
+  "id": 564,
+  "label": "Tightrope Walk",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Tightrope_Walk.gif"
+ },
+ {
+  "id": 565,
+  "label": "Walk with Umbrella",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_with_Umbrella.gif"
+ },
+ {
+  "id": 566,
+  "label": "walking 2",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/walking_2.gif"
+ },
+ {
+  "id": 567,
+  "label": "Walk with Walker Support",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_with_Walker_Support.gif"
+ },
+ {
+  "id": 568,
+  "label": "Swim Idle",
+  "category": "WalkAndRun",
+  "sub": "Swimming",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Swim_Idle.gif"
+ },
+ {
+  "id": 569,
+  "label": "Swim Forward",
+  "category": "WalkAndRun",
+  "sub": "Swimming",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Swim_Forward.gif"
+ },
+ {
+  "id": 570,
+  "label": "swimming to edge",
+  "category": "WalkAndRun",
+  "sub": "Swimming",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/swimming_to_edge.gif"
+ },
+ {
+  "id": 571,
+  "label": "Run Turn Left",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_Turn_Left.gif"
+ },
+ {
+  "id": 572,
+  "label": "Walk Turn Left",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Turn_Left.gif"
+ },
+ {
+  "id": 573,
+  "label": "Rifle Turn Left",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Rifle_Turn_Left.gif"
+ },
+ {
+  "id": 574,
+  "label": "Walk Turn Left with Weapon",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Turn_Left_with_Weapon.gif"
+ },
+ {
+  "id": 575,
+  "label": "Combat Idle Turn Left",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Combat_Idle_Turn_Left.gif"
+ },
+ {
+  "id": 576,
+  "label": "Idle Turn Left",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_Turn_Left.gif"
+ },
+ {
+  "id": 577,
+  "label": "Idle Step Turn Left",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_Step_Turn_Left.gif"
+ },
+ {
+  "id": 578,
+  "label": "Idle Torch Turn Left",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_Torch_Turn_Left.gif"
+ },
+ {
+  "id": 579,
+  "label": "Depressed Full Turn Left",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Depressed_Full_Turn_Left.gif"
+ },
+ {
+  "id": 580,
+  "label": "Sword and Shield Alert Turn Left",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_and_Shield_Alert_Turn_Left.gif"
+ },
+ {
+  "id": 581,
+  "label": "Run Sharp Turn Right",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_Sharp_Turn_Right.gif"
+ },
+ {
+  "id": 582,
+  "label": "Run Turn Right",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_Turn_Right.gif"
+ },
+ {
+  "id": 583,
+  "label": "Walk Turn Right",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Turn_Right.gif"
+ },
+ {
+  "id": 584,
+  "label": "Walk Turn Right Female",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Turn_Right_Female.gif"
+ },
+ {
+  "id": 585,
+  "label": "Rifle Aim Turn Right",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Rifle_Aim_Turn_Right.gif"
+ },
+ {
+  "id": 586,
+  "label": "Idle Turn Right",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_Turn_Right.gif"
+ },
+ {
+  "id": 587,
+  "label": "Walk Turn Right Idle Style",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Turn_Right_Idle_Style.gif"
+ },
+ {
+  "id": 588,
+  "label": "Frustrated Turn Right",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Frustrated_Turn_Right.gif"
+ },
+ {
+  "id": 589,
+  "label": "Alert Quick Turn Right",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Alert_Quick_Turn_Right.gif"
+ },
+ {
+  "id": 590,
+  "label": "Sword and Shield Alert Turn Right",
+  "category": "WalkAndRun",
+  "sub": "TurningAround",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sword_and_Shield_Alert_Turn_Right.gif"
+ },
+ {
+  "id": 591,
+  "label": "Hip Hop Dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hip_Hop_Dance.gif"
+ },
+ {
+  "id": 592,
+  "label": "Hip Hop Dance 1",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hip_Hop_Dance_1.gif"
+ },
+ {
+  "id": 593,
+  "label": "Hip Hop Dance 2",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hip_Hop_Dance_2.gif"
+ },
+ {
+  "id": 594,
+  "label": "Hip Hop Dance 3",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hip_Hop_Dance_3.gif"
+ },
+ {
+  "id": 595,
+  "label": "jazz danc",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/jazz_danc.gif"
+ },
+ {
+  "id": 596,
+  "label": "ymca dance",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/ymca_dance.gif"
+ },
+ {
+  "id": 597,
+  "label": "Hip Hop Dance 4",
+  "category": "Dancing",
+  "sub": "Dancing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hip_Hop_Dance_4.gif"
+ },
+ {
+  "id": 598,
+  "label": "kettlebell swing 1",
+  "category": "DailyActions",
+  "sub": "WorkingOut",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/kettlebell_swing_1.gif"
+ },
+ {
+  "id": 599,
+  "label": "Idle 15",
+  "category": "DailyActions",
+  "sub": "Idle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Idle_15.gif"
+ },
+ {
+  "id": 601,
+  "label": "Backflip inplace",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Backflip.gif"
+ },
+ {
+  "id": 604,
+  "label": "Backflip Sweep Kick inplace",
+  "category": "BodyMovements",
+  "sub": "PerformingStunt",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Backflip_Sweep_Kick.gif"
+ },
+ {
+  "id": 605,
+  "label": "Back Jump inplace",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Back_Jump.gif"
+ },
+ {
+  "id": 606,
+  "label": "BackLeft run inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/BackLeft_run.gif"
+ },
+ {
+  "id": 607,
+  "label": "BackRight Run inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/BackRight_Run.gif"
+ },
+ {
+  "id": 608,
+  "label": "BeHit FlyUp inplace",
+  "category": "Fighting",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/BeHit_FlyUp.gif"
+ },
+ {
+  "id": 609,
+  "label": "Boxing Practice inplace",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Boxing_Practice.gif"
+ },
+ {
+  "id": 610,
+  "label": "Carry Heavy Cannon Forward inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Carry_Heavy_Cannon_Forward.gif"
+ },
+ {
+  "id": 611,
+  "label": "Carry Heavy Object Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Carry_Heavy_Object_Walk.gif"
+ },
+ {
+  "id": 612,
+  "label": "Carry Water Bucket Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Carry_Water_Bucket_Walk.gif"
+ },
+ {
+  "id": 613,
+  "label": "Casual Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Casual_Walk.gif"
+ },
+ {
+  "id": 616,
+  "label": "Cautious Crouch Walk Forward inplace",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cautious_Crouch_Walk_Forward.gif"
+ },
+ {
+  "id": 617,
+  "label": "Cautious Crouch Walk Left inplace",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cautious_Crouch_Walk_Left.gif"
+ },
+ {
+  "id": 618,
+  "label": "Cautious Crouch Walk Right inplace",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Cautious_Crouch_Walk_Right.gif"
+ },
+ {
+  "id": 619,
+  "label": "Climb Left with Both Limbs inplace",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Left_with_Both_Limbs.gif"
+ },
+ {
+  "id": 620,
+  "label": "Climb Right with Both Limbs inplace",
+  "category": "BodyMovements",
+  "sub": "Climbing",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Climb_Right_with_Both_Limbs.gif"
+ },
+ {
+  "id": 621,
+  "label": "Confident Strut inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Confident_Strut.gif"
+ },
+ {
+  "id": 622,
+  "label": "Crawl Backward inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crawl_Backward.gif"
+ },
+ {
+  "id": 623,
+  "label": "Crouch Walk Left with Gun inplace",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_Walk_Left_with_Gun.gif"
+ },
+ {
+  "id": 624,
+  "label": "Crouch Walk Left with Torch inplace",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_Walk_Left_with_Torch.gif"
+ },
+ {
+  "id": 625,
+  "label": "Crouch Walk Right with Torch inplace",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Crouch_Walk_Right_with_Torch.gif"
+ },
+ {
+  "id": 626,
+  "label": "Elderly Shaky Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Elderly_Shaky_Walk.gif"
+ },
+ {
+  "id": 627,
+  "label": "Female Bow Charge Left Hand inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Bow_Charge_Left_Hand.gif"
+ },
+ {
+  "id": 628,
+  "label": "Female Throwing Stance Charge inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Female_Throwing_Stance_Charge.gif"
+ },
+ {
+  "id": 629,
+  "label": "Flirty Strut inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Flirty_Strut.gif"
+ },
+ {
+  "id": 630,
+  "label": "ForwardLeft Run Fight inplace",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": null
+ },
+ {
+  "id": 631,
+  "label": "ForwardRight Run Fight inplace",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/ForwardRight_Run_Fight.gif"
+ },
+ {
+  "id": 632,
+  "label": "Funky Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Funky_Walk.gif"
+ },
+ {
+  "id": 635,
+  "label": "Handbag Walk inplace",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Handbag_Walk.gif"
+ },
+ {
+  "id": 636,
+  "label": "Hello Run inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Hello_Run.gif"
+ },
+ {
+  "id": 637,
+  "label": "Injured Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Injured_Walk.gif"
+ },
+ {
+  "id": 638,
+  "label": "WalkAndRun",
+  "category": "Walking",
+  "sub": "",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Injured_Walk_Backward.gif"
+ },
+ {
+  "id": 639,
+  "label": "Jazz Hands inplace",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jazz_Hands.gif"
+ },
+ {
+  "id": 640,
+  "label": "Jump Over Obstacle inplace",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Over_Obstacle.gif"
+ },
+ {
+  "id": 641,
+  "label": "Jump Over Obstacle 1 inplace",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Over_Obstacle_1.gif"
+ },
+ {
+  "id": 642,
+  "label": "Jump Over Obstacle 2 inplace",
+  "category": "BodyMovements",
+  "sub": "Jumping",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Over_Obstacle_2.gif"
+ },
+ {
+  "id": 643,
+  "label": "Jump Run inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Jump_Run.gif"
+ },
+ {
+  "id": 644,
+  "label": "Lean Forward Sprint inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Lean_Forward_Sprint.gif"
+ },
+ {
+  "id": 645,
+  "label": "Limping Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Limping_Walk.gif"
+ },
+ {
+  "id": 646,
+  "label": "Limping Walk 1 inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Limping_Walk_1.gif"
+ },
+ {
+  "id": 647,
+  "label": "Limping Walk 2 inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Limping_Walk_2.gif"
+ },
+ {
+  "id": 648,
+  "label": "Limping Walk 3 inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Limping_Walk_3.gif"
+ },
+ {
+  "id": 649,
+  "label": "Lunge Roundhouse Kick inplace",
+  "category": "Fighting",
+  "sub": "Punching",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Lunge_Roundhouse_Kick.gif"
+ },
+ {
+  "id": 650,
+  "label": "Mummy Stagger inplace",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Mummy_Stagger.gif"
+ },
+ {
+  "id": 651,
+  "label": "Parkour Vault with Roll inplace",
+  "category": "BodyMovements",
+  "sub": "VaultingOverObstacle",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Parkour_Vault_with_Roll.gif"
+ },
+ {
+  "id": 652,
+  "label": "Proud Strut inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Proud_Strut.gif"
+ },
+ {
+  "id": 653,
+  "label": "Red Carpet Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Red_Carpet_Walk.gif"
+ },
+ {
+  "id": 654,
+  "label": "Rifle Charge inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Rifle_Charge.gif"
+ },
+ {
+  "id": 656,
+  "label": "Run and Leap inplace",
+  "category": "BodyMovements",
+  "sub": "Acting",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_and_Leap.gif"
+ },
+ {
+  "id": 657,
+  "label": "run fast 10 inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_10.gif"
+ },
+ {
+  "id": 658,
+  "label": "run fast 2 inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_2.gif"
+ },
+ {
+  "id": 659,
+  "label": "run fast 3 inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_3.gif"
+ },
+ {
+  "id": 660,
+  "label": "run fast 4 inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_4.gif"
+ },
+ {
+  "id": 661,
+  "label": "run fast 5 inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_5.gif"
+ },
+ {
+  "id": 662,
+  "label": "run fast 6 inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_6.gif"
+ },
+ {
+  "id": 663,
+  "label": "run fast 7 inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_7.gif"
+ },
+ {
+  "id": 664,
+  "label": "run fast 8 inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_8.gif"
+ },
+ {
+  "id": 665,
+  "label": "run fast 9 inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/run_fast_9.gif"
+ },
+ {
+  "id": 666,
+  "label": "Running Reload inplace",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": null
+ },
+ {
+  "id": 667,
+  "label": "Run to Walk Transition inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Run_to_Walk_Transition.gif"
+ },
+ {
+  "id": 668,
+  "label": "Skip Forward inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Skip_Forward.gif"
+ },
+ {
+  "id": 669,
+  "label": "Slow Orc Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Slow_Orc_Walk.gif"
+ },
+ {
+  "id": 670,
+  "label": "Slow Walk Reload inplace",
+  "category": "Fighting",
+  "sub": "Transitioning",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Slow_Walk_Reload.gif"
+ },
+ {
+  "id": 671,
+  "label": "Sneaky Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Sneaky_Walk.gif"
+ },
+ {
+  "id": 672,
+  "label": "Spear Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Spear_Walk.gif"
+ },
+ {
+  "id": 673,
+  "label": "Standard Forward Charge inplace",
+  "category": "WalkAndRun",
+  "sub": "Running",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Standard_Forward_Charge.gif"
+ },
+ {
+  "id": 674,
+  "label": "Stumble Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stumble_Walk.gif"
+ },
+ {
+  "id": 675,
+  "label": "Stylish Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Stylish_Walk.gif"
+ },
+ {
+  "id": 676,
+  "label": "Texting Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Texting_Walk.gif"
+ },
+ {
+  "id": 677,
+  "label": "Tightrope Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Tightrope_Walk.gif"
+ },
+ {
+  "id": 678,
+  "label": "Unsteady Walk inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Unsteady_Walk.gif"
+ },
+ {
+  "id": 679,
+  "label": "Walk Backward inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward.gif"
+ },
+ {
+  "id": 680,
+  "label": "Walk Backward While Shooting inplace",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_While_Shooting.gif"
+ },
+ {
+  "id": 681,
+  "label": "Walk Backward with Bow inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Bow.gif"
+ },
+ {
+  "id": 682,
+  "label": "Walk Backward with Bow 1 inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Bow_1.gif"
+ },
+ {
+  "id": 684,
+  "label": "Walk Backward with Grenade inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Grenade.gif"
+ },
+ {
+  "id": 685,
+  "label": "Walk Backward with Gun inplace",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Gun.gif"
+ },
+ {
+  "id": 686,
+  "label": "Walk Backward with Gun 1 inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Gun_1.gif"
+ },
+ {
+  "id": 687,
+  "label": "Walk Backward with Sword inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Backward_with_Sword.gif"
+ },
+ {
+  "id": 688,
+  "label": "Walk Fight Back inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Fight_Back.gif"
+ },
+ {
+  "id": 689,
+  "label": "Walk Fight Forward inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Fight_Forward.gif"
+ },
+ {
+  "id": 690,
+  "label": "Walk Forward While Shooting inplace",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Forward_While_Shooting.gif"
+ },
+ {
+  "id": 691,
+  "label": "Walk Forward with Bow Aimed inplace",
+  "category": "Fighting",
+  "sub": "AttackingwithWeapon",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Forward_with_Bow_Aimed.gif"
+ },
+ {
+  "id": 692,
+  "label": "walking 2 inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/walking_2.gif"
+ },
+ {
+  "id": 693,
+  "label": "Walking with Phone inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walking_with_Phone.gif"
+ },
+ {
+  "id": 694,
+  "label": "Walk Left with Gun inplace",
+  "category": "WalkAndRun",
+  "sub": "CrouchWalking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_Left_with_Gun.gif"
+ },
+ {
+  "id": 695,
+  "label": "Walk with Umbrella inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_with_Umbrella.gif"
+ },
+ {
+  "id": 696,
+  "label": "Walk with Walker Support inplace",
+  "category": "WalkAndRun",
+  "sub": "Walking",
+  "gif": "https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/Walk_with_Walker_Support.gif"
+ }
+]

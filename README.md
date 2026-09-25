@@ -1,0 +1,182 @@
+# ◆ MeshForge — your own image-to-3D studio
+
+Upload a photo → get a fully textured 3D model you can orbit in the browser and
+download as GLB/OBJ/FBX. Same pipeline concept as Meshy.ai — including Meshy's
+own models — but you pay only the raw inference cost, no credit packs.
+
+Generation runs on **fal.ai's** hosted GPUs. Image-to-3D models, selectable per job:
+
+| Model | Best for | Approx. cost |
+|---|---|---|
+| **Rodin v2.5 Fast** (Hyper3D) | Cheapest drafts / iteration | $0.10 / gen |
+| **Hunyuan 3D v3.1 Rapid** (Tencent) | Cheap Hunyuan drafts, optional PBR | $0.225 base, +$0.15 PBR |
+| **TRELLIS 2** (Microsoft) | Fast, inexpensive, excellent geometry | $0.25 / $0.30 / $0.35 at 512 / 1024 / 1536 res |
+| **Tripo H3.1** | Strong all-rounder, PBR by default | $0.30–0.40 / gen, +$0.20 detailed geometry, +$0.05 quad |
+| **Hunyuan 3D v3.1 Pro** (Tencent) | Premium quality, true PBR materials | $0.375 base, +$0.15 PBR |
+| **Hunyuan3D v3** (Tencent) | Previous-gen Hunyuan (same price as v3.1 Pro) | $0.375 base, +$0.15 PBR |
+| **Rodin v2.5** (Hyper3D) | Full-quality Rodin, detailed meshes | $0.40 / gen |
+| **Meshy 6** | The Meshy.ai engine, production assets | $0.80 / gen |
+| **Tripo P2** | Tripo's flagship, PBR by default | $1.10–1.30 / gen by texture quality |
+| **Meshy 7.1** | Meshy's latest engine, top-tier assets | $1.20 / gen textured |
+
+Prices are fal.ai list prices as of September 2026; check each model's page on
+fal.ai for current rates.
+
+Plus **3D-to-3D actions** you can run on any finished model in your library
+(buttons appear under the viewer when a model is selected):
+
+| Action | What it does | Approx. cost |
+|---|---|---|
+| **🦴 Rig / Animate** (Meshy) | Auto-rig a humanoid (skeleton + skin weights), optionally apply clips from Meshy's full 671-clip motion library — searchable by name/category with hover GIF previews in the dialog. Rigged/animated GLB + FBX out; clips play in the viewer with speed control and timeline scrubbing. | $0.20 rig + $0.12 per clip |
+| **🔧 Remesh** (Meshy 5) | Retopologize to quads (animation-ready) or decimate triangles to a polycount budget. Shape and textures preserved. | $0.20 |
+| **🎨 Retexture** (Meshy 5) | Repaint textures from a text style prompt, geometry unchanged. Optional PBR. | $0.30 |
+
+## Setup (one time, ~5 minutes)
+
+1. **Install Python 3.10+** if you don't have it (`python3 --version` to check).
+
+2. **Install dependencies:**
+   ```bash
+   cd meshforge
+   pip install -r requirements.txt
+   ```
+
+3. **Get a fal.ai API key:**
+   - Create an account at https://fal.ai
+   - Add a payment method (you're billed per generation, no subscription)
+   - Create a key at https://fal.ai/dashboard/keys
+
+4. **Configure the key:**
+   ```bash
+   cp .env.example .env
+   # then edit .env and paste your key:  FAL_KEY=key_id:key_secret
+   ```
+
+5. **Optional — show your fal balance in the header:** fal only shares the
+   wallet balance with an **Admin** API key. Create one at
+   https://fal.ai/dashboard/keys (scope: Admin) and add
+   `FAL_ADMIN_KEY=key_id:key_secret` to `.env`. MeshForge only uses it to read
+   the balance, and warns before a run that costs more than you have left.
+
+## Run it
+
+```bash
+uvicorn app:app --port 8000
+```
+
+Open **http://localhost:8000** — drop in an image (or paste one with Ctrl+V),
+pick a model, hit Generate. The button shows the estimated cost for the
+current model + options before you commit.
+A minute later the textured model appears in the viewer. Everything you generate
+is saved to the `data/` folder and shows up in the Library panel, surviving
+restarts.
+
+**No API key yet?** The app runs in **mock mode** automatically (yellow badge in
+the header) — the full UI works and shows a sample model, it just doesn't call
+the paid API. Great for kicking the tires.
+
+## Tips
+
+- **Paid jobs aren't lost.** Once fal.ai accepts a job, MeshForge saves its
+  queue handle. If the server restarts (or your connection drops) mid-run, it
+  reconnects and downloads the result instead of marking it failed — no
+  second charge. Jobs that fail for real show fal's actual error message
+  (bad key, no object detected, …) and get a **↻ Retry** button in the library.
+- **Spend tally:** the Library header shows an estimate of what your finished
+  jobs cost, from list prices (hover a job for its own estimate). Your fal.ai
+  dashboard has the exact bill.
+- **Settings stick:** your last model, its options, the lighting panel and the
+  light/dark theme (☀/☾ in the header) are remembered per browser. Esc closes
+  panels and dialogs; Ctrl+Enter generates.
+- **Wireframe:** the ▦ button over the viewer (or **W**) shows the mesh
+  topology: wires over the shaded model, or wires only (hidden-line). Wire
+  opacity is in the ☀ Lighting panel. Wires follow animations and pose edits,
+  which is handy for judging a Remesh or deformation around joints.
+- **Rename** library items with the ✎ button, a double-click on the name, or
+  F2. Clear the name to restore the original. Downloads are named after the
+  item, e.g. `Goblin Warrior - Meshy Rig + Animate - Rigged character.fbx`.
+
+- **Input images:** a single object on a clean/plain background works best.
+  Front-facing or 3/4 view. PNG with transparency is ideal.
+- **TRELLIS 2 first, Hunyuan for keepers.** Iterate cheaply with TRELLIS 2,
+  then re-run the winner through Hunyuan 3D v3.1 Pro with PBR for the final asset.
+- **Formats:** GLB downloads always; OBJ when the model provides it. GLB opens
+  directly in Blender, Unity, Unreal, and Windows 3D Viewer. Need FBX/STL?
+  Blender converts in two clicks (File → Export).
+- **Seed:** set a seed to get reproducible geometry across runs.
+- **Lighting:** the ☀ Lighting button (top-right of the viewer) opens studio
+  controls — environment presets (Studio / Softbox / Sunset / Lights only),
+  exposure, an adjustable key light (intensity, angle, height, color), fill
+  light, backgrounds, and grid/wireframe/auto-spin toggles.
+- **Faceted look?** Set Shading → Smooth in the lighting panel to recompute
+  vertex normals in the viewer (display-only, free). If the silhouette itself
+  is blocky, that's real geometry — use 🔧 Remesh, or generate at a higher
+  polycount.
+- **PBR rendering:** the viewer renders with soft shadows, max-anisotropy
+  texture filtering, and selectable tone mapping (ACES / AgX / Linear).
+  When a model ships separate PBR maps (Meshy does: base color, metallic,
+  roughness, normal), they're downloaded as `tex_*` files, offered as
+  downloads, and auto-applied to any material slot the GLB left empty.
+  The ⓘ Stats "Maps" row shows exactly which map types are active.
+- **Animation editor (🎬 Edit in the playback bar):** trim a clip to an
+  in/out range or bake a retimed copy; rename/duplicate/delete clips; toggle
+  a skeleton overlay and **click any yellow joint in the viewport** to select
+  its bone — a rotate gizmo appears (sliders work too); key the current pose
+  **into the playing clip** at the playhead, or capture poses on a keyframe
+  timeline and build them into a brand-new clip; then export the model with
+  all edited clips as a GLB. Not a curve editor — for IK and graph editing
+  use Blender on the exported file.
+- **Face & items:** the editor's *Face / morph targets* section shows a
+  slider per blendshape (mouth, eyes, expressions) for any model that has
+  them — live during playback, captured into keyframes, and keyable into
+  existing clips. Generated models don't ship blendshapes; sculpt shape keys
+  in Blender and re-import to unlock them. *Items / attachments* sockets a
+  GLB prop onto any bone (click a hand joint → Attach): it rides that bone
+  through every clip, is adjustable with move/rotate/scale gizmos, and is
+  included in GLB exports.
+- **Clip library — free animation reuse:** every Meshy-rigged model shares
+  the same canonical skeleton, so a clip bought once replays on ALL your
+  rigged characters. In the editor: 💾 saves the playing clip server-side
+  (`data/clips/`), and any saved clip can be applied to whatever rigged model
+  is in the viewer. "📂 Import clips from a .glb" pulls animations out of any
+  GLB file — including Mixamo clips converted via Blender (thousands, free)
+  and CC0 packs. A bone-match check warns before applying a clip whose
+  skeleton doesn't fit.
+- **Map inspector:** the 🗺 Maps button lists every texture map on the
+  displayed model with a live thumbnail and resolution — click a thumbnail
+  to examine it full-size, untick a map to toggle it off, and drag its
+  influence slider (0–2×, 1 = as authored) to dial that map's contribution
+  up or down: normal-map strength, AO depth, albedo brightness,
+  metallic/roughness factors, emissive intensity. Display-only; the file
+  itself is never modified.
+- **Stats:** the ⓘ Stats readout (top-left of the viewer) shows triangle /
+  vertex counts, materials, real-world dimensions, animation clips, and file
+  size for the displayed model — handy for picking a remesh target.
+- **Re-import models:** "+ Import GLB" in the Library panel (or drop a .glb
+  straight onto the viewer) adds a previously downloaded model back into your
+  library — handy after cleaning up `data/` or moving between machines.
+
+- **Rigging tips:** rigging expects a humanoid character with clearly defined
+  limbs, ideally in T- or A-pose. The skeleton is detected automatically —
+  the API has no manual joint markers — so the two inputs that guide it are
+  **height** (pre-filled from the model's measured bounding box; correct it
+  if the model isn't real-world scale) and **facing**: the character must
+  face +Z, shown as a yellow FRONT arrow in the viewer while the rig dialog
+  is open. If it faces the wrong way, pick a rotation in the dialog — it
+  previews live and gets baked into the GLB before upload. For manual
+  marker-guided rigging (wrists/chin/knees), export the GLB and use Adobe
+  Mixamo (free), then bring the FBX into your engine.
+
+## Roadmap ideas (not built yet)
+
+- **Text-to-3D** — most of these model families support text prompts; only
+  needs a second input mode in the UI.
+- **Batch mode** — drop a folder of images, queue them all.
+
+## How it works
+
+`app.py` is a small FastAPI server. When you hit Generate it uploads your image
+(as a data URI) to fal.ai's queue API, polls until the GPU job finishes,
+downloads the GLB (plus thumbnail/OBJ when available) into `data/jobs/<id>/`,
+and the browser renders it with Three.js. Your API key never leaves the server
+process — the browser only talks to localhost.

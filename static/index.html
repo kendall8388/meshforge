@@ -1,0 +1,2706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MeshForge — Image to 3D Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%97%86%3C/text%3E%3C/svg%3E">
+<script>
+  // set the theme before first paint: saved choice, else the OS preference
+  (function () {
+    let t = null;
+    try { t = JSON.parse(localStorage.getItem('meshforge.theme')); } catch {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1017; --panel: #151a24; --panel2: #1b2230; --border: #262f42;
+    --text: #e8ecf4; --muted: #8b96ab; --accent: #6d8dff; --accent2: #8f6dff;
+    --ok: #4ade80; --err: #f87171; --warn: #fbbf24;
+    --hover: #1a2233; --hover-border: #3a4763;
+    --glass: #000a; --glass-strong: #000c;          /* buttons/readouts floating on the viewer */
+    --popover: #0e1320ee; --popover-solid: #0e1320f2; --toast-bg: #111827f5;
+    --divider: #1c2436; --scrim: #000a; --shadow: #000c;
+    --badge-bg: #3a2f10; --err-text: #fecaca;
+  }
+  /* light theme: chosen explicitly, or following the OS until the user picks one */
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #eef1f6; --panel: #ffffff; --panel2: #f3f5f9; --border: #d6dce7;
+    --text: #1a2130; --muted: #5f6b80; --accent: #4a6cf7; --accent2: #7a55f0;
+    --ok: #16a34a; --err: #dc2626; --warn: #b45309;
+    --hover: #eef2fe; --hover-border: #b7c3dc;
+    --glass: #ffffffcc; --glass-strong: #ffffffeb;
+    --popover: #ffffffee; --popover-solid: #fffffff7; --toast-bg: #fffffffa;
+    --divider: #e6eaf1; --scrim: #0f172a59; --shadow: #0f172a33;
+    --badge-bg: #fef3c7; --err-text: #b91c1c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text); height: 100vh; overflow: hidden;
+    display: grid; grid-template-columns: 340px 1fr 300px; grid-template-rows: 56px 1fr;
+  }
+  header {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 12px;
+    padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--panel);
+  }
+  header .logo {
+    font-weight: 700; font-size: 17px; letter-spacing: .3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header .tag { font-size: 12px; color: var(--muted); }
+  #mockBadge {
+    font-size: 11px; font-weight: 600; padding: 4px 10px;
+    border-radius: 20px; background: var(--badge-bg); color: var(--warn); display: none;
+  }
+  #headRight { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .hbtn {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 20px; padding: 5px 12px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px;
+  }
+  .hbtn:hover { border-color: var(--accent); }
+  #balanceBtn[hidden] { display: none; }
+  #balanceBtn .bal { font-weight: 700; }
+  #balanceBtn.low .bal { color: var(--warn); }
+  #balanceBtn.empty .bal { color: var(--err); }
+  #balanceBtn.setup { color: var(--muted); }
+  #themeBtn { padding: 5px 9px; font-size: 14px; line-height: 1; }
+  /* left panel */
+  #left { border-right: 1px solid var(--border); background: var(--panel); padding: 18px; overflow-y: auto; }
+  h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 18px 0 8px; }
+  h3:first-child { margin-top: 0; }
+  #drop {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 20px; text-align: center;
+    cursor: pointer; transition: all .15s; color: var(--muted); font-size: 13px;
+  }
+  #drop:hover, #drop.drag { border-color: var(--accent); color: var(--text); background: var(--hover); }
+  #preview { display: none; }
+  /* once an image is picked the drop zone collapses to a compact file row */
+  #drop.has { display: flex; align-items: center; gap: 12px; padding: 10px; text-align: left; border-style: solid; }
+  #drop.has #dropText { display: none; }
+  #drop.has #preview { display: block; width: 64px; height: 64px; object-fit: contain; border-radius: 8px; background: var(--panel2); flex-shrink: 0; }
+  #imgInfo { display: none; flex: 1; min-width: 0; }
+  #drop.has #imgInfo { display: block; }
+  #imgName { color: var(--text); font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #imgMeta { font-size: 11px; margin-top: 2px; }
+  #imgClear { display: none; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 4px 6px; align-self: flex-start; }
+  #drop.has #imgClear { display: block; }
+  #imgClear:hover { color: var(--err); }
+  /* model picker: compact rows grouped by price tier; the selected one expands with its options */
+  .tierHead { font-size: 10.5px; color: var(--muted); margin: 12px 2px 5px; display: flex; justify-content: space-between; }
+  .tierHead:first-child { margin-top: 0; }
+  .modelCard {
+    border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; margin-bottom: 5px;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .modelCard:hover { border-color: var(--hover-border); }
+  .modelCard.sel { border-color: var(--accent); background: var(--hover); cursor: default; padding: 10px 11px; }
+  .modelCard .mhead { display: flex; align-items: baseline; gap: 8px; }
+  .modelCard .name { font-size: 12.5px; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .modelCard .price { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .modelCard.sel .price { color: var(--accent); font-weight: 600; }
+  .modelCard .mbody { display: none; }
+  .modelCard.sel .mbody { display: block; }
+  .modelCard .desc { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .modelCard .cost { font-size: 11px; color: var(--accent); margin-top: 4px; line-height: 1.4; }
+  .modelCard .optSlot:not(:empty) { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--border); }
+  .modelCard .optSlot label.opt { font-size: 12.5px; margin: 6px 0; }
+  .modelCard .optSlot select { width: auto; margin-left: auto; }
+  #optStore { display: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  label.opt { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 8px 0; color: var(--text); cursor: pointer; white-space: nowrap; }
+  select, input[type=number] {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 8px; font-size: 13px; width: 100%;
+  }
+  #generateBtn {
+    width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 10px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2)); color: white;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity .15s;
+  }
+  /* pinned to the bottom of the left panel so it's reachable without scrolling past the model list */
+  #genDock { position: sticky; bottom: -18px; margin: 16px -18px -18px; padding: 12px 18px 18px; background: var(--panel); box-shadow: 0 -10px 14px var(--panel); }
+  #genDock #generateBtn { margin-top: 0; }
+  #generateBtn:disabled { opacity: .35; cursor: not-allowed; }
+  /* viewer */
+  #viewerWrap { position: relative; background: radial-gradient(1200px 700px at 50% 30%, #141a28, #0a0d13); }
+  #viewer { width: 100%; height: 100%; display: block; }
+  #viewerEmpty {
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px;
+    align-items: center; justify-content: center; color: var(--muted); font-size: 14px; pointer-events: none;
+    padding: 0 24px; text-align: center;
+  }
+  #viewerEmpty .big { font-size: 40px; opacity: .5; }
+  /* status sits in its own row above the bottom bars, clear of the top toolbar and stats panel */
+  #statusRow { flex-basis: 100%; order: -1; display: flex; justify-content: center; pointer-events: none; }
+  #viewerStatus {
+    pointer-events: auto; background: var(--glass-strong); backdrop-filter: blur(6px); border: 1px solid var(--border);
+    padding: 8px 16px; border-radius: 20px; font-size: 13px; display: none; align-items: center; gap: 8px;
+    max-width: min(560px, 100%);
+  }
+  #viewerStatus.err { border-color: var(--err); border-radius: 12px; }
+  #viewerStatus.err #statusText { color: var(--err-text); line-height: 1.4; }
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #bottomBar {
+    position: absolute; bottom: 14px; left: 14px; right: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; pointer-events: none;
+  }
+  #bottomBar > * { pointer-events: auto; }
+  #dlBar { display: none; gap: 8px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  #dlMenuWrap { position: relative; }
+  #dlMenu {
+    position: absolute; bottom: 44px; left: 0; min-width: 230px; max-height: 340px; overflow-y: auto;
+    background: var(--popover-solid); backdrop-filter: blur(8px); border: 1px solid var(--border);
+    border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 1px; z-index: 10;
+  }
+  #dlMenu[hidden] { display: none; }
+  #dlMenu a {
+    display: block; padding: 7px 10px; border-radius: 6px; color: var(--text);
+    text-decoration: none; font-size: 12.5px; border: none; background: none; white-space: nowrap;
+  }
+  #dlMenu a:hover { background: var(--hover); border: none; }
+  #dlMenu .dlgroup { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 6px 10px 2px; }
+  #dlBar a, #dlBar button {
+    background: var(--glass); backdrop-filter: blur(6px); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 14px; border-radius: 8px; font-size: 12.5px; text-decoration: none; cursor: pointer;
+  }
+  #dlBar a:hover { border-color: var(--accent); }
+  /* right panel: library */
+  #right { border-left: 1px solid var(--border); background: var(--panel); overflow-y: auto; padding: 14px; }
+  .job {
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px;
+    cursor: pointer; display: flex; gap: 10px; align-items: center; transition: border-color .15s;
+  }
+  .job:hover, .job.sel { border-color: var(--accent); }
+  .job img.thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; background: var(--panel2); }
+  .job .meta { flex: 1; min-width: 0; }
+  .job .name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job .sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot.done { background: var(--ok); } .dot.failed { background: var(--err); }
+  .dot.generating, .dot.queued { background: var(--warn); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .job .del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 6px; }
+  .job .del:hover { color: var(--err); }
+  /* rename: pencil appears on hover / focus / selection; the name becomes an inline input */
+  .job .ren { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 4px; display: none; }
+  .job:hover .ren, .job:focus-within .ren, .job.sel .ren { display: block; }
+  .job .ren:hover { color: var(--accent); }
+  .job .nameInput {
+    width: 100%; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text);
+    background: var(--panel2); border: 1px solid var(--accent); border-radius: 5px; padding: 2px 6px;
+  }
+  .job .retry { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 15px; padding: 2px 4px; }
+  .job .retry:hover { color: var(--text); }
+  #spend { font-size: 11px; color: var(--muted); margin: -4px 0 10px; cursor: help; }
+  #spend[hidden] { display: none; }
+  #emptyLib { color: var(--muted); font-size: 12.5px; text-align: center; padding: 30px 10px; }
+  #libSearch {
+    width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-size: 12.5px; margin-bottom: 10px;
+  }
+  #libSearch[hidden] { display: none; }
+  /* toasts (replace blocking toast()s) */
+  #toasts {
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 80;
+    display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none;
+    width: min(460px, calc(100vw - 32px));
+  }
+  .toast {
+    pointer-events: auto; cursor: pointer; background: var(--toast-bg); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px;
+    padding: 10px 14px; font-size: 13px; line-height: 1.45; white-space: pre-line;
+    box-shadow: 0 8px 30px var(--shadow); animation: toastIn .18s ease-out; max-width: 100%;
+  }
+  .toast.error { border-left-color: var(--err); }
+  .toast.ok { border-left-color: var(--ok); }
+  .toast.out { opacity: 0; transform: translateY(-6px); transition: all .2s; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-6px); } }
+  /* confirm dialog (replaces confirm()) */
+  #confirmDlg { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; z-index: 75; }
+  #confirmDlg[hidden] { display: none; }
+  #confirmBox { width: 380px; max-width: 92vw; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: 0 12px 50px var(--shadow); }
+  #confirmTitle { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  #confirmMsg { font-size: 12.5px; color: var(--muted); line-height: 1.5; white-space: pre-line; }
+  #confirmBox .modalBtns { margin-top: 16px; }
+  #confirmNo { background: var(--panel2); border: 1px solid var(--border); color: var(--muted); }
+  #confirmYes { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: none; color: white; }
+  #confirmYes.danger { background: #b91c1c; }
+  /* viewer toolbar + lighting panel */
+  #vtools { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
+  .vbtn {
+    background: var(--glass); backdrop-filter: blur(6px); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 14px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
+  }
+  .vbtn:hover, .vbtn.on { border-color: var(--accent); }
+  #lightPanel {
+    position: absolute; top: 52px; right: 14px; width: 250px; background: var(--popover);
+    backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px; font-size: 12px; z-index: 5;
+  }
+  #lightPanel[hidden] { display: none; }
+  #lightPanel .lrow { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; color: var(--muted); }
+  #lightPanel input[type=range] { width: 100%; accent-color: var(--accent); }
+  #lightPanel input[type=color] {
+    width: 100%; height: 24px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--panel2); padding: 1px; cursor: pointer;
+  }
+  #lightPanel select { padding: 4px 6px; font-size: 12px; }
+  #lightPanel .checks { display: flex; gap: 12px; color: var(--text); }
+  #lightPanel .checks label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+  #lp_reset {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: 6px; cursor: pointer; font-size: 12px;
+  }
+  #lp_reset:hover { color: var(--text); border-color: var(--accent); }
+  /* library header + import */
+  #libHead { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; }
+  #libHead h3 { margin: 0; }
+  #importBtn {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 5px 10px; font-size: 11.5px; cursor: pointer; white-space: nowrap;
+  }
+  #importBtn:hover { border-color: var(--accent); }
+  /* animation playback bar */
+  #animBar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #animBar[hidden] { display: none; }
+  #animBar select {
+    width: auto; background: var(--glass); backdrop-filter: blur(6px); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 12.5px;
+  }
+  #animBar input[type=range] { width: 120px; accent-color: var(--accent); }
+  #animTime {
+    font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+    background: var(--glass); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  }
+  /* modal (rig / retexture) */
+  #modal { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  #modal[hidden] { display: none; }
+  /* side mode (rig dialog): keep the viewer visible & interactive behind it */
+  #modal.side { background: transparent; pointer-events: none; justify-content: flex-end; }
+  #modal.side #modalBox { pointer-events: auto; margin-right: 316px; box-shadow: 0 8px 40px var(--shadow); }
+  #modalBox {
+    width: 410px; max-width: 92vw; max-height: 86vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+  }
+  #modalTitle { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  #modalDesc { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+  .animGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 8px 0; }
+  .animGrid label { display: flex; gap: 6px; align-items: center; font-size: 12.5px; cursor: pointer; padding: 3px 0; }
+  /* clip browser */
+  .clipTools { display: flex; gap: 6px; margin: 6px 0; }
+  .clipTools input[type=text] {
+    flex: 1; background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 5px 8px; font-size: 12.5px;
+  }
+  .clipTools select { width: auto; max-width: 140px; font-size: 12px; }
+  #clipPreview { display: flex; justify-content: center; margin: 6px 0; min-height: 0; }
+  #clipPreview img { max-height: 96px; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+  #clipPreview[hidden] { display: none; }
+  #clipList { max-height: 185px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 4px; }
+  .clipRow { display: flex; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 5px; font-size: 12.5px; cursor: pointer; }
+  .clipRow:hover { background: var(--hover); }
+  .clipRow .cl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clipRow .cc { color: var(--muted); font-size: 10.5px; flex-shrink: 0; }
+  .clipMore { color: var(--muted); font-size: 11.5px; padding: 6px; text-align: center; }
+  #modalBox textarea {
+    width: 100%; min-height: 64px; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 13px;
+    font-family: inherit; resize: vertical;
+  }
+  #modalCost { font-size: 12.5px; color: var(--accent); margin: 10px 0 4px; font-weight: 600; }
+  .modalBtns { display: flex; gap: 8px; margin-top: 10px; }
+  .modalBtns button { flex: 1; padding: 10px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  #modalCancel { background: var(--panel2); border: 1px solid var(--border); color: var(--muted); }
+  #modalGo { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: none; color: white; }
+  #modalGo:disabled { opacity: .35; cursor: not-allowed; }
+  .mrow { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 8px 0; color: var(--text); }
+  .mrow input[type=number] { width: 90px; }
+  .mrow select { width: auto; }
+  /* model stats */
+  #statsPanel {
+    position: absolute; top: 14px; left: 14px; background: var(--glass); backdrop-filter: blur(6px);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+    font-size: 12px; display: grid; grid-template-columns: auto auto; gap: 3px 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  #statsPanel[hidden] { display: none; }
+  #statsPanel .k { color: var(--muted); }
+  /* texture map inspector */
+  #mapsPanel {
+    position: absolute; top: 52px; right: 14px; width: 258px; background: var(--popover);
+    backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; font-size: 12.5px; z-index: 5;
+  }
+  #mapsPanel[hidden] { display: none; }
+  #mapsPanel .mprow { display: flex; gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--divider); }
+  #mapsPanel .mprow:last-of-type { border-bottom: none; }
+  #mapsPanel .mpleft { flex: 1; min-width: 0; }
+  #mapsPanel .mphead { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  #mapsPanel .mphead label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  #mapsPanel .mpval { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  #mapsPanel input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 3px; }
+  #mapsPanel .mpright { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  #mapsPanel .dims { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+  #mapsPanel canvas.mthumb {
+    width: 44px; height: 44px; border-radius: 6px; border: 1px solid var(--border);
+    cursor: zoom-in; background: var(--panel2);
+  }
+  #mapsPanel .mapsEmpty { color: var(--muted); padding: 6px 0; }
+  #mapsReset {
+    width: 100%; margin-top: 8px; background: var(--panel2); border: 1px solid var(--border);
+    color: var(--muted); border-radius: 8px; padding: 6px; cursor: pointer; font-size: 12px;
+  }
+  #mapsReset:hover { color: var(--text); border-color: var(--accent); }
+  /* animation editor */
+  #editPanel {
+    position: absolute; top: 14px; left: 14px; width: 252px; max-height: calc(100% - 90px);
+    overflow-y: auto; background: var(--popover); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    display: flex; flex-direction: column; gap: 7px; font-size: 12px; z-index: 6;
+  }
+  #editPanel[hidden] { display: none; }
+  .epTitle { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  #epClose { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+  #epClose:hover { color: var(--err); }
+  .epSec { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-top: 6px; }
+  .epHint { text-transform: none; letter-spacing: 0; }
+  #editPanel .lrow { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; color: var(--muted); }
+  #editPanel input[type=number] { width: 100%; padding: 4px 6px; font-size: 12px; }
+  #editPanel input[type=range] { width: 100%; accent-color: var(--accent); }
+  #editPanel select { font-size: 12px; padding: 4px 6px; }
+  .epBtn {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 6px; cursor: pointer; font-size: 12px;
+  }
+  .epBtn:hover { border-color: var(--accent); }
+  .epBtn.on { border-color: var(--accent); color: var(--accent); }
+  #epMorphs .lrow span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #epMorphs, #epItems { display: flex; flex-direction: column; gap: 4px; }
+  .epRow { display: flex; gap: 4px; }
+  .epRow .epBtn { flex: 1; padding: 5px 2px; font-size: 11.5px; }
+  .epHint2 { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  #epTimeline {
+    position: relative; height: 22px; background: var(--panel2);
+    border: 1px solid var(--border); border-radius: 6px;
+  }
+  #epTimeline .epDot {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 10px; height: 10px; border-radius: 50%; background: var(--accent);
+    cursor: pointer; border: 1px solid #fff3;
+  }
+  #epTimeline .epDot:hover { background: var(--warn); }
+  #epLib { display: flex; flex-direction: column; gap: 2px; max-height: 130px; overflow-y: auto; }
+  #epLib .libRow {
+    display: flex; gap: 6px; align-items: center; padding: 3px 8px;
+    background: var(--panel2); border-radius: 6px; font-size: 11.5px;
+  }
+  #epLib .libRow .ln { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #epLib .libRow button { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 11px; }
+  #epLib .libRow button.del { color: var(--muted); }
+  #epLib .libRow button.del:hover { color: var(--err); }
+  #epKeys { display: flex; flex-direction: column; gap: 2px; }
+  #epKeys .kf { display: flex; justify-content: space-between; align-items: center; padding: 3px 8px; background: var(--panel2); border-radius: 6px; font-size: 11.5px; }
+  #epKeys .kf button { background: none; border: none; color: var(--muted); cursor: pointer; }
+  #epKeys .kf button:hover { color: var(--err); }
+  /* map lightbox */
+  #lightbox {
+    position: fixed; inset: 0; background: #000d; z-index: 60; cursor: zoom-out;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  }
+  #lightbox[hidden] { display: none; }
+  #lbTitle { font-size: 13px; color: var(--text); }
+  #lbCanvas { max-width: 90vw; max-height: 82vh; border: 1px solid var(--border); border-radius: 8px; background: #222; }
+  /* smaller laptop screens: give the viewer more room */
+  @media (max-width: 1280px) {
+    body { grid-template-columns: 300px 1fr 260px; }
+    header .tag { display: none; }
+    #modal.side #modalBox { margin-right: 276px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">◆ MeshForge</span>
+  <span class="tag">image → textured 3D model</span>
+  <div id="headRight">
+    <span id="mockBadge">MOCK MODE — set FAL_KEY to generate for real</span>
+    <button class="hbtn" id="balanceBtn" hidden><span class="lbl">fal balance</span><span class="bal"></span></button>
+    <button class="hbtn" id="themeBtn"></button>
+  </div>
+</header>
+
+<div id="left">
+  <h3>1 · Input image</h3>
+  <div id="drop">
+    <div id="dropText">Drop an image here, paste one<br>(Ctrl+V), or click to browse</div>
+    <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+    <img id="preview" alt="">
+    <div id="imgInfo"><div id="imgName"></div><div id="imgMeta"></div></div>
+    <button id="imgClear" title="Remove image" aria-label="Remove image">✕</button>
+  </div>
+
+  <h3>2 · Model</h3>
+  <div id="modelList" role="radiogroup" aria-label="Model"></div>
+
+  <!-- per-model option panels; each is moved into its model's card when selected -->
+  <div id="optStore">
+  <div id="optTrellis">
+    <label class="opt">Resolution
+      <select id="trellisRes"><option value="512">512 ($0.25)</option><option value="1024" selected>1024 ($0.30)</option><option value="1536">1536 ($0.35)</option></select>
+    </label>
+    <label class="opt">Texture size
+      <select id="texSize"><option>1024</option><option selected>2048</option><option>4096</option></select>
+    </label>
+  </div>
+  <div id="optHunyuan" style="display:none">
+    <label class="opt"><input type="checkbox" id="pbr" checked> PBR materials (+$0.15)</label>
+  </div>
+  <div id="optMeshy" style="display:none">
+    <label class="opt"><input type="checkbox" id="meshyPbr"> PBR materials</label>
+    <label class="opt">Topology
+      <select id="meshyTopo"><option selected>triangle</option><option>quad</option></select>
+    </label>
+  </div>
+  <div id="optRodin" style="display:none">
+    <label class="opt"><input type="checkbox" id="rodinPbr"> PBR material</label>
+    <label class="opt"><input type="checkbox" id="rodinHd"> HD texture</label>
+  </div>
+  <div id="optTripo" style="display:none">
+    <label class="opt"><input type="checkbox" id="tripoHd"> HD textures (+$0.10)</label>
+    <label class="opt"><input type="checkbox" id="tripoGeo"> Detailed geometry (+$0.20)</label>
+    <label class="opt"><input type="checkbox" id="tripoQuad"> Quad mesh (+$0.05)</label>
+  </div>
+  <div id="optTripoP2" style="display:none">
+    <label class="opt">Texture quality
+      <select id="p2Tex"><option value="standard" selected>standard ($1.10)</option><option value="detailed">detailed ($1.20)</option><option value="extreme">extreme ($1.30)</option></select>
+    </label>
+    <label class="opt"><input type="checkbox" id="p2Quad"> Quad mesh (free)</label>
+  </div>
+  </div>
+  <label class="opt" style="margin-top:14px">Seed (optional)
+    <input type="number" id="seed" placeholder="random">
+  </label>
+
+  <div id="genDock"><button id="generateBtn" disabled>Generate 3D model</button></div>
+</div>
+
+<div id="viewerWrap">
+  <canvas id="viewer"></canvas>
+  <div id="viewerEmpty"><div class="big">◇</div><div>Generate or select a model to view it here</div><div style="font-size:12px">drag to orbit · scroll to zoom · shift-drag to pan · drop a .glb to import, or an image to use as input</div></div>
+  <div id="vtools">
+    <button class="vbtn on" id="statsBtn" title="Model statistics">ⓘ Stats</button>
+    <button class="vbtn" id="mapsBtn" title="Inspect & toggle texture maps">🗺 Maps</button>
+    <button class="vbtn" id="wireBtn" title="Wireframe over the model (W cycles: off → over model → wires only)">▦ Wireframe</button>
+    <button class="vbtn" id="lightBtn" title="Lighting & viewer settings">☀ Lighting</button>
+  </div>
+  <div id="statsPanel" hidden></div>
+  <div id="mapsPanel" hidden></div>
+  <div id="editPanel" hidden>
+    <div class="epTitle">🎬 Animation editor <button id="epClose" title="Close">✕</button></div>
+    <div class="epSec">Clip tools <span class="epHint">(applies to the playing clip)</span></div>
+    <div class="lrow"><span>Trim in / out (s)</span>
+      <div style="display:flex;gap:4px">
+        <input type="number" id="epIn" value="0" step="0.1" min="0">
+        <input type="number" id="epOut" value="1" step="0.1" min="0">
+      </div>
+    </div>
+    <button class="epBtn" id="epTrim">✂ Bake trimmed clip</button>
+    <div class="lrow"><span>Retime ×</span><input type="number" id="epSpeed" value="1.5" step="0.25" min="0.1"></div>
+    <button class="epBtn" id="epSpeedBake">⏩ Bake retimed clip</button>
+    <div class="epRow">
+      <button class="epBtn" id="epRename" title="Rename playing clip">Rename</button>
+      <button class="epBtn" id="epDupe" title="Duplicate playing clip">Duplicate</button>
+      <button class="epBtn" id="epDelete" title="Remove playing clip from this session">Delete</button>
+    </div>
+    <div class="epSec">Pose</div>
+    <div class="lrow checks" style="display:flex;gap:12px">
+      <label><input type="checkbox" id="epSkel"> Skeleton</label>
+      <label><input type="checkbox" id="epPose"> Pose mode</label>
+    </div>
+    <select id="epBone"></select>
+    <div class="lrow"><span>Rotate X</span><input type="range" id="epRX" min="-180" max="180" value="0" step="1"></div>
+    <div class="lrow"><span>Rotate Y</span><input type="range" id="epRY" min="-180" max="180" value="0" step="1"></div>
+    <div class="lrow"><span>Rotate Z</span><input type="range" id="epRZ" min="-180" max="180" value="0" step="1"></div>
+    <button class="epBtn" id="epBoneReset">Reset bone</button>
+    <div class="epRow">
+      <button class="epBtn" id="gzMove">Move</button>
+      <button class="epBtn on" id="gzRot">Rotate</button>
+      <button class="epBtn" id="gzScale">Scale</button>
+    </div>
+    <div class="epHint2">Tip: with Skeleton on, click a yellow joint in the viewport to select its bone — a gizmo appears (mode buttons above).</div>
+    <div class="epSec">Face / morph targets</div>
+    <div id="epMorphs"></div>
+    <div class="epSec">Items / attachments</div>
+    <button class="epBtn" id="epAttach">📎 Attach GLB to selected bone…</button>
+    <input type="file" id="itemGlbInput" accept=".glb" hidden>
+    <div id="epItems"></div>
+    <button class="epBtn" id="epKeyInto">⏺ Key pose into clip at playhead</button>
+    <div class="epSec">Keyframes → new clip</div>
+    <div class="lrow"><span>Key time (s)</span><input type="number" id="epKTime" value="0" step="0.5" min="0"></div>
+    <button class="epBtn" id="epCapture">⏺ Capture current pose as keyframe</button>
+    <div id="epTimeline"></div>
+    <div id="epKeys"></div>
+    <button class="epBtn" id="epBuild">Build clip from keyframes</button>
+    <div class="epSec">Clip library (reusable across rigged models)</div>
+    <button class="epBtn" id="epSaveLib">💾 Save playing clip to library</button>
+    <div id="epLib"></div>
+    <button class="epBtn" id="epImportClips">📂 Import clips from a .glb file…</button>
+    <input type="file" id="clipGlbInput" accept=".glb" hidden>
+    <div class="epSec">Export</div>
+    <button class="epBtn" id="epExport">⬇ Export GLB with edited clips</button>
+  </div>
+  <div id="bottomBar">
+    <div id="statusRow"><div id="viewerStatus" role="status"><div class="spinner"></div><span id="statusText"></span></div></div>
+    <div id="animBar" hidden>
+      <button class="vbtn" id="animPlay" title="Play / pause">⏸</button>
+      <select id="animSel" title="Animation clip"></select>
+      <select id="animSpeed" title="Playback speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option><option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+      <input type="range" id="animScrub" min="0" max="1" step="0.01" value="0" title="Scrub">
+      <span id="animTime"></span>
+      <button class="vbtn" id="editBtn" title="Animation editor">🎬 Edit</button>
+    </div>
+    <div id="dlBar"></div>
+  </div>
+  <div id="lightPanel" hidden>
+    <div class="lrow"><span>Preset</span>
+      <select id="lp_preset">
+        <option value="studio">Studio</option>
+        <option value="soft">Softbox</option>
+        <option value="sunset">Sunset</option>
+        <option value="none">Lights only</option>
+      </select>
+    </div>
+    <div class="lrow"><span>Environment</span><input type="range" id="lp_env" min="0" max="3" step="0.05" value="1"></div>
+    <div class="lrow"><span>Exposure</span><input type="range" id="lp_exposure" min="0.2" max="2.5" step="0.05" value="1"></div>
+    <div class="lrow"><span>Tone map</span>
+      <select id="lp_tonemap">
+        <option value="aces">ACES filmic</option>
+        <option value="agx">AgX</option>
+        <option value="linear">Linear</option>
+      </select>
+    </div>
+    <div class="lrow"><span>Key light</span><input type="range" id="lp_key" min="0" max="6" step="0.1" value="1.2"></div>
+    <div class="lrow"><span>Key angle</span><input type="range" id="lp_keyAz" min="0" max="360" step="1" value="55"></div>
+    <div class="lrow"><span>Key height</span><input type="range" id="lp_keyEl" min="5" max="85" step="1" value="55"></div>
+    <div class="lrow"><span>Key color</span><input type="color" id="lp_keyColor" value="#ffffff"></div>
+    <div class="lrow"><span>Fill light</span><input type="range" id="lp_fill" min="0" max="2" step="0.05" value="0.25"></div>
+    <div class="lrow"><span>Shading</span>
+      <select id="lp_shading">
+        <option value="original">Original normals</option>
+        <option value="smooth">Smooth</option>
+        <option value="flat">Flat (faceted)</option>
+      </select>
+    </div>
+    <div class="lrow"><span>Wireframe</span>
+      <select id="lp_view">
+        <option value="shaded">Off</option>
+        <option value="overlay">Over model</option>
+        <option value="wire">Wires only</option>
+      </select>
+    </div>
+    <div class="lrow"><span>Wire opacity</span><input type="range" id="lp_wireOpacity" min="0.1" max="1" step="0.05" value="0.35"></div>
+    <div class="lrow"><span>Background</span>
+      <select id="lp_bg">
+        <option value="auto">Match theme</option>
+        <option value="space">Space blue</option>
+        <option value="charcoal">Charcoal</option>
+        <option value="light">Light</option>
+        <option value="black">Black</option>
+      </select>
+    </div>
+    <div class="lrow checks">
+      <label><input type="checkbox" id="lp_grid" checked> Grid</label>
+      <label><input type="checkbox" id="lp_spin"> Spin</label>
+      <label><input type="checkbox" id="lp_shadows" checked> Shadows</label>
+    </div>
+    <button id="lp_reset">Reset lighting</button>
+  </div>
+</div>
+
+<div id="right">
+  <div id="libHead">
+    <h3>Library</h3>
+    <button id="importBtn" title="Add a downloaded .glb back into your library">+ Import GLB</button>
+    <input type="file" id="glbInput" accept=".glb,model/gltf-binary" hidden>
+  </div>
+  <div id="spend" hidden title="Estimated from list prices of completed jobs — check your fal.ai dashboard for exact billing"></div>
+  <input type="search" id="libSearch" placeholder="Search by name or model…" aria-label="Search library" hidden>
+  <div id="jobList"></div>
+  <div id="emptyLib">No generations yet</div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<div id="confirmDlg" hidden>
+  <div id="confirmBox" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmMsg">
+    <div id="confirmTitle"></div>
+    <div id="confirmMsg"></div>
+    <div class="modalBtns"><button id="confirmNo">Cancel</button><button id="confirmYes">OK</button></div>
+  </div>
+</div>
+
+<div id="lightbox" hidden>
+  <div id="lbTitle"></div>
+  <canvas id="lbCanvas"></canvas>
+</div>
+
+<div id="modal" hidden>
+  <div id="modalBox">
+    <div id="modalTitle"></div>
+    <div id="modalDesc"></div>
+    <div id="modalBody"></div>
+    <div id="modalCost"></div>
+    <div class="modalBtns"><button id="modalCancel">Cancel</button><button id="modalGo">Start</button></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "/vendor/three.module.js",
+    "three/addons/": "/vendor/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+
+// ---------- 3D viewer ----------
+const canvas = document.getElementById('viewer');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+
+// Procedural IBL environments: emissive planes around the origin, baked with PMREM.
+function envFromPlanes(planes) {
+  const s = new THREE.Scene();
+  s.background = new THREE.Color(0x000000);
+  for (const p of planes) {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(p.w || 6, p.h || 6),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color).multiplyScalar(p.i || 1), side: THREE.DoubleSide })
+    );
+    m.position.set(...p.pos);
+    m.lookAt(0, 0, 0);
+    s.add(m);
+  }
+  const tex = pmrem.fromScene(s, 0.04).texture;
+  s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+  return tex;
+}
+const ENVS = {
+  studio: () => pmrem.fromScene(new RoomEnvironment(), 0.04).texture,
+  soft: () => envFromPlanes([
+    { color: 0xffffff, i: 4.0, pos: [0, 8, 0], w: 14, h: 14 },
+    { color: 0xdfe8ff, i: 1.4, pos: [-8, 2, 4] },
+    { color: 0xfff2df, i: 1.4, pos: [8, 2, 4] },
+    { color: 0xbfc8dd, i: 0.7, pos: [0, 1, -8] },
+  ]),
+  sunset: () => envFromPlanes([
+    { color: 0xffa94d, i: 5.0, pos: [-7, 3, 5], w: 8, h: 8 },
+    { color: 0x5d7dff, i: 1.6, pos: [7, 4, -4] },
+    { color: 0xff6d3d, i: 1.1, pos: [0, -1, 8], w: 10, h: 4 },
+  ]),
+  none: () => null,
+};
+const envCache = {};
+function setEnvPreset(name) {
+  if (!(name in envCache)) envCache[name] = ENVS[name]();
+  scene.environment = envCache[name];
+}
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
+camera.position.set(2.2, 1.4, 2.2);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.autoRotateSpeed = 2.5;
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.2); scene.add(keyLight);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+Object.assign(keyLight.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 0.5, far: 15 });
+keyLight.shadow.normalBias = 0.02;
+const fillLight = new THREE.AmbientLight(0xffffff, 0.25); scene.add(fillLight);
+const grid = new THREE.GridHelper(10, 20, 0x2a3550, 0x1a2233); grid.position.y = -0.75; scene.add(grid);
+const shadowPlane = new THREE.Mesh(
+  new THREE.CircleGeometry(4, 48).rotateX(-Math.PI / 2),
+  new THREE.ShadowMaterial({ opacity: 0.35 })
+);
+shadowPlane.receiveShadow = true;
+shadowPlane.position.y = -0.749;
+scene.add(shadowPlane);
+// "FRONT" (+Z) indicator shown while the rig dialog is open — Meshy's pose
+// estimation requires the character to face this direction.
+const frontGroup = new THREE.Group();
+frontGroup.add(new THREE.ArrowHelper(
+  new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 0), 1.8, 0xfbbf24, 0.35, 0.18));
+{
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.font = 'bold 56px Inter, "Segoe UI", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText('FRONT', 128, 48);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  label.scale.set(0.7, 0.26, 1);
+  label.position.set(0, 0.16, 2.15);
+  frontGroup.add(label);
+}
+frontGroup.visible = false;
+frontGroup.position.y = -0.75;
+scene.add(frontGroup);
+// bone rotate gizmo (animation editor)
+const tc = new TransformControls(camera, canvas);
+tc.setMode('rotate');
+tc.setSpace('local');
+tc.setSize(0.55);
+tc.enabled = false;
+scene.add(tc);
+tc.addEventListener('dragging-changed', e => { controls.enabled = !e.value; });
+
+let currentModel = null;
+let modelHeightUnits = 0;
+const loader = new GLTFLoader();
+const clock = new THREE.Clock();
+let mixer = null, animClips = [], animPaused = false;
+let activeAction = null, animSpeed = 1, scrubbing = false, poseMode = false;
+const animScrubEl = document.getElementById('animScrub');
+const animTimeEl = document.getElementById('animTime');
+
+// ---------- lighting state ----------
+const BGS = {
+  space: 'radial-gradient(1200px 700px at 50% 30%, #141a28, #0a0d13)',
+  charcoal: '#15181e',
+  light: 'radial-gradient(1200px 700px at 50% 30%, #f2f4f8, #c9ced8)',
+  black: '#000',
+};
+const L_DEFAULTS = {
+  preset: 'studio', env: 1.0, exposure: 1.0,
+  key: 1.2, keyAz: 55, keyEl: 55, keyColor: '#ffffff',
+  fill: 0.25, bg: 'auto', grid: true, spin: false,
+  shading: 'original', shadows: true, tonemap: 'aces',
+  view: 'shaded',        // 'shaded' | 'overlay' (wires over the model) | 'wire' (wires only, x-ray)
+  wireLast: 'overlay',   // what the ▦ button turns on
+  wireOpacity: 0.35,
+};
+const VIEWS = ['shaded', 'overlay', 'wire'];
+const TONEMAPS = { aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, linear: THREE.LinearToneMapping };
+const L = { ...L_DEFAULTS };
+
+// per-browser preferences (lighting, last model + options); storage can be
+// unavailable (private mode, blocked site data), so never let it throw
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('meshforge.' + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('meshforge.' + k, JSON.stringify(v)); } catch {} },
+};
+for (const [k, v] of Object.entries(store.get('lighting') || {}))
+  if (k in L_DEFAULTS && typeof v === typeof L_DEFAULTS[k]) L[k] = v;
+if (!(L.preset in ENVS)) L.preset = L_DEFAULTS.preset;
+if (!VIEWS.includes(L.view)) L.view = 'shaded';
+if (store.get('lighting')?.wire === true && !store.get('lighting').view) L.view = 'wire';  // old checkbox
+
+// escape text from files/users (names, bone names, errors) before innerHTML
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function errText(res) {
+  try { const j = await res.json(); return typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail ?? j); }
+  catch { return `${res.status} ${res.statusText}`; }
+}
+
+// non-blocking notice; kind: 'error' | 'info' | 'ok'. Click to dismiss.
+function toast(msg, kind = 'error') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind;
+  t.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  t.textContent = msg;
+  const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 200); };
+  t.onclick = close;
+  setTimeout(close, Math.max(kind === 'error' ? 7000 : 3500, msg.length * 70));  // long ones stay readable
+  $('toasts').appendChild(t);
+  while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
+}
+
+// in-app replacement for confirm(); resolves true/false
+let confirmResolve = null;
+function confirmDlg(title, msg, { ok = 'OK', danger = false } = {}) {
+  if (confirmResolve) confirmResolve(false);
+  $('confirmTitle').textContent = title;
+  $('confirmMsg').textContent = msg;
+  $('confirmYes').textContent = ok;
+  $('confirmYes').classList.toggle('danger', danger);
+  $('confirmDlg').hidden = false;
+  $('confirmYes').focus();
+  return new Promise(res => { confirmResolve = res; });
+}
+function closeConfirm(answer) {
+  $('confirmDlg').hidden = true;
+  const r = confirmResolve; confirmResolve = null;
+  if (r) r(answer);
+}
+// (wired with getElementById: `$` is declared further down)
+document.getElementById('confirmYes').onclick = () => closeConfirm(true);
+document.getElementById('confirmNo').onclick = () => closeConfirm(false);
+document.getElementById('confirmDlg').onclick = e => { if (e.target.id === 'confirmDlg') closeConfirm(false); };
+
+function applyLighting() {
+  setEnvPreset(L.preset);
+  renderer.toneMappingExposure = L.exposure;
+  if (renderer.toneMapping !== TONEMAPS[L.tonemap]) {
+    renderer.toneMapping = TONEMAPS[L.tonemap];
+    // tone mapping is baked into shader programs — force a recompile
+    if (currentModel) currentModel.traverse(o => {
+      if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m && (m.needsUpdate = true));
+    });
+  }
+  keyLight.castShadow = L.shadows;
+  shadowPlane.visible = L.shadows;
+  keyLight.intensity = L.key;
+  keyLight.color.set(L.keyColor);
+  const az = L.keyAz * Math.PI / 180, el = L.keyEl * Math.PI / 180, r = 6;
+  keyLight.position.set(r * Math.cos(el) * Math.sin(az), r * Math.sin(el), r * Math.cos(el) * Math.cos(az));
+  fillLight.intensity = L.fill;
+  grid.visible = L.grid;
+  controls.autoRotate = L.spin;
+  const bg = L.bg === 'auto' ? (document.documentElement.dataset.theme === 'light' ? 'light' : 'space') : L.bg;
+  document.getElementById('viewerWrap').style.background = BGS[bg] || BGS.space;
+  // the dark grid lines are heavy on a light backdrop — fade them there
+  grid.material.transparent = true;
+  grid.material.opacity = bg === 'light' ? 0.35 : 1;
+  // wires: dark on light backdrops, pale blue on dark ones; x-ray mode is always strong
+  wireMat.color.set(bg === 'light' ? 0x1f2a44 : 0xb4c3ff);
+  wireMat.opacity = L.view === 'wire' ? Math.min(1, L.wireOpacity + 0.35) : L.wireOpacity;
+  const wb = document.getElementById('wireBtn');  // (`$` isn't declared yet on the first call)
+  wb.classList.toggle('on', L.view !== 'shaded');
+  wb.textContent = L.view === 'wire' ? '▦ Wires only' : '▦ Wireframe';
+  if (currentModel) currentModel.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if ('envMapIntensity' in m) m.envMapIntensity = L.env;
+      if ('wireframe' in m) m.wireframe = false;  // wires are drawn as an overlay pass instead
+      // push surfaces back a hair so overlay wires don't z-fight with them
+      m.polygonOffset = L.view === 'overlay';
+      m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1;
+    }
+  });
+  applyShading();
+}
+
+// ---------- wireframe view ----------
+// A second render pass draws just the model with every material swapped for
+// this one (scene.overrideMaterial). three.js applies skinning and morphs to
+// override materials too, so wires follow animation and pose edits, and the
+// model's own materials are never touched.
+const wireMat = new THREE.MeshBasicMaterial({
+  wireframe: true, transparent: true, depthWrite: false, toneMapped: false, fog: false,
+});
+// "Wires only" is hidden-line: the model is written to depth (no colour) so back
+// edges are occluded — an x-ray of a 50K-triangle mesh is just a solid blob.
+const depthOnlyMat = new THREE.MeshBasicMaterial({
+  colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+});
+function renderView() {
+  if (L.view === 'shaded' || !currentModel) { renderer.render(scene, camera); return; }
+  const wireOnly = L.view === 'wire';
+  // pass 1: the normal scene (without the model in wires-only mode)
+  if (wireOnly) currentModel.visible = false;
+  renderer.render(scene, camera);
+  currentModel.visible = true;
+  // next passes draw only the model, over pass 1's colour + depth
+  // (lights stay on: toggling them would change the light state every frame and
+  // make three.js re-validate every lit material's shader program)
+  const hidden = scene.children.filter(o => o !== currentModel && o.visible && !o.isLight);
+  hidden.forEach(o => { o.visible = false; });
+  renderer.autoClear = false;
+  renderer.shadowMap.autoUpdate = false;
+  try {
+    if (wireOnly) { scene.overrideMaterial = depthOnlyMat; renderer.render(scene, camera); }
+    scene.overrideMaterial = wireMat;
+    renderer.render(scene, camera);
+  } finally {
+    renderer.autoClear = true;
+    renderer.shadowMap.autoUpdate = true;
+    scene.overrideMaterial = null;
+    hidden.forEach(o => { o.visible = true; });
+  }
+}
+function setView(v) {
+  L.view = v;
+  if (v !== 'shaded') L.wireLast = v;
+  applyLighting();
+  document.getElementById('lp_view').value = v;
+  store.set('lighting', L);
+}
+
+// Swap between the GLB's own normals, recomputed smooth normals (vertices
+// merged so shared edges average), and flat per-face normals. Variants are
+// cached per mesh; the original geometry is never mutated.
+function applyShading() {
+  if (!currentModel) return;
+  currentModel.traverse(o => {
+    if (!o.isMesh || !o.geometry) return;
+    if (!o.userData.origGeo) o.userData.origGeo = o.geometry;
+    const mode = L.shading;
+    if (mode === 'original') { o.geometry = o.userData.origGeo; return; }
+    o.userData.shadeCache = o.userData.shadeCache || {};
+    if (!o.userData.shadeCache[mode]) {
+      let g = o.userData.origGeo.clone();
+      if (mode === 'smooth') {
+        g.deleteAttribute('normal');
+        g = mergeVertices(g);
+        g.computeVertexNormals();
+      } else {
+        if (g.index) g = g.toNonIndexed();
+        g.deleteAttribute('normal');
+        g.computeVertexNormals();
+      }
+      o.userData.shadeCache[mode] = g;
+    }
+    o.geometry = o.userData.shadeCache[mode];
+  });
+}
+applyLighting();
+
+function resize() {
+  const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+  renderer.setSize(w, h, false); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas.parentElement);
+resize();
+(function loop() {
+  requestAnimationFrame(loop);
+  const dt = clock.getDelta();
+  if (mixer && !scrubbing && !poseMode) mixer.update(dt);
+  if (mixer && activeAction && !scrubbing && !poseMode) {
+    const d = activeAction.getClip().duration;
+    const t = activeAction.time % d;
+    animScrubEl.value = t;
+    animTimeEl.textContent = `${t.toFixed(1)} / ${d.toFixed(1)}s`;
+  }
+  controls.update();
+  renderView();
+})();
+
+// Free the GPU buffers/textures of a model we're done with — without this,
+// browsing the library leaks every model ever viewed into VRAM.
+function disposeModel(root) {
+  const TEX_SLOTS = ['map', 'normalMap', 'metalnessMap', 'roughnessMap', 'aoMap', 'emissiveMap',
+    'alphaMap', 'bumpMap', 'displacementMap', 'lightMap'];
+  root.traverse(o => {
+    o.geometry?.dispose();
+    o.userData.origGeo?.dispose();
+    for (const g of Object.values(o.userData.shadeCache || {})) g.dispose();
+    for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+      for (const k of TEX_SLOTS) m[k]?.dispose?.();
+      for (const t of Object.values(m.userData._mapStash || {})) t?.dispose?.();
+      m.dispose();
+    }
+  });
+}
+
+function clearViewer() {
+  loadSeq++;  // cancel any in-flight load
+  modelLoading = false;
+  if (!$('modal').hidden) closeModal();
+  resetEditor();
+  if (currentModel) { scene.remove(currentModel); disposeModel(currentModel); currentModel = null; }
+  mixer = null; activeAction = null; animClips = [];
+  shownJobId = null;
+  $('animBar').hidden = true;
+  $('statsPanel').hidden = true;
+  $('dlBar').style.display = 'none'; $('dlBar').innerHTML = '';
+  if (!$('mapsPanel').hidden) buildMapsPanel();
+  $('viewerEmpty').style.display = '';
+}
+
+// status pill at the top of the viewer: job progress, load progress, errors
+function setBanner(text, kind) {  // kind: 'busy' | 'error' | null (hide)
+  const st = $('viewerStatus');
+  st.style.display = kind ? 'flex' : 'none';
+  st.classList.toggle('err', kind === 'error');
+  st.querySelector('.spinner').style.display = kind === 'busy' ? '' : 'none';
+  $('statusText').textContent = kind === 'error' ? '⚠ ' + text : text;
+}
+
+let loadSeq = 0, modelLoading = false;
+function showModel(url, onReady, job) {
+  const seq = ++loadSeq;
+  modelLoading = true;
+  setBanner('Loading model…', 'busy');
+  loader.load(url, gltf => {
+    // a newer selection won the race — drop this one
+    if (seq !== loadSeq) { disposeModel(gltf.scene); return; }
+    modelLoading = false;
+    setBanner(null, null);
+    if (currentModel) { scene.remove(currentModel); disposeModel(currentModel); }
+    currentModel = gltf.scene;
+    // normalize: center + scale to ~1.5 units
+    const box = new THREE.Box3().setFromObject(currentModel);
+    const sizeV = box.getSize(new THREE.Vector3());
+    const size = sizeV.length();
+    const center = box.getCenter(new THREE.Vector3());
+    currentModel.position.sub(center);
+    const s = 1.8 / size; currentModel.scale.setScalar(s);
+    const box2 = new THREE.Box3().setFromObject(currentModel);
+    grid.position.y = box2.min.y - 0.02;
+    shadowPlane.position.y = box2.min.y - 0.019;
+    frontGroup.position.y = box2.min.y - 0.01;
+    modelHeightUnits = sizeV.y;
+    scene.add(currentModel);
+    applyPBRExtras(job);
+    applyLighting();
+    // animation clips (rigged/animated models)
+    mixer = null;
+    activeAction = null;
+    animClips = gltf.animations || [];
+    const ab = document.getElementById('animBar');
+    let hasBones = false;
+    currentModel.traverse(o => { if (o.isBone) hasBones = true; });
+    collectMorphs();
+    if (animClips.length) {
+      mixer = new THREE.AnimationMixer(currentModel);
+      refreshAnimSel(0);
+      playClip(0);
+    } else refreshAnimSel(-1);
+    ab.hidden = !(animClips.length || hasBones);
+    resetEditor();
+    updateStats(gltf, url, sizeV);
+    if (!document.getElementById('mapsPanel').hidden) buildMapsPanel();
+    document.getElementById('viewerEmpty').style.display = 'none';
+    if (onReady) onReady();
+  }, xhr => {
+    if (seq === loadSeq && xhr.total)
+      $('statusText').textContent = `Loading model… ${Math.round(100 * xhr.loaded / xhr.total)}%`;
+  }, err => {
+    if (seq !== loadSeq) return;
+    modelLoading = false;
+    shownJobId = null;  // allow clicking the job again to retry the load
+    console.error('GLB load error', err);
+    setBanner(`Couldn't load this model: ${err?.message || err}`, 'error');
+  });
+}
+
+// ---------- texture map inspector ----------
+const MAP_INSPECT = {
+  map: 'Color', normalMap: 'Normal', metalnessMap: 'Metallic',
+  roughnessMap: 'Roughness', aoMap: 'AO', emissiveMap: 'Emissive',
+};
+
+function forEachMaterial(fn) {
+  if (!currentModel) return;
+  currentModel.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) fn(m);
+  });
+}
+
+function drawTexThumb(canvas, tex, size) {
+  const img = tex && tex.image;
+  if (!img || !img.width) return false;
+  canvas.width = canvas.height = size;
+  try {
+    canvas.getContext('2d').drawImage(img, 0, 0, size, size);
+    return true;
+  } catch { return false; }
+}
+
+// Per-slot influence multiplier (1 = as authored). Each slot maps to the
+// uniform three.js uses to weight that texture's contribution.
+let mapInf = {};
+function applyMapInfluence(slot, v) {
+  mapInf[slot] = v;
+  forEachMaterial(m => {
+    const o = m.userData._mapOrig;
+    if (!o) return;
+    if (!(m[slot] || m.userData._mapStash?.[slot])) return;
+    switch (slot) {
+      case 'map': if (o.color) m.color.copy(o.color).multiplyScalar(v); break;
+      case 'normalMap': if (o.normalScale) m.normalScale.copy(o.normalScale).multiplyScalar(v); break;
+      case 'metalnessMap': m.metalness = Math.min(o.metalness * v, 1); break;
+      case 'roughnessMap': m.roughness = Math.min(o.roughness * v, 1); break;
+      case 'aoMap': m.aoMapIntensity = o.aoMapIntensity * v; break;
+      case 'emissiveMap': m.emissiveIntensity = o.emissiveIntensity * v; break;
+    }
+  });
+}
+
+function setMapEnabled(slot, on) {
+  forEachMaterial(m => {
+    m.userData._mapStash = m.userData._mapStash || {};
+    if (!on && m[slot]) {
+      m.userData._mapStash[slot] = m[slot];
+      m[slot] = null;
+      m.needsUpdate = true;
+    } else if (on && m.userData._mapStash[slot]) {
+      m[slot] = m.userData._mapStash[slot];
+      delete m.userData._mapStash[slot];
+      m.needsUpdate = true;
+    }
+  });
+}
+
+function buildMapsPanel() {
+  const panel = document.getElementById('mapsPanel');
+  panel.innerHTML = '';
+  // first texture per slot, whether currently active or toggled off
+  const slotTex = {}, slotOff = {};
+  forEachMaterial(m => {
+    for (const slot of Object.keys(MAP_INSPECT)) {
+      const t = m[slot] || m.userData._mapStash?.[slot];
+      if (t && !slotTex[slot]) { slotTex[slot] = t; slotOff[slot] = !m[slot]; }
+    }
+  });
+  const slots = Object.keys(MAP_INSPECT).filter(s => slotTex[s]);
+  if (!currentModel || !slots.length) {
+    panel.innerHTML = '<div class="mapsEmpty">No texture maps on this model</div>';
+    return;
+  }
+  for (const slot of slots) {
+    const tex = slotTex[slot], label = MAP_INSPECT[slot];
+    const inf = mapInf[slot] ?? 1;
+    const row = document.createElement('div');
+    row.className = 'mprow';
+    row.innerHTML = `
+      <div class="mpleft">
+        <div class="mphead">
+          <label><input type="checkbox" class="mpck" ${slotOff[slot] ? '' : 'checked'}> ${label}</label>
+          <span class="mpval">${inf.toFixed(2)}×</span>
+        </div>
+        <input type="range" class="minf" min="0" max="2" step="0.05" value="${inf}" title="Influence (1 = as authored)">
+      </div>
+      <div class="mpright">
+        <canvas class="mthumb" title="Click to examine"></canvas>
+        <span class="dims"></span>
+      </div>`;
+    row.querySelector('.mpck').onchange = e => setMapEnabled(slot, e.target.checked);
+    const slider = row.querySelector('.minf'), val = row.querySelector('.mpval');
+    slider.oninput = () => {
+      const v = parseFloat(slider.value);
+      val.textContent = v.toFixed(2) + '×';
+      applyMapInfluence(slot, v);
+    };
+    const thumb = row.querySelector('.mthumb'), dims = row.querySelector('.dims');
+    (function tryDraw(tries) {
+      if (drawTexThumb(thumb, tex, 44)) {
+        dims.textContent = `${tex.image.width}×${tex.image.height}`;
+        thumb.onclick = () => openLightbox(tex, label);
+      } else if (tries > 0) setTimeout(() => tryDraw(tries - 1), 300);
+      else dims.textContent = 'n/a';
+    })(20);
+    panel.appendChild(row);
+  }
+  const reset = document.createElement('button');
+  reset.id = 'mapsReset';
+  reset.textContent = 'Reset maps';
+  reset.onclick = () => {
+    for (const slot of slots) { setMapEnabled(slot, true); applyMapInfluence(slot, 1); }
+    buildMapsPanel();
+  };
+  panel.appendChild(reset);
+}
+
+function openLightbox(tex, label) {
+  const img = tex.image;
+  const c = document.getElementById('lbCanvas');
+  c.width = img.width; c.height = img.height;
+  try { c.getContext('2d').drawImage(img, 0, 0); } catch { return; }
+  document.getElementById('lbTitle').textContent = `${label} — ${img.width}×${img.height}`;
+  document.getElementById('lightbox').hidden = false;
+}
+
+// ---------- model stats ----------
+let statsOn = true;
+async function updateStats(gltf, url, sizeV) {
+  let verts = 0, tris = 0, meshCount = 0;
+  const mats = new Set(), texs = new Set(), usedMaps = new Set();
+  const MAP_LABELS = {
+    map: 'color', normalMap: 'normal', metalnessMap: 'metal',
+    roughnessMap: 'rough', aoMap: 'ao', emissiveMap: 'emissive',
+  };
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    meshCount++;
+    const g = o.userData.origGeo || o.geometry;
+    const pos = g.attributes.position;
+    if (pos) verts += pos.count;
+    tris += Math.round((g.index ? g.index.count : pos ? pos.count : 0) / 3);
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m) continue;
+      mats.add(m);
+      for (const k of Object.keys(MAP_LABELS))
+        if (m[k]) { texs.add(m[k]); usedMaps.add(MAP_LABELS[k]); }
+    }
+  });
+  const fmt = n => n.toLocaleString('en-US');
+  const dim = v => v.toFixed(2).replace(/\.?0+$/, '');
+  const rows = [
+    ['Triangles', fmt(tris)],
+    ['Vertices', fmt(verts)],
+    ['Meshes', fmt(meshCount)],
+    ['Materials', `${mats.size} · ${texs.size} tex`],
+    ['Maps', usedMaps.size ? [...usedMaps].join(' · ') : 'none'],
+    ['Size', `${dim(sizeV.x)} × ${dim(sizeV.y)} × ${dim(sizeV.z)} m`],
+  ];
+  if ((gltf.animations || []).length) rows.push(['Clips', `${gltf.animations.length} animation${gltf.animations.length > 1 ? 's' : ''}`]);
+  let morphCount = 0;
+  gltf.scene.traverse(o => { if (o.morphTargetInfluences) morphCount += o.morphTargetInfluences.length; });
+  if (morphCount) rows.push(['Morphs', `${morphCount} targets`]);
+  const panel = document.getElementById('statsPanel');
+  panel.innerHTML = rows.map(([k, v]) => `<span class="k">${k}</span><span>${v}</span>`).join('');
+  panel.hidden = !statsOn;
+  try {
+    const head = await fetch(url, { method: 'HEAD' });
+    const bytes = parseInt(head.headers.get('content-length'));
+    if (bytes) panel.innerHTML += `<span class="k">File</span><span>${(bytes / 1048576).toFixed(bytes > 10485760 ? 0 : 1)} MB</span>`;
+  } catch {}
+}
+
+// Shadows, max anisotropy, and any PBR maps that arrived as separate files
+// (Meshy ships base_color / metallic / roughness / normal alongside the GLB).
+// External maps are only applied to slots the GLB left empty.
+const texLoader = new THREE.TextureLoader();
+const MAP_SLOTS = ['map', 'normalMap', 'metalnessMap', 'roughnessMap', 'aoMap', 'emissiveMap'];
+function applyPBRExtras(job) {
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const ext = {};
+  if (job?.files) {
+    for (const [k, name] of Object.entries(job.files)) {
+      if (k === 'thumbnail' || !/\.(png|jpe?g|webp)$/i.test(name)) continue;
+      const url = `/api/jobs/${job.id}/file/${name}`;
+      if (k.includes('base_color')) ext.map = url;
+      else if (k.includes('normal')) ext.normalMap = url;
+      else if (k.includes('metal')) ext.metalnessMap = url;
+      else if (k.includes('rough')) ext.roughnessMap = url;
+    }
+  }
+  const loadTex = (url, srgb) => {
+    const t = texLoader.load(url);
+    t.flipY = false;  // glTF UV convention
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  currentModel.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m) continue;
+      let changed = false;
+      for (const [slot, url] of Object.entries(ext)) {
+        if (slot in m && !m[slot]) {
+          m[slot] = loadTex(url, slot === 'map');
+          // per-map factors multiply the map — 0 would zero it out entirely
+          if (slot === 'metalnessMap') m.metalness = 1;
+          if (slot === 'roughnessMap') m.roughness = 1;
+          changed = true;
+        }
+      }
+      for (const k of MAP_SLOTS) if (m[k]) m[k].anisotropy = maxAniso;
+      if (changed) m.needsUpdate = true;
+      // baseline factors for the map-influence sliders (captured after any
+      // external-map fixups so 1.0 always means "as displayed on load")
+      m.userData._mapOrig = {
+        color: m.color ? m.color.clone() : null,
+        normalScale: m.normalScale ? m.normalScale.clone() : null,
+        metalness: m.metalness,
+        roughness: m.roughness,
+        aoMapIntensity: m.aoMapIntensity ?? 1,
+        emissiveIntensity: m.emissiveIntensity ?? 1,
+      };
+    }
+  });
+  mapInf = {};
+}
+
+function playClip(i) {
+  if (!mixer) return;
+  mixer.stopAllAction();
+  activeAction = mixer.clipAction(animClips[i]).reset().play();
+  animPaused = false;
+  mixer.timeScale = animSpeed;
+  animScrubEl.max = animClips[i].duration.toFixed(2);
+  animScrubEl.value = 0;
+  document.getElementById('animPlay').textContent = '⏸';
+}
+
+// ---------- app state ----------
+let cfg = null, selectedModel = 'trellis-2', imageFile = null, selectedJob = null;
+
+const $ = id => document.getElementById(id);
+
+// ---------- theme ----------
+function applyThemeUI() {
+  const light = document.documentElement.dataset.theme === 'light';
+  $('themeBtn').textContent = light ? '☾' : '☀';
+  $('themeBtn').title = light ? 'Switch to dark theme' : 'Switch to light theme';
+  $('themeBtn').setAttribute('aria-label', $('themeBtn').title);
+  applyLighting();  // "Match theme" viewer background
+}
+function setTheme(t, remember = true) {
+  document.documentElement.dataset.theme = t;
+  if (remember) store.set('theme', t);
+  applyThemeUI();
+}
+$('themeBtn').onclick = () => {
+  // the stock dark/light viewer backdrops follow the theme from now on
+  if (L.bg === 'space' || L.bg === 'light') { L.bg = 'auto'; store.set('lighting', L); syncLightPanel(); }
+  setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+};
+// follow OS changes until the user picks a theme themselves
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', e => {
+  if (!store.get('theme')) setTheme(e.matches ? 'light' : 'dark', false);
+});
+applyThemeUI();
+
+// ---------- fal wallet balance ----------
+let balanceInfo = null;
+async function refreshBalance(force = false) {
+  try {
+    const res = await fetch('/api/balance' + (force ? '?refresh=1' : ''));
+    if (!res.ok) throw new Error(res.status);
+    balanceInfo = await res.json();
+  } catch { return; }  // server unreachable — keep the last value
+  const b = $('balanceBtn'), info = balanceInfo;
+  b.classList.remove('low', 'empty', 'setup');
+  if (info.available) {
+    const amt = info.balance;
+    b.querySelector('.lbl').textContent = 'fal balance';
+    b.querySelector('.bal').textContent = new Intl.NumberFormat(undefined,
+      { style: 'currency', currency: info.currency || 'USD' }).format(amt);
+    b.classList.toggle('low', amt < 5);
+    b.classList.toggle('empty', amt < 1);
+    b.title = `fal.ai credit balance · checked ${new Date(info.checked_at * 1000).toLocaleTimeString()} · click to refresh`;
+    b.hidden = false;
+  } else if (info.reason === 'needs_admin_key' || info.reason === 'no_key') {
+    // offer setup rather than hiding the feature
+    b.querySelector('.lbl').textContent = 'Show fal balance';
+    b.querySelector('.bal').textContent = '';
+    b.classList.add('setup');
+    b.title = 'Needs a fal Admin API key — click for setup';
+    b.hidden = false;
+  } else {
+    b.title = 'Could not read the fal balance: ' + (info.detail || 'unknown error') + ' · click to retry';
+    b.hidden = !b.querySelector('.bal').textContent;  // keep a stale value visible if we had one
+  }
+}
+$('balanceBtn').onclick = async () => {
+  if (balanceInfo && !balanceInfo.available &&
+      (balanceInfo.reason === 'needs_admin_key' || balanceInfo.reason === 'no_key')) {
+    toast(balanceInfo.has_admin_key
+      ? 'fal rejected FAL_ADMIN_KEY for billing. Check that the key has the Admin scope at fal.ai/dashboard/keys.'
+      : 'fal only shares your balance with an Admin API key.\nCreate one at fal.ai/dashboard/keys (scope: Admin), add FAL_ADMIN_KEY=… to your .env, then restart MeshForge.',
+      'info');
+    return;
+  }
+  await refreshBalance(true);
+  if (balanceInfo?.available) toast('Balance updated', 'ok');
+};
+setInterval(() => refreshBalance(), 5 * 60 * 1000);
+
+// model -> options panel (model families share one)
+const OPT_DIVS = {
+  'trellis-2': 'optTrellis',
+  'hunyuan3d-v3': 'optHunyuan', 'hunyuan-31-pro': 'optHunyuan', 'hunyuan-31-rapid': 'optHunyuan',
+  'meshy-6': 'optMeshy', 'meshy-71': 'optMeshy',
+  'rodin-fast': 'optRodin', 'rodin-v25': 'optRodin',
+  'tripo-h31': 'optTripo', 'tripo-p2': 'optTripoP2',
+};
+// option controls remembered between sessions (seed deliberately isn't)
+const OPT_CTRLS = ['trellisRes', 'texSize', 'pbr', 'meshyPbr', 'meshyTopo', 'rodinPbr', 'rodinHd',
+  'tripoHd', 'tripoGeo', 'tripoQuad', 'p2Tex', 'p2Quad'];
+
+function selectModel(key) {
+  selectedModel = key;
+  let selCard = null;
+  document.querySelectorAll('.modelCard').forEach(c => {
+    const on = c.dataset.key === key;
+    c.classList.toggle('sel', on);
+    c.setAttribute('aria-checked', on);
+    c.tabIndex = on ? 0 : -1;  // roving tabindex: arrow keys move within the group
+    if (on) selCard = c;
+  });
+  for (const id of new Set(Object.values(OPT_DIVS))) $(id).style.display = id === OPT_DIVS[key] ? '' : 'none';
+  // move this model's options panel into its card
+  const panel = OPT_DIVS[key] && $(OPT_DIVS[key]);
+  if (panel && selCard && panel.parentElement !== selCard.querySelector('.optSlot'))
+    selCard.querySelector('.optSlot').appendChild(panel);
+  saveGenPrefs();
+  updateGenerateBtn();
+}
+// price tiers for grouping the picker, by default-options price
+const TIERS = [
+  { max: 0.25, label: 'Drafts', hint: 'under $0.25' },
+  { max: 0.60, label: 'Standard', hint: '$0.25–0.60' },
+  { max: Infinity, label: 'Premium', hint: '$0.60+' },
+];
+function saveGenPrefs() {
+  const o = {};
+  for (const id of OPT_CTRLS) o[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value;
+  store.set('generate', { model: selectedModel, opts: o });
+}
+
+async function loadConfig() {
+  cfg = await (await fetch('/api/config')).json();
+  if (cfg.mock) $('mockBadge').style.display = 'inline-block';
+  const list = $('modelList'); list.innerHTML = '';
+  const imageModels = cfg.models.filter(x => x.kind === 'image')
+    .sort((a, b) => (a.price.base || 0) - (b.price.base || 0));
+  for (const tier of TIERS) {
+    const inTier = imageModels.filter(m => TIERS.find(t => (m.price.base || 0) < t.max) === tier);
+    if (!inTier.length) continue;
+    const h = document.createElement('div');
+    h.className = 'tierHead';
+    h.innerHTML = `<span>${tier.label}</span><span>${tier.hint}</span>`;
+    list.appendChild(h);
+    for (const m of inTier) {
+      const d = document.createElement('div');
+      d.className = 'modelCard';
+      d.dataset.key = m.key;
+      d.setAttribute('role', 'radio');
+      d.innerHTML = `<div class="mhead"><span class="name">${esc(m.label)}</span><span class="price">${money(m.price.base || 0)}</span></div>
+        <div class="mbody"><div class="desc">${esc(m.description)}</div><div class="cost">${esc(m.est_cost)}</div><div class="optSlot"></div></div>`;
+      d.onclick = e => { if (!e.target.closest('.optSlot')) selectModel(m.key); };
+      d.onkeydown = e => {
+        if (e.target !== d) return;  // let option controls inside the card handle their own keys
+        const cards = [...list.querySelectorAll('.modelCard')], i = cards.indexOf(d);
+        const next = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        if (next) {
+          e.preventDefault();
+          const c = cards[(i + next + cards.length) % cards.length];
+          selectModel(c.dataset.key); c.focus();
+        } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); selectModel(m.key); }
+      };
+      list.appendChild(d);
+    }
+  }
+  const prefs = store.get('generate');
+  for (const [id, v] of Object.entries(prefs?.opts || {})) {
+    if (!OPT_CTRLS.includes(id)) continue;
+    if ($(id).type === 'checkbox') $(id).checked = !!v; else $(id).value = v;
+  }
+  selectModel(cfg.models.some(m => m.key === prefs?.model && m.kind === 'image') ? prefs.model : selectedModel);
+  document.querySelector('.modelCard.sel')?.scrollIntoView({ block: 'nearest' });
+}
+for (const id of OPT_CTRLS) $(id).addEventListener('change', () => { saveGenPrefs(); updateGenerateBtn(); });
+
+// upload widget
+const drop = $('drop'), fileInput = $('fileInput');
+drop.onclick = () => fileInput.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('drag'); };
+drop.ondragleave = () => drop.classList.remove('drag');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('drag'); if (e.dataTransfer.files[0]) setImage(e.dataTransfer.files[0]); };
+fileInput.onchange = () => { if (fileInput.files[0]) setImage(fileInput.files[0]); fileInput.value = ''; };
+const IMAGE_RE = /\.(png|jpe?g|webp|gif|avif)$/i;
+function setImage(f) {
+  if (!f.type.startsWith('image/') && !IMAGE_RE.test(f.name)) {
+    toast(`"${f.name}" isn't a supported image — use PNG, JPG, WebP, GIF or AVIF.`);
+    return;
+  }
+  imageFile = f;
+  const img = $('preview');
+  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+  img.onload = () => {
+    $('imgMeta').textContent = `${img.naturalWidth} × ${img.naturalHeight} · ${(f.size / 1024 / 1024).toFixed(1)} MB`;
+  };
+  img.src = URL.createObjectURL(f);
+  $('imgName').textContent = f.name;
+  $('imgMeta').textContent = '';
+  drop.title = `${f.name} — click, drop or paste to replace`;
+  drop.classList.add('has');
+  updateGenerateBtn();
+}
+$('imgClear').onclick = e => {
+  e.stopPropagation();  // don't open the file picker
+  imageFile = null;
+  const img = $('preview');
+  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+  img.removeAttribute('src');
+  drop.classList.remove('has');
+  drop.title = '';
+  updateGenerateBtn();
+};
+// paste an image from the clipboard (screenshots, "copy image" in a browser)
+document.addEventListener('paste', e => {
+  if (e.target.closest('input, textarea')) return;
+  const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/'));
+  if (!f) return;
+  e.preventDefault();
+  const ext = (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+  setImage(new File([f], `pasted-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.${ext}`, { type: f.type }));
+});
+
+// generate
+function collectOpts() {
+  const opts = {};
+  const panel = OPT_DIVS[selectedModel];
+  if (panel === 'optTrellis') { opts.resolution = $('trellisRes').value; opts.texture_size = $('texSize').value; }
+  if (panel === 'optHunyuan') opts.pbr = $('pbr').checked;
+  if (panel === 'optMeshy') { opts.pbr = $('meshyPbr').checked; opts.topology = $('meshyTopo').value; }
+  if (panel === 'optRodin') { opts.pbr = $('rodinPbr').checked; opts.hd_texture = $('rodinHd').checked; }
+  if (panel === 'optTripo') {
+    opts.hd_texture = $('tripoHd').checked; opts.detailed_geometry = $('tripoGeo').checked; opts.quad = $('tripoQuad').checked;
+  }
+  if (panel === 'optTripoP2') { opts.texture_quality = $('p2Tex').value; opts.quad = $('p2Quad').checked; }
+  if ($('seed').value) opts.seed = $('seed').value;
+  return opts;
+}
+// mirrors providers.estimate_cost
+function estimateCost(modelKey, opts) {
+  const p = cfg?.models.find(m => m.key === modelKey)?.price;
+  if (!p) return 0;
+  let total = p.base || 0;
+  for (const [k, v] of Object.entries(p)) {
+    if (k === 'per_clip') total += v * (opts.animation_action_ids?.length || 0);
+    else if (typeof v === 'object') total += v[String(opts[k])] || 0;
+    else if (k !== 'base' && opts[k]) total += v;
+  }
+  return total;
+}
+const money = v => '$' + (Math.round(v * 1000) % 10 ? v.toFixed(3) : v.toFixed(2));  // $0.30, $0.375
+function updateGenerateBtn() {
+  const b = $('generateBtn');
+  b.disabled = !imageFile;
+  b.title = imageFile ? 'Ctrl+Enter' : '';
+  if (!cfg) return;
+  // selected card's chip shows the price with its current options
+  const chip = document.querySelector('.modelCard.sel .price');
+  if (chip) chip.textContent = money(estimateCost(selectedModel, collectOpts()));
+  document.querySelectorAll('.modelCard:not(.sel) .price').forEach(c => {
+    c.textContent = money(cfg.models.find(m => m.key === c.closest('.modelCard').dataset.key)?.price.base || 0);
+  });
+  b.textContent = !imageFile ? 'Add an image to generate'
+    : cfg.mock ? 'Generate 3D model · mock (free)'
+    : `Generate 3D model · ~${money(estimateCost(selectedModel, collectOpts()))}`;
+}
+
+$('generateBtn').onclick = async () => {
+  if (!imageFile) return;
+  const est = estimateCost(selectedModel, collectOpts());
+  if (!cfg.mock && balanceInfo?.available && balanceInfo.balance < est) {
+    const fmt = v => '$' + v.toFixed(2);
+    if (!await confirmDlg('Low fal balance',
+      `Your fal balance (${fmt(balanceInfo.balance)}) is below this run's estimate (~${money(est)}). fal may reject the job.\n\nTop up at fal.ai/dashboard/billing, or run it anyway?`,
+      { ok: 'Run anyway' })) return;
+  }
+  const fd = new FormData();
+  fd.append('image', imageFile);
+  fd.append('model', selectedModel);
+  fd.append('options', JSON.stringify(collectOpts()));
+  $('generateBtn').disabled = true;
+  try {
+    const res = await fetch('/api/jobs', { method: 'POST', body: fd });
+    if (!res.ok) { toast('Could not start generation: ' + await errText(res)); return; }
+    selectedJob = (await res.json()).id;
+    toast(`Started ${cfg.models.find(m => m.key === selectedModel)?.label || 'generation'} — progress shows in the viewer and library.`, 'info');
+    await refreshJobs();
+  } catch (e) {
+    toast('Could not reach the MeshForge server — is it still running?\n' + e);
+  } finally { $('generateBtn').disabled = !imageFile; }
+};
+
+// library + polling
+function ago(ts) {
+  const s = Date.now() / 1000 - ts;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`;
+  return new Date(ts * 1000).toLocaleDateString();
+}
+
+// banner for the selected job: progress while running, error if it failed
+function updateJobBanner(j) {
+  if (!j) { if (!modelLoading) setBanner(null, null); return; }
+  if (j.status === 'queued' || j.status === 'generating') setBanner(j.message, 'busy');
+  else if (j.status === 'failed') setBanner(j.message, 'error');
+  else if (!modelLoading) setBanner(null, null);
+}
+
+const jobName = j => j.name || j.original_name || j.id;
+let jobsById = {}, renamingId = null;
+
+// swap a row's name for an input; Enter/blur saves, Esc cancels, empty restores the original name
+function startRename(d, j) {
+  renamingId = j.id;
+  const input = document.createElement('input');
+  input.className = 'nameInput';
+  input.value = jobName(j);
+  input.maxLength = 120;
+  input.setAttribute('aria-label', 'New name (leave empty to restore the original)');
+  d.querySelector('.name').replaceWith(input);
+  input.focus();
+  const dot = input.value.lastIndexOf('.');
+  input.setSelectionRange(0, dot > 0 ? dot : input.value.length);  // select the stem, not ".png"
+  let finished = false;
+  const finish = async save => {
+    if (finished) return;
+    finished = true;
+    const val = input.value.trim();
+    if (save && val !== jobName(j)) {
+      const res = await fetch(`/api/jobs/${j.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: val }),
+      });
+      if (!res.ok) toast('Rename failed: ' + await errText(res));
+    }
+    renamingId = null;
+    refreshJobs._sig = null;
+    await refreshJobs();
+    $('jobList').querySelector(`.job[data-id="${j.id}"]`)?.focus();
+  };
+  input.onkeydown = e => {
+    e.stopPropagation();  // keep row/global shortcuts out of the text box
+    if (e.key === 'Enter') finish(true);
+    else if (e.key === 'Escape') finish(false);
+  };
+  input.onblur = () => finish(true);
+  input.onclick = e => e.stopPropagation();
+}
+
+async function refreshJobs() {
+  clearTimeout(refreshJobs._t);
+  let jobsList;
+  try {
+    const res = await fetch('/api/jobs');
+    if (!res.ok) throw new Error(res.status);
+    jobsList = await res.json();
+  } catch {
+    // server restarting / stopped — keep what's on screen and try again
+    refreshJobs._t = setTimeout(refreshJobs, 5000);
+    return;
+  }
+  jobsById = Object.fromEntries(jobsList.map(j => [j.id, j]));
+  const active =jobsList.some(j => j.status === 'queued' || j.status === 'generating');
+  refreshJobs._t = setTimeout(refreshJobs, active ? 2500 : 10000);
+  // a paid run just finished → the wallet changed (fal's ledger lags a little)
+  const doneCount = jobsList.filter(j => j.status === 'done').length;
+  if (refreshJobs._done !== undefined && doneCount > refreshJobs._done) setTimeout(() => refreshBalance(true), 5000);
+  refreshJobs._done = doneCount;
+  if (renamingId) return;  // don't rebuild the list under an open rename box
+  if (selectedJob && !jobsList.some(j => j.id === selectedJob)) selectedJob = null;
+  // skip the rebuild when nothing visible changed — avoids thumbnail flicker and lost hover/focus.
+  // The minute bucket keeps "5m ago" labels fresh.
+  const query = $('libSearch').value.trim().toLowerCase();
+  const sig = JSON.stringify([jobsList, selectedJob, query, Math.floor(Date.now() / 60000)]);
+  if (sig === refreshJobs._sig) return;
+  refreshJobs._sig = sig;
+  const focusedId = document.activeElement?.closest?.('.job')?.dataset.id;
+
+  const wrap = $('jobList'); wrap.innerHTML = '';
+  $('libSearch').hidden = jobsList.length < 6 && !query;
+  const shown = query ? jobsList.filter(j =>
+    `${jobName(j)} ${j.original_name || ''} ${j.model_label}`.toLowerCase().includes(query)) : jobsList;
+  $('emptyLib').style.display = shown.length ? 'none' : 'block';
+  $('emptyLib').textContent = jobsList.length ? `No matches for "${query}"` : 'No generations yet';
+  const spent = jobsList.filter(j => j.status === 'done').reduce((s, j) => s + (j.est_cost_usd || 0), 0);
+  $('spend').hidden = !spent;
+  $('spend').textContent = `≈ ${money(spent)} spent on ${jobsList.filter(j => j.status === 'done' && j.est_cost_usd).length} paid runs`;
+  // the selected job drives the banner/viewer even when filtered out of the list
+  const selJ = jobsList.find(j => j.id === selectedJob);
+  if (selJ) {
+    updateJobBanner(selJ);
+    if (selJ.status === 'done' && selJ.files?.glb) selectJobView(selJ);
+  }
+  for (const j of shown) {
+    const busy = j.status === 'queued' || j.status === 'generating';
+    const d = document.createElement('div');
+    d.className = 'job' + (j.id === selectedJob ? ' sel' : '');
+    d.dataset.id = j.id;
+    d.tabIndex = 0;
+    d.setAttribute('role', 'button');
+    const thumbSrc = j.files?.thumbnail
+      ? `/api/jobs/${j.id}/file/${j.files.thumbnail}`
+      : j.input_image && !j.input_image.endsWith('.glb') ? `/api/jobs/${j.id}/file/${j.input_image}` : '';
+    const name = jobName(j);
+    const sub = j.status === 'done' ? ago(j.created_at) : j.status === 'failed' ? 'failed' : j.message;
+    d.title = [name, j.name && j.original_name && j.name !== j.original_name ? `from ${j.original_name}` : '',
+      j.model_label,
+      j.est_cost_usd ? `~${money(j.est_cost_usd)}` : '',
+      new Date(j.created_at * 1000).toLocaleString(),
+      j.status === 'failed' ? '⚠ ' + j.message : ''].filter(Boolean).join('\n');
+    d.innerHTML = `
+      <span class="dot ${j.status}"></span>
+      <img class="thumb" ${thumbSrc ? `src="${thumbSrc}"` : ''} alt="" onerror="this.style.visibility='hidden'">
+      <div class="meta">
+        <div class="name">${esc(name)}</div>
+        <div class="sub">${esc(j.model_label)} · ${esc(sub)}</div>
+      </div>
+      ${j.status === 'failed' ? `<button class="retry" title="Retry — runs the job again (billed)" aria-label="Retry ${esc(name)}">↻</button>` : ''}
+      <button class="ren" title="Rename (F2)" aria-label="Rename ${esc(name)}">✎</button>
+      <button class="del" title="Delete" aria-label="Delete ${esc(name)}">✕</button>`;
+    d.querySelector('.ren').onclick = () => startRename(d, j);
+    d.querySelector('.name').ondblclick = () => startRename(d, j);
+    d.onclick = e => {
+      if (e.target.closest('button')) return;
+      selectedJob = j.id;
+      document.querySelectorAll('.job').forEach(x => x.classList.remove('sel'));
+      d.classList.add('sel');
+      updateJobBanner(j);
+      if (j.status === 'done' && j.files?.glb) selectJobView(j);
+    };
+    d.onkeydown = e => {
+      if (e.target !== d) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); d.click(); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        (e.key === 'ArrowDown' ? d.nextElementSibling : d.previousElementSibling)?.focus();
+      } else if (e.key === 'Delete') d.querySelector('.del').click();
+      else if (e.key === 'F2') { e.preventDefault(); startRename(d, j); }
+    };
+    d.querySelector('.retry')?.addEventListener('click', async () => {
+      const cost = cfg.mock ? 'mock mode, free' : `~${money(j.est_cost_usd || 0)}`;
+      if (!await confirmDlg('Retry this job?', `Runs "${name}" through ${j.model_label} again (${cost}).`, { ok: 'Retry' })) return;
+      const res = await fetch(`/api/jobs/${j.id}/retry`, { method: 'POST' });
+      if (!res.ok) return toast('Retry failed: ' + await errText(res));
+      selectedJob = j.id;
+      refreshJobs();
+    });
+    d.querySelector('.del').onclick = async () => {
+      const warn = busy ? '\n\nIt is still generating — fal.ai will still bill for the run.' : '';
+      if (!await confirmDlg('Delete this model?',
+        `"${name}" (${j.model_label}) and all its files will be removed. This can't be undone.${warn}`,
+        { ok: 'Delete', danger: true })) return;
+      const res = await fetch(`/api/jobs/${j.id}`, { method: 'DELETE' });
+      if (!res.ok && res.status !== 404) return toast('Delete failed: ' + await errText(res));
+      if (selectedJob === j.id) { selectedJob = null; updateJobBanner(null); }
+      if (shownJobId === j.id) clearViewer();
+      toast(`Deleted "${name}"`, 'ok');
+      refreshJobs();
+    };
+    wrap.appendChild(d);
+  }
+  if (focusedId) wrap.querySelector(`.job[data-id="${focusedId}"]`)?.focus();
+}
+$('libSearch').addEventListener('input', () => refreshJobs());
+
+function fileLabel(key, filename, j) {
+  const ext = (filename.split('.').pop() || '').toUpperCase();
+  return `${fileBase(key, j)} (${ext})`;
+}
+// Friendly download name, e.g. "temple_snake - Meshy 6", "goblin - Meshy Rig + Animate - Clip Walk"
+// (the server appends the real extension).
+function downloadName(key, j) {
+  const stem = jobName(j).replace(/\.(png|jpe?g|webp|gif|avif|glb)$/i, '');
+  const model = (j.model_label || '').replace(/\s*\([^)]*\)\s*$/, '');  // "TRELLIS 2 (Microsoft)" → "TRELLIS 2"
+  const part = fileBase(key, j);
+  return [stem, model === 'Imported' ? '' : model, part === 'Model' ? '' : part.replace(/:\s*/, ' ')]
+    .filter(Boolean).join(' - ');
+}
+function fileBase(key, j) {
+  const k = key.replace(/_\d+$/, '');  // strip dedupe suffix; format comes from the real extension
+  let base;
+  const clip = k.match(/^animations_(\d+)/);
+  if (k === 'glb' || k === 'file' || k === 'model' || /^model(_urls)?/.test(k)) base = 'Model';
+  else if (/^rigged_character/.test(k)) base = 'Rigged character';
+  else if (clip) {
+    const ids = j.options?.animation_action_ids || [];
+    const lib = (cfg.animations_full?.length ? cfg.animations_full : cfg.animations) || [];
+    const lbl = lib.find(a => a.id === ids[+clip[1]])?.label;
+    base = 'Clip: ' + (lbl || `#${+clip[1] + 1}`);
+  }
+  else if (/^basic_animations_/.test(k)) base = 'Bonus: ' + k.replace(/^basic_animations_/, '').replace(/_/g, ' ');
+  else if (/^tex_/.test(k)) base = 'Map: ' + (k.replace(/^tex_/, '').replace(/_/g, ' ') || 'texture');
+  else base = k.replace(/_/g, ' ');
+  return base;
+}
+
+document.addEventListener('click', e => {
+  const menu = document.getElementById('dlMenu');
+  if (menu && !menu.hidden && !e.target.closest('#dlMenuWrap')) menu.hidden = true;
+});
+
+let shownJobId = null;
+function selectJobView(j) {
+  if (shownJobId === j.id) return;
+  shownJobId = j.id;
+  showModel(`/api/jobs/${j.id}/file/${j.files.glb}`, () => {
+    if (!j.files.thumbnail) captureThumbnail(j.id);
+  }, j);
+  const bar = $('dlBar'); bar.style.display = 'flex'; bar.innerHTML = '';
+  const entries = Object.entries(j.files).filter(([k]) => k !== 'thumbnail');
+  const wrap = document.createElement('div');
+  wrap.id = 'dlMenuWrap';
+  const dlBtn = document.createElement('button');
+  dlBtn.textContent = `⬇ Downloads (${entries.length})`;
+  const menu = document.createElement('div');
+  menu.id = 'dlMenu';
+  menu.hidden = true;
+  // group: main files first, then clips, bonus, maps
+  const order = e => /^tex_/.test(e[0]) ? 3 : /^basic_/.test(e[0]) ? 2 : /^animations_/.test(e[0]) ? 1 : 0;
+  entries.sort((a, b) => order(a) - order(b));
+  let lastGroup = null;
+  const GROUPS = ['Model', 'Requested clips', 'Bonus animations', 'Texture maps'];
+  for (const e of entries) {
+    if (GROUPS[order(e)] !== lastGroup && entries.some(x => order(x) > 0)) {
+      lastGroup = GROUPS[order(e)];
+      const h = document.createElement('div');
+      h.className = 'dlgroup'; h.textContent = lastGroup;
+      menu.appendChild(h);
+    }
+    const a = document.createElement('a');
+    a.textContent = fileLabel(e[0], e[1], j);
+    const url = `/api/jobs/${j.id}/file/${e[1]}`;
+    a.href = url; a.download = '';
+    // name resolved at click time so a rename after opening the model still applies
+    a.addEventListener('click', () => {
+      a.href = `${url}?dl=${encodeURIComponent(downloadName(e[0], jobsById[j.id] || j))}`;
+    });
+    menu.appendChild(a);
+  }
+  dlBtn.onclick = () => { menu.hidden = !menu.hidden; };
+  wrap.append(dlBtn, menu);
+  bar.appendChild(wrap);
+  const acts = [
+    ['🦴 Rig / Animate', openRigModal],
+    ['🔧 Remesh', openRemeshModal],
+    ['🎨 Retexture', openRetexModal],
+  ];
+  for (const [label, fn] of acts) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = () => fn(j);
+    bar.appendChild(b);
+  }
+}
+
+// ---------- lighting panel wiring ----------
+$('lightBtn').onclick = () => {
+  const p = $('lightPanel');
+  p.hidden = !p.hidden;
+  $('lightBtn').classList.toggle('on', !p.hidden);
+  if (!p.hidden) { $('mapsPanel').hidden = true; $('mapsBtn').classList.remove('on'); }
+};
+$('mapsBtn').onclick = () => {
+  const p = $('mapsPanel');
+  p.hidden = !p.hidden;
+  $('mapsBtn').classList.toggle('on', !p.hidden);
+  if (!p.hidden) {
+    buildMapsPanel();
+    $('lightPanel').hidden = true; $('lightBtn').classList.remove('on');
+  }
+};
+$('lightbox').onclick = () => $('lightbox').hidden = true;
+$('statsBtn').onclick = () => {
+  statsOn = !statsOn;
+  $('statsBtn').classList.toggle('on', statsOn);
+  if (currentModel) $('statsPanel').hidden = !statsOn;
+};
+const lpBind = [
+  ['lp_preset', 'preset', 'value'], ['lp_env', 'env', 'number'], ['lp_exposure', 'exposure', 'number'],
+  ['lp_key', 'key', 'number'], ['lp_keyAz', 'keyAz', 'number'], ['lp_keyEl', 'keyEl', 'number'],
+  ['lp_keyColor', 'keyColor', 'value'], ['lp_fill', 'fill', 'number'], ['lp_bg', 'bg', 'value'],
+  ['lp_shading', 'shading', 'value'], ['lp_tonemap', 'tonemap', 'value'], ['lp_shadows', 'shadows', 'checked'],
+  ['lp_grid', 'grid', 'checked'], ['lp_spin', 'spin', 'checked'],
+  ['lp_view', 'view', 'value'], ['lp_wireOpacity', 'wireOpacity', 'number'],
+];
+for (const [id, key, kind] of lpBind) {
+  $(id).oninput = e => {
+    L[key] = kind === 'checked' ? e.target.checked
+           : kind === 'number' ? parseFloat(e.target.value) : e.target.value;
+    if (key === 'view' && L.view !== 'shaded') L.wireLast = L.view;
+    applyLighting();
+    store.set('lighting', L);
+  };
+}
+function syncLightPanel() {
+  for (const [id, key, kind] of lpBind) {
+    if (kind === 'checked') $(id).checked = L[key]; else $(id).value = L[key];
+  }
+}
+$('wireBtn').onclick = () => setView(L.view === 'shaded' ? L.wireLast : 'shaded');
+$('lp_reset').onclick = () => { Object.assign(L, L_DEFAULTS); syncLightPanel(); applyLighting(); store.set('lighting', null); };
+syncLightPanel();
+
+// ---------- GLB import ----------
+async function importGlb(f) {
+  if (!f.name.toLowerCase().endsWith('.glb')) { toast('Only .glb files can be imported'); return; }
+  const fd = new FormData();
+  fd.append('model_file', f);
+  const res = await fetch('/api/import', { method: 'POST', body: fd });
+  if (!res.ok) { toast('Import failed: ' + await errText(res)); return; }
+  selectedJob = (await res.json()).id;
+  await refreshJobs();
+}
+$('importBtn').onclick = () => $('glbInput').click();
+$('glbInput').onchange = () => {
+  if ($('glbInput').files[0]) importGlb($('glbInput').files[0]);
+  $('glbInput').value = '';
+};
+const vwrap = document.getElementById('viewerWrap');
+vwrap.ondragover = e => e.preventDefault();
+vwrap.ondrop = e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  // images dropped on the viewer become the generation input; anything else is an import
+  if (f.type.startsWith('image/') || IMAGE_RE.test(f.name)) setImage(f); else importGlb(f);
+};
+
+// ---------- animation bar ----------
+$('animPlay').onclick = () => {
+  if (!mixer) return;
+  animPaused = !animPaused;
+  mixer.timeScale = animPaused ? 0 : animSpeed;
+  $('animPlay').textContent = animPaused ? '▶' : '⏸';
+};
+$('animSel').onchange = e => playClip(parseInt(e.target.value));
+$('animSpeed').onchange = e => {
+  animSpeed = parseFloat(e.target.value);
+  if (mixer && !animPaused) mixer.timeScale = animSpeed;
+};
+animScrubEl.oninput = () => {
+  if (!mixer || !activeAction) return;
+  scrubbing = true;
+  activeAction.time = parseFloat(animScrubEl.value);
+  mixer.update(0);
+  animTimeEl.textContent = `${activeAction.time.toFixed(1)} / ${activeAction.getClip().duration.toFixed(1)}s`;
+};
+animScrubEl.onchange = () => { scrubbing = false; };
+
+// ---------- animation editor ----------
+let skelHelper = null, selBone = null, boneBase = null, editKeys = [], customCount = 0;
+
+function refreshAnimSel(selected) {
+  $('animSel').innerHTML = animClips
+    .map((c, i) => `<option value="${i}" ${i === selected ? 'selected' : ''}>${esc(c.name || 'clip ' + (i + 1))}</option>`)
+    .join('');
+}
+
+function getBones() {
+  const bones = [];
+  if (currentModel) currentModel.traverse(o => { if (o.isBone) bones.push(o); });
+  return bones;
+}
+
+let jointProxies = [];
+function resetEditor() {
+  $('editPanel').hidden = true;
+  poseMode = false;
+  $('epPose').checked = false;
+  $('epSkel').checked = false;
+  tc.detach(); tc.enabled = false;
+  if (skelHelper) { scene.remove(skelHelper); skelHelper = null; }
+  jointProxies.forEach(s => s.parent?.remove(s));
+  jointProxies = [];
+  selBone = null; boneBase = null; editKeys = []; customCount = 0;
+  attachments = [];
+  $('epKeys').innerHTML = '';
+  $('epTimeline').innerHTML = '';
+}
+
+function selectBone(bone) {
+  selBone = bone || null;
+  boneBase = bone ? bone.quaternion.clone() : null;
+  for (const id of ['epRX', 'epRY', 'epRZ']) $(id).value = 0;
+  if (bone) {
+    tc.enabled = true;
+    tc.attach(bone);
+    tc.setMode('rotate');
+    syncGizmoButtons();
+    const bones = getBones();
+    $('epBone').value = String(bones.indexOf(bone));
+  } else { tc.detach(); tc.enabled = false; }
+}
+
+$('editBtn').onclick = () => {
+  const p = $('editPanel');
+  p.hidden = !p.hidden;
+  if (!p.hidden) {
+    $('statsPanel').hidden = true;
+    const dur = activeAction ? activeAction.getClip().duration : 1;
+    $('epOut').value = dur.toFixed(1);
+    refreshLib();
+    renderMorphs();
+    renderItems();
+    const bones = getBones();
+    const depth = b => { let d = 0, n = b; while (n.parent && n.parent.isBone) { d++; n = n.parent; } return d; };
+    $('epBone').innerHTML = '<option value="">— select bone —</option>' + bones
+      .map((b, i) => `<option value="${i}">${' '.repeat(depth(b) * 2)}${esc(b.name)}</option>`).join('');
+  } else {
+    resetEditorVisibility();
+  }
+};
+function resetEditorVisibility() {
+  if (statsOn && currentModel) $('statsPanel').hidden = false;
+}
+$('epClose').onclick = () => { $('editPanel').hidden = true; poseMode = false; $('epPose').checked = false; resetEditorVisibility(); };
+
+// -- clip surgery --
+$('epTrim').onclick = () => {
+  if (!activeAction) return toast('No clip playing');
+  const src = activeAction.getClip();
+  const fps = 30;
+  const inT = parseFloat($('epIn').value) || 0;
+  const outT = Math.min(parseFloat($('epOut').value) || src.duration, src.duration);
+  if (outT - inT < 0.05) return toast('Trim range is empty');
+  const sub = THREE.AnimationUtils.subclip(src, `${src.name} [${inT}-${outT}s]`,
+    Math.round(inT * fps), Math.round(outT * fps), fps);
+  animClips.push(sub);
+  refreshAnimSel(animClips.length - 1);
+  playClip(animClips.length - 1);
+};
+$('epSpeedBake').onclick = () => {
+  if (!activeAction) return toast('No clip playing');
+  const src = activeAction.getClip();
+  const sp = parseFloat($('epSpeed').value) || 1;
+  const c = src.clone();
+  c.tracks.forEach(tr => { tr.times = tr.times.map(t => t / sp); });
+  c.duration = src.duration / sp;
+  c.name = `${src.name} ${sp}×`;
+  animClips.push(c);
+  refreshAnimSel(animClips.length - 1);
+  playClip(animClips.length - 1);
+};
+
+// -- pose editing --
+$('epSkel').onchange = e => {
+  if (e.target.checked && currentModel) {
+    skelHelper = new THREE.SkeletonHelper(currentModel);
+    skelHelper.material.depthTest = false;
+    scene.add(skelHelper);
+    // clickable joint proxies, parented to each bone
+    const r = 0.02 / (currentModel.scale.x || 1);
+    const geo = new THREE.SphereGeometry(r, 8, 6);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, depthTest: false, transparent: true, opacity: 0.85 });
+    for (const b of getBones()) {
+      const s = new THREE.Mesh(geo, mat);
+      s.userData.bone = b;
+      b.add(s);
+      jointProxies.push(s);
+    }
+  } else {
+    if (skelHelper) { scene.remove(skelHelper); skelHelper = null; }
+    jointProxies.forEach(s => s.parent?.remove(s));
+    jointProxies = [];
+  }
+};
+
+// click a joint in the viewport to select its bone
+const _ray = new THREE.Raycaster();
+canvas.addEventListener('pointerdown', e => {
+  if (!jointProxies.length || tc.dragging || $('editPanel').hidden) return;
+  const rect = canvas.getBoundingClientRect();
+  const p = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  _ray.setFromCamera(p, camera);
+  const hit = _ray.intersectObjects(jointProxies, false)[0];
+  if (hit) selectBone(hit.object.userData.bone);
+});
+
+tc.addEventListener('objectChange', () => {
+  // freeze playback only when editing bones — item offsets don't fight the mixer
+  if (!poseMode && tc.object && tc.object.isBone) { poseMode = true; $('epPose').checked = true; }
+});
+tc.addEventListener('mouseUp', () => {
+  if (selBone) {
+    boneBase = selBone.quaternion.clone();
+    for (const id of ['epRX', 'epRY', 'epRZ']) $(id).value = 0;
+  }
+});
+
+$('epPose').onchange = e => {
+  poseMode = e.target.checked;
+  if (poseMode && mixer) { animPaused = true; $('animPlay').textContent = '▶'; }
+};
+$('epBone').onchange = e => {
+  const bones = getBones();
+  selectBone(bones[parseInt(e.target.value)] || null);
+};
+const _poseEuler = () => new THREE.Euler(
+  parseFloat($('epRX').value) * Math.PI / 180,
+  parseFloat($('epRY').value) * Math.PI / 180,
+  parseFloat($('epRZ').value) * Math.PI / 180);
+for (const id of ['epRX', 'epRY', 'epRZ']) $(id).oninput = () => {
+  if (!selBone || !boneBase) return;
+  if (!poseMode) { poseMode = true; $('epPose').checked = true; }
+  selBone.quaternion.copy(boneBase)
+    .multiply(new THREE.Quaternion().setFromEuler(_poseEuler()));
+};
+$('epBoneReset').onclick = () => {
+  if (!selBone || !boneBase) return;
+  selBone.quaternion.copy(boneBase);
+  for (const id of ['epRX', 'epRY', 'epRZ']) $(id).value = 0;
+};
+
+// -- keyframes -> new clip --
+function renderKeys() {
+  $('epKeys').innerHTML = editKeys.map((k, i) =>
+    `<div class="kf"><span>t = ${k.time.toFixed(2)}s · ${k.pose.length} bones</span>
+     <button data-i="${i}" title="Delete">✕</button></div>`).join('');
+  $('epKeys').querySelectorAll('button').forEach(b => b.onclick = () => {
+    editKeys.splice(parseInt(b.dataset.i), 1); renderKeys();
+  });
+  renderTimeline();
+}
+
+function renderTimeline() {
+  const tl = $('epTimeline');
+  const maxT = Math.max(0.001, ...editKeys.map(k => k.time),
+    activeAction ? activeAction.getClip().duration : 0);
+  tl.innerHTML = editKeys.map((k, i) =>
+    `<div class="epDot" data-i="${i}" title="t=${k.time.toFixed(2)}s — click to load this pose"
+      style="left:${(k.time / maxT) * 100}%"></div>`).join('');
+  tl.querySelectorAll('.epDot').forEach(d => d.onclick = () => {
+    const k = editKeys[parseInt(d.dataset.i)];
+    poseMode = true; $('epPose').checked = true;
+    const byName = new Map(getBones().map(b => [b.name, b]));
+    for (const p of k.pose) {
+      const b = byName.get(p.n);
+      if (b) { b.quaternion.fromArray(p.q); b.position.fromArray(p.p); }
+    }
+    if (k.morphs) {
+      const entries = morphEntries();
+      for (const km of k.morphs) {
+        const e = entries.find(x => x.meshName === km.mesh && x.target === km.target);
+        if (e) e.mesh.morphTargetInfluences[e.idx] = km.v;
+      }
+      renderMorphs();
+    }
+    $('epKTime').value = k.time;
+  });
+}
+
+// splice the current pose into an existing clip as a keyframe at time t
+function withPoseKey(clip, t) {
+  const trackMap = new Map(clip.tracks.map(tr => [tr.name, tr]));
+  const tracks = [];
+  const eps = 1 / 120;
+  const mk = (name, Type, size, vals) => {
+    const old = trackMap.get(name);
+    const nt = [], nv = [];
+    if (old) for (let i = 0; i < old.times.length; i++) {
+      if (Math.abs(old.times[i] - t) > eps) {
+        nt.push(old.times[i]);
+        for (let c = 0; c < size; c++) nv.push(old.values[i * size + c]);
+      }
+    }
+    let idx = nt.findIndex(tt => tt > t);
+    if (idx < 0) idx = nt.length;
+    nt.splice(idx, 0, t);
+    nv.splice(idx * size, 0, ...vals);
+    trackMap.delete(name);
+    return new Type(name, nt, nv);
+  };
+  for (const b of getBones()) {
+    tracks.push(mk(b.name + '.quaternion', THREE.QuaternionKeyframeTrack, 4, b.quaternion.toArray()));
+    tracks.push(mk(b.name + '.position', THREE.VectorKeyframeTrack, 3, b.position.toArray()));
+  }
+  for (const e of morphEntries()) {
+    tracks.push(mk(`${e.meshName}.morphTargetInfluences[${e.target}]`,
+      THREE.NumberKeyframeTrack, 1, [e.mesh.morphTargetInfluences[e.idx]]));
+  }
+  tracks.push(...trackMap.values());  // untouched tracks (scale…)
+  return new THREE.AnimationClip(clip.name, -1, tracks);
+}
+$('epKeyInto').onclick = () => {
+  if (!activeAction) return toast('No clip playing');
+  const old = activeAction.getClip();
+  const t = parseFloat(animScrubEl.value) || 0;
+  const idx = animClips.indexOf(old);
+  const next = withPoseKey(old, t);
+  mixer.stopAllAction();
+  mixer.uncacheClip(old);
+  animClips[idx] = next;
+  poseMode = false; $('epPose').checked = false;
+  refreshAnimSel(idx);
+  playClip(idx);
+};
+
+// -- face / morph targets (mouth, eyes, expressions) --
+let morphMeshes = [];
+function collectMorphs() {
+  morphMeshes = [];
+  if (!currentModel) return;
+  currentModel.traverse(o => {
+    if (o.isMesh && o.morphTargetInfluences && o.morphTargetInfluences.length) morphMeshes.push(o);
+  });
+}
+function morphEntries() {
+  // [{mesh, meshName, target, idx}] for every named target on every mesh
+  const out = [];
+  for (const m of morphMeshes) {
+    if (!m.name) continue;
+    const dict = m.morphTargetDictionary || {};
+    for (const [n, i] of Object.entries(dict)) out.push({ mesh: m, meshName: m.name, target: n, idx: i });
+  }
+  return out;
+}
+function renderMorphs() {
+  const wrap = $('epMorphs');
+  const targets = new Map();  // display name -> entries
+  for (const e of morphEntries()) {
+    if (!targets.has(e.target)) targets.set(e.target, []);
+    targets.get(e.target).push(e);
+  }
+  if (!targets.size) {
+    wrap.innerHTML = '<div class="epHint2">No morph targets on this model. Generated models don\'t ship blendshapes — sculpt some in Blender (shape keys) and re-import, and mouth/eye/expression sliders appear here, keyframable like bones.</div>';
+    return;
+  }
+  const names = [...targets.keys()];
+  wrap.innerHTML = names.map((n, i) => `
+    <div class="lrow"><span title="${esc(n)}">${esc(n)}</span>
+    <input type="range" class="morphSl" data-i="${i}" min="0" max="1" step="0.01"
+      value="${targets.get(n)[0].mesh.morphTargetInfluences[targets.get(n)[0].idx].toFixed(2)}"></div>`).join('');
+  wrap.querySelectorAll('.morphSl').forEach(sl => sl.oninput = () => {
+    for (const e of targets.get(names[+sl.dataset.i])) e.mesh.morphTargetInfluences[e.idx] = parseFloat(sl.value);
+  });
+}
+
+// -- items / attachments (props socketed to bones) --
+let attachments = [];
+function renderItems() {
+  $('epItems').innerHTML = attachments.length ? attachments.map((a, i) =>
+    `<div class="libRow"><span class="ln" title="${esc(a.label)}">${esc(a.label)} → ${esc(a.bone.name)}</span>
+     <button class="ap" data-i="${i}">Gizmo</button>
+     <button class="del" data-i="${i}" title="Detach">✕</button></div>`).join('')
+    : '<div class="epHint2">Nothing attached. Click a hand joint, then attach a GLB — it rides that bone through every clip and is included in exports.</div>';
+  $('epItems').querySelectorAll('.ap').forEach(b => b.onclick = () => selectItem(parseInt(b.dataset.i)));
+  $('epItems').querySelectorAll('.del').forEach(b => b.onclick = () => {
+    const i = parseInt(b.dataset.i), a = attachments[i];
+    if (tc.object === a.node) tc.detach();
+    a.bone.remove(a.node);
+    attachments.splice(i, 1);
+    renderItems();
+  });
+}
+function selectItem(i) {
+  const a = attachments[i];
+  if (!a) return;
+  tc.enabled = true;
+  tc.attach(a.node);
+  tc.setMode('translate');
+  syncGizmoButtons();
+}
+$('epAttach').onclick = () => {
+  if (!selBone) return toast('Select a bone first — turn on Skeleton and click a joint (e.g. a hand)');
+  $('itemGlbInput').click();
+};
+$('itemGlbInput').onchange = async () => {
+  const f = $('itemGlbInput').files[0];
+  $('itemGlbInput').value = '';
+  if (!f || !selBone) return;
+  const buf = await f.arrayBuffer();
+  loader.parse(buf, '', gltf => {
+    const item = gltf.scene;
+    item.name = 'attach_' + f.name.replace(/\.glb$/i, '').replace(/[^A-Za-z0-9_-]/g, '_');
+    const size = new THREE.Box3().setFromObject(item).getSize(new THREE.Vector3()).length() || 1;
+    item.scale.setScalar(((modelHeightUnits || 1.5) * 0.3) / size);
+    item.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    selBone.add(item);
+    attachments.push({ node: item, bone: selBone, label: f.name });
+    renderItems();
+    selectItem(attachments.length - 1);
+  }, err => toast('Could not read GLB: ' + (err && err.message || err)));
+};
+
+// gizmo mode buttons (apply to whatever the gizmo is holding)
+function syncGizmoButtons() {
+  $('gzMove').classList.toggle('on', tc.mode === 'translate');
+  $('gzRot').classList.toggle('on', tc.mode === 'rotate');
+  $('gzScale').classList.toggle('on', tc.mode === 'scale');
+}
+$('gzMove').onclick = () => { tc.setMode('translate'); syncGizmoButtons(); };
+$('gzRot').onclick = () => { tc.setMode('rotate'); syncGizmoButtons(); };
+$('gzScale').onclick = () => { tc.setMode('scale'); syncGizmoButtons(); };
+
+// -- clip management --
+$('epRename').onclick = () => {
+  if (!activeAction) return;
+  const c = activeAction.getClip();
+  const n = prompt('Clip name:', c.name);
+  if (n) { c.name = n; refreshAnimSel(animClips.indexOf(c)); }
+};
+$('epDupe').onclick = () => {
+  if (!activeAction) return;
+  const c = activeAction.getClip().clone();
+  c.name += ' copy';
+  animClips.push(c);
+  refreshAnimSel(animClips.length - 1);
+  playClip(animClips.length - 1);
+};
+$('epDelete').onclick = () => {
+  if (!activeAction) return;
+  const c = activeAction.getClip();
+  const i = animClips.indexOf(c);
+  if (i < 0) return;
+  mixer.stopAllAction();
+  mixer.uncacheClip(c);
+  animClips.splice(i, 1);
+  activeAction = null;
+  if (animClips.length) { refreshAnimSel(0); playClip(0); }
+  else { refreshAnimSel(-1); animTimeEl.textContent = ''; }
+};
+
+// -- clip library (server-side, shared across all rigged models) --
+function serializeClip(clip) {
+  return {
+    name: clip.name,
+    duration: clip.duration,
+    bones: new Set(clip.tracks.map(t => t.name.split('.')[0])).size,
+    tracks: clip.tracks.map(tr => ({
+      name: tr.name,
+      type: tr instanceof THREE.QuaternionKeyframeTrack ? 'quaternion'
+          : tr instanceof THREE.NumberKeyframeTrack ? 'number' : 'vector',
+      times: Array.from(tr.times),
+      values: Array.from(tr.values),
+    })),
+  };
+}
+function deserializeClip(data) {
+  const C = {
+    quaternion: THREE.QuaternionKeyframeTrack,
+    number: THREE.NumberKeyframeTrack,
+    vector: THREE.VectorKeyframeTrack,
+  };
+  const tracks = data.tracks.map(t => new (C[t.type] || THREE.VectorKeyframeTrack)(t.name, t.times, t.values));
+  return new THREE.AnimationClip(data.name, data.duration ?? -1, tracks);
+}
+function addClipToModel(clip) {
+  if (!currentModel) return;
+  const boneNames = new Set(getBones().map(b => b.name));
+  const trackBones = new Set(clip.tracks.map(t => t.name.split('.')[0]));
+  const matched = [...trackBones].filter(n => boneNames.has(n)).length;
+  if (trackBones.size && matched / trackBones.size < 0.5 &&
+      !confirm(`Only ${matched}/${trackBones.size} bones match this model's skeleton — apply anyway?`)) return;
+  animClips.push(clip);
+  if (!mixer) mixer = new THREE.AnimationMixer(currentModel);
+  document.getElementById('animBar').hidden = false;
+  refreshAnimSel(animClips.length - 1);
+  playClip(animClips.length - 1);
+}
+async function refreshLib() {
+  const list = await (await fetch('/api/clips')).json();
+  $('epLib').innerHTML = list.length ? list.map(c =>
+    `<div class="libRow"><span class="ln" title="${esc(c.name)}">${esc(c.name)}</span>
+     <span style="color:var(--muted)">${(c.duration || 0).toFixed(1)}s</span>
+     <button class="ap" data-id="${c.id}">Apply</button>
+     <button class="del" data-id="${c.id}" title="Delete from library">✕</button></div>`).join('')
+    : '<div class="epHint2">Nothing saved yet — play a clip and hit Save.</div>';
+  $('epLib').querySelectorAll('.ap').forEach(b => b.onclick = async () => {
+    const data = await (await fetch('/api/clips/' + b.dataset.id)).json();
+    addClipToModel(deserializeClip(data));
+  });
+  $('epLib').querySelectorAll('.del').forEach(b => b.onclick = async () => {
+    await fetch('/api/clips/' + b.dataset.id, { method: 'DELETE' });
+    refreshLib();
+  });
+}
+$('epSaveLib').onclick = async () => {
+  if (!activeAction) return toast('No clip playing');
+  const res = await fetch('/api/clips', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(serializeClip(activeAction.getClip())),
+  });
+  if (res.ok) refreshLib(); else toast('Save failed: ' + await errText(res));
+};
+
+// -- import clips from any GLB (Mixamo-via-Blender, downloaded clip files, …) --
+$('epImportClips').onclick = () => $('clipGlbInput').click();
+$('clipGlbInput').onchange = async () => {
+  const f = $('clipGlbInput').files[0];
+  $('clipGlbInput').value = '';
+  if (!f) return;
+  const buf = await f.arrayBuffer();
+  loader.parse(buf, '', gltf => {
+    if (!gltf.animations || !gltf.animations.length) return toast('No animations in that GLB');
+    gltf.animations.forEach(c => addClipToModel(c));
+  }, err => toast('Could not read GLB: ' + (err && err.message || err)));
+};
+$('epCapture').onclick = () => {
+  const bones = getBones();
+  if (!bones.length) return toast('This model has no skeleton');
+  const t = Math.max(0, parseFloat($('epKTime').value) || 0);
+  editKeys = editKeys.filter(k => Math.abs(k.time - t) > 1e-4);
+  editKeys.push({
+    time: t,
+    pose: bones.map(b => ({ n: b.name, q: b.quaternion.toArray(), p: b.position.toArray() })),
+    morphs: morphEntries().map(e => ({ mesh: e.meshName, target: e.target, v: e.mesh.morphTargetInfluences[e.idx] })),
+  });
+  editKeys.sort((a, b) => a.time - b.time);
+  $('epKTime').value = (t + 0.5).toFixed(1);
+  renderKeys();
+};
+$('epBuild').onclick = () => {
+  if (editKeys.length < 2) return toast('Capture at least two keyframes first');
+  const times = editKeys.map(k => k.time);
+  const tracks = [];
+  editKeys[0].pose.forEach((p0, bi) => {
+    const q = [], pos = [];
+    for (const k of editKeys) { q.push(...k.pose[bi].q); pos.push(...k.pose[bi].p); }
+    tracks.push(new THREE.QuaternionKeyframeTrack(p0.n + '.quaternion', times, q));
+    tracks.push(new THREE.VectorKeyframeTrack(p0.n + '.position', times, pos));
+  });
+  (editKeys[0].morphs || []).forEach((m0, mi) => {
+    const vals = editKeys.map(k => (k.morphs && k.morphs[mi]) ? k.morphs[mi].v : 0);
+    tracks.push(new THREE.NumberKeyframeTrack(
+      `${m0.mesh}.morphTargetInfluences[${m0.target}]`, times, vals));
+  });
+  const clip = new THREE.AnimationClip(`Custom ${++customCount}`, -1, tracks);
+  animClips.push(clip);
+  if (!mixer) mixer = new THREE.AnimationMixer(currentModel);
+  document.getElementById('animBar').hidden = false;
+  poseMode = false; $('epPose').checked = false;
+  refreshAnimSel(animClips.length - 1);
+  playClip(animClips.length - 1);
+};
+
+// -- export --
+$('epExport').onclick = () => {
+  if (!currentModel) return;
+  const prev = {
+    pos: currentModel.position.clone(),
+    scale: currentModel.scale.clone(),
+    rotY: currentModel.rotation.y,
+  };
+  currentModel.position.set(0, 0, 0);
+  currentModel.scale.setScalar(1);
+  currentModel.rotation.y = 0;
+  const proxies = jointProxies.slice();
+  proxies.forEach(s => s.parent?.remove(s));  // keep helper spheres out of the file
+  const restore = () => {
+    currentModel.position.copy(prev.pos);
+    currentModel.scale.copy(prev.scale);
+    currentModel.rotation.y = prev.rotY;
+    proxies.forEach(s => s.userData.bone.add(s));
+  };
+  new GLTFExporter().parse(currentModel, result => {
+    restore();
+    const blob = new Blob([result], { type: 'model/gltf-binary' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const src = jobsById[shownJobId];
+    a.download = (src ? downloadName('glb', src) + ' - edited' : 'edited_model')
+      .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_') + '.glb';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }, err => { restore(); toast('Export failed: ' + err); },
+  { binary: true, animations: animClips });
+};
+
+// ---------- 3D-to-3D actions (rig / animate / retexture) ----------
+let modalAction = null;
+function openModal(title, desc, bodyHtml, onGo) {
+  $('modalTitle').textContent = title;
+  $('modalDesc').textContent = desc;
+  $('modalBody').innerHTML = bodyHtml;
+  modalAction = onGo;
+  $('modal').classList.remove('side');
+  $('modal').hidden = false;
+}
+function closeModal() {
+  $('modal').hidden = true;
+  $('modal').classList.remove('side');
+  frontGroup.visible = false;
+  if (currentModel) currentModel.rotation.y = 0;  // undo facing preview
+}
+$('modalCancel').onclick = closeModal;
+$('modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+$('modalGo').onclick = async () => {
+  if (!modalAction) return;
+  $('modalGo').disabled = true;
+  try { await modalAction(); } finally { $('modalGo').disabled = false; }
+};
+
+async function derive(jobId, model, options) {
+  const res = await fetch(`/api/jobs/${jobId}/derive`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, options }),
+  });
+  if (!res.ok) { toast('Failed to start: ' + await errText(res)); return; }
+  selectedJob = (await res.json()).id;
+  closeModal();
+  await refreshJobs();
+}
+
+function openRigModal(j) {
+  const lib = (cfg.animations_full?.length ? cfg.animations_full : cfg.animations) || [];
+  const featured = new Set(cfg.animations.map(a => a.id));
+  const cats = [...new Set(lib.map(a => a.category).filter(Boolean))].sort();
+  const selClips = new Set();
+  const mh = modelHeightUnits;
+  const preHeight = mh > 0.5 && mh < 3 ? mh.toFixed(2) : '1.7';
+  const heightHint = mh
+    ? `Model measures ${mh.toFixed(2)} units tall — enter the character's real-world height.`
+    : '';
+  openModal('Rig / Animate',
+    'Auto-rigs a humanoid model with Meshy (skeleton + skin weights), optionally applying motion clips. ' +
+    'The skeleton is detected automatically — there are no manual joint markers, so the two things that guide it are ' +
+    'height and facing: the character must face the yellow FRONT arrow now shown in the viewer.',
+    `<div class="mrow">Character height (m) <input type="number" id="rigHeight" value="${preHeight}" step="0.1" min="0.1"></div>
+     <div style="font-size:11.5px;color:var(--muted)">${heightHint}</div>
+     <div class="mrow">Facing
+       <select id="rigFacing">
+         <option value="0">faces the arrow already</option>
+         <option value="90">rotate 90°</option>
+         <option value="180">rotate 180°</option>
+         <option value="270">rotate 270°</option>
+       </select>
+     </div>
+     <div style="font-size:11.5px;color:var(--muted)">Rotation previews live in the viewer and is baked in before rigging.</div>
+     <div style="font-size:12px;color:var(--muted);margin-top:8px">Animation clips (optional, +$0.12 each) — hover a clip to preview:</div>
+     <div class="clipTools">
+       <input type="text" id="clipSearch" placeholder="Search ${lib.length} clips…">
+       <select id="clipCat"><option value="">All categories</option>
+         ${cats.map(c => `<option>${c}</option>`).join('')}</select>
+     </div>
+     <div id="clipPreview" hidden><img id="clipPreviewImg" alt="clip preview"></div>
+     <div id="clipList"></div>`,
+    async () => {
+      const ids = [...selClips];
+      const options = { height_meters: parseFloat($('rigHeight').value) || 1.7 };
+      const yaw = parseInt($('rigFacing').value);
+      if (yaw) options.facing_yaw = yaw;
+      if (ids.length) options.animation_action_ids = ids;
+      await derive(j.id, ids.length ? 'meshy-rig-anim' : 'meshy-rig', options);
+    });
+  $('modal').classList.add('side');
+  frontGroup.visible = true;
+  $('rigFacing').onchange = e => {
+    if (currentModel) currentModel.rotation.y = parseInt(e.target.value) * Math.PI / 180;
+  };
+  const cost = () => {
+    const n = selClips.size;
+    $('modalCost').textContent = `Estimated cost: $${(0.20 + 0.12 * n).toFixed(2)}`
+      + (n ? ` ($0.20 rig + ${n} clip${n > 1 ? 's' : ''} × $0.12)` : ' (rig only)');
+  };
+  const renderClips = () => {
+    const q = $('clipSearch').value.trim().toLowerCase();
+    const cat = $('clipCat').value;
+    let items = lib.filter(a => (!cat || a.category === cat)
+      && (!q || a.label.toLowerCase().includes(q)));
+    if (!q && !cat) items = [...items].sort((a, b) =>
+      (featured.has(b.id) - featured.has(a.id)) || (a.id - b.id));
+    const shown = items.slice(0, 250);
+    $('clipList').innerHTML = shown.map(a => `
+      <label class="clipRow" data-gif="${a.gif || ''}">
+        <input type="checkbox" value="${a.id}" ${selClips.has(a.id) ? 'checked' : ''}>
+        <span class="cl">${a.label}</span>
+        <span class="cc">${!q && !cat && featured.has(a.id) ? '★ popular' : (a.category || '')}</span>
+      </label>`).join('')
+      + (items.length > shown.length
+        ? `<div class="clipMore">…${items.length - shown.length} more — refine your search</div>` : '');
+    $('clipList').querySelectorAll('input').forEach(cb => cb.onchange = () => {
+      cb.checked ? selClips.add(parseInt(cb.value)) : selClips.delete(parseInt(cb.value));
+      cost();
+    });
+    $('clipList').querySelectorAll('.clipRow').forEach(r => {
+      r.onmouseenter = () => {
+        if (!r.dataset.gif) return;
+        $('clipPreviewImg').src = r.dataset.gif;
+        $('clipPreview').hidden = false;
+      };
+    });
+  };
+  $('clipSearch').oninput = renderClips;
+  $('clipCat').onchange = renderClips;
+  $('clipList').onmouseleave = () => $('clipPreview').hidden = true;
+  renderClips();
+  cost();
+}
+
+function openRemeshModal(j) {
+  openModal('Remesh',
+    'Rebuilds the mesh topology with Meshy — quad for clean, animation-ready retopo; triangle to decimate down to a polycount budget. Shape and textures are preserved. The stats panel (ⓘ) shows the current triangle count.',
+    `<div class="mrow">Topology
+       <select id="rmTopo">
+         <option value="triangle" selected>triangle (decimate)</option>
+         <option value="quad">quad (retopo)</option>
+       </select>
+     </div>
+     <div class="mrow">Target polycount <input type="number" id="rmCount" value="30000" step="1000" min="100"></div>`,
+    async () => {
+      await derive(j.id, 'meshy-remesh', {
+        topology: $('rmTopo').value,
+        target_polycount: parseInt($('rmCount').value) || 30000,
+      });
+    });
+  $('modalCost').textContent = 'Estimated cost: $0.20';
+}
+
+function openRetexModal(j) {
+  openModal('Retexture',
+    "Repaints the model's textures with Meshy 5 from a style prompt — geometry is unchanged.",
+    `<textarea id="retexPrompt" placeholder="e.g. weathered bronze statue, verdigris patina&#10;or: pastel low-poly toy style"></textarea>
+     <div class="mrow"><label class="opt" style="margin:0"><input type="checkbox" id="retexPbr"> PBR materials</label></div>`,
+    async () => {
+      const prompt = $('retexPrompt').value.trim();
+      if (!prompt) { toast('Describe the texture style first'); return; }
+      await derive(j.id, 'meshy-retexture', { text_style_prompt: prompt, pbr: $('retexPbr').checked });
+    });
+  $('modalCost').textContent = 'Estimated cost: $0.30';
+}
+
+// ---------- thumbnail capture (for imports / jobs without one) ----------
+async function captureThumbnail(jobId) {
+  renderer.render(scene, camera);  // fresh frame; WebGL buffer must be read same-task
+  const src = renderer.domElement;
+  const side = Math.min(src.width, src.height);
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  c.getContext('2d').drawImage(src, (src.width - side) / 2, (src.height - side) / 2, side, side, 0, 0, 256, 256);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  if (!blob) return;
+  const fd = new FormData();
+  fd.append('thumbnail', blob, 'thumbnail.png');
+  const res = await fetch(`/api/jobs/${jobId}/thumbnail`, { method: 'POST', body: fd });
+  if (res.ok) refreshJobs();
+}
+
+// Esc closes the topmost overlay
+document.addEventListener('keydown', e => {
+  // Ctrl/Cmd+Enter generates from anywhere (except inside dialogs)
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && $('modal').hidden && $('confirmDlg').hidden) {
+    if (!$('generateBtn').disabled) { e.preventDefault(); $('generateBtn').click(); }
+    return;
+  }
+  if (e.key === 'Escape' && !$('confirmDlg').hidden) { closeConfirm(false); return; }
+  // W cycles the wireframe view: off → over model → wires only
+  if ((e.key === 'w' || e.key === 'W') && !e.ctrlKey && !e.metaKey && !e.altKey &&
+      !e.target.closest('input, textarea, select, [contenteditable]') && $('modal').hidden && $('confirmDlg').hidden) {
+    setView(VIEWS[(VIEWS.indexOf(L.view) + 1) % VIEWS.length]);
+    return;
+  }
+  if (e.key === 'Escape' && e.target.id === 'libSearch' && e.target.value) {
+    e.target.value = ''; refreshJobs(); return;
+  }
+  if (e.key !== 'Escape' || e.target.closest('input, textarea, select')) return;
+  const menu = document.getElementById('dlMenu');
+  if (!$('lightbox').hidden) $('lightbox').hidden = true;
+  else if (!$('modal').hidden) closeModal();
+  else if (menu && !menu.hidden) menu.hidden = true;
+  else if (!$('lightPanel').hidden) { $('lightPanel').hidden = true; $('lightBtn').classList.remove('on'); }
+  else if (!$('mapsPanel').hidden) { $('mapsPanel').hidden = true; $('mapsBtn').classList.remove('on'); }
+});
+
+loadConfig().then(refreshJobs);
+refreshBalance();
+</script>
+</body>
+</html>

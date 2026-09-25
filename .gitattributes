@@ -1,0 +1,5 @@
+# normalize text files to LF in the repo; binaries untouched
+* text=auto
+*.glb binary
+*.png binary
+*.jpg binary
