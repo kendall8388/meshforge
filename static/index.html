@@ -287,6 +287,67 @@
 
 <div id="toasts" aria-live="polite"></div>
 
+<div id="spriteDlg" hidden>
+  <div id="spriteBox" role="dialog" aria-labelledby="spTitle">
+    <div class="spHead">
+      <div><div id="spTitle">Sprite sheet</div><div class="hint">Render the model as 2D sprites for Godot, Unity and other engines. Free — rendered in your browser.</div></div>
+      <button id="spClose" class="spX" aria-label="Close">✕</button>
+    </div>
+    <div class="spBody">
+      <div class="spForm">
+        <div class="spSec">View</div>
+        <div class="seg spSeg" id="spView" role="radiogroup" aria-label="View">
+          <button data-v="side">Side-scroller</button><button data-v="top">Top-down</button><button data-v="iso">Isometric</button>
+        </div>
+        <div class="spRow"><span>Directions</span><select id="spDirs"></select></div>
+        <div class="spRow"><span>Camera tilt</span><input type="range" id="spPitch" step="0.01"><output id="spPitchVal"></output></div>
+        <div class="hint" id="spPitchHint"></div>
+        <div class="spRow"><span>Model facing</span>
+          <select id="spFacing">
+            <option value="0">As generated</option><option value="90">Turn 90°</option>
+            <option value="180">Turn 180°</option><option value="270">Turn 270°</option>
+          </select>
+        </div>
+        <div class="spSec">Animation</div>
+        <div id="spAnims"></div>
+        <div class="spRow" id="spFramesRow"><span>Frames each</span>
+          <select id="spFrames"><option>4</option><option>6</option><option selected>8</option><option>12</option><option>16</option><option>24</option></select>
+        </div>
+        <label class="opt" id="spInPlaceRow"><input type="checkbox" id="spInPlace" checked> Keep in place <span class="hint">(remove root motion)</span></label>
+        <div class="spSec">Output</div>
+        <div class="spRow"><span>Frame size</span>
+          <div class="spSizes" id="spSizes">
+            <label><input type="checkbox" value="64"> 64</label><label><input type="checkbox" value="128" checked> 128</label>
+            <label><input type="checkbox" value="256"> 256</label><label><input type="checkbox" value="512"> 512</label>
+          </div>
+        </div>
+        <div class="spRow"><span>Shading</span>
+          <select id="spShade"><option value="lit">Lit (studio)</option><option value="toon">Toon (cel)</option><option value="flat">Flat colours</option></select>
+        </div>
+        <label class="opt"><input type="checkbox" id="spPixel"> Pixel art <span class="hint">(hard edges, no smoothing)</span></label>
+        <div class="spRow" id="spPixelRow"><span>Palette</span>
+          <select id="spPalette"><option value="0">Full colour</option><option value="64">64 colours</option><option value="32">32 colours</option><option value="16">16 colours</option><option value="8">8 colours</option></select>
+          <label class="spInline"><input type="checkbox" id="spOutline"> Outline</label>
+        </div>
+        <div class="spRow"><span>Padding</span><input type="range" id="spPad" min="0" max="20" step="1" value="6"><output id="spPadVal"></output></div>
+        <label class="opt"><input type="checkbox" id="spShadow"> Ground shadow</label>
+        <div class="spRow"><span>Godot folder</span><input type="text" id="spGodotPath" spellcheck="false"></div>
+      </div>
+      <div class="spPreviewCol">
+        <div class="spSec">Preview <span class="hint" id="spPrevHint">first frame per direction · click one to play it</span></div>
+        <div id="spPreview"></div>
+        <div id="spPlayer"><canvas id="spPlayCanvas" width="160" height="160"></canvas><div class="hint" id="spPlayLabel"></div></div>
+        <div id="spSummary"></div>
+      </div>
+    </div>
+    <div class="spFoot">
+      <div id="spProgress" hidden><div class="spBar"><div id="spBarFill"></div></div><span id="spProgText"></span></div>
+      <button id="spCancel">Cancel</button>
+      <button id="spGo">Render &amp; download</button>
+    </div>
+  </div>
+</div>
+
 <div id="confirmDlg" hidden>
   <div id="confirmBox" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmMsg">
     <div id="confirmTitle"></div>

@@ -7,6 +7,7 @@ import { refreshBalance } from './header.js';
 import { IMAGE_RE, cfg, conceptSpend, setImages } from './generate.js';
 import { openRemeshModal, openRetexModal, openRigModal } from './actions.js';
 import { CAPTURE_ITEMS, EXPORT_ITEMS } from './export.js';
+import { openSpriteDialog } from './sprites.js';
 
 // banner for the selected job: progress while running, error if it failed
 function updateJobBanner(j) {
@@ -268,6 +269,7 @@ function selectJobView(j) {
     ['🦴 Rig / Animate', openRigModal],
     ['🔧 Remesh', openRemeshModal],
     ['🎨 Retexture', openRetexModal],
+    ['🎞 Sprite sheet', openSpriteDialog],
   ];
   for (const [label, fn] of acts) {
     const b = document.createElement('button');

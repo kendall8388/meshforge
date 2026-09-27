@@ -11,10 +11,13 @@ import { refreshJobs } from './library.js';
 import './viewerui.js';
 import './editor.js';
 import './export.js';
+import { closeSpriteDialog } from './sprites.js';
 import { closeModal } from './actions.js';
 
 // Global shortcuts: Ctrl+Enter generate, W wireframe, V surface, Esc closes the topmost overlay
 document.addEventListener('keydown', e => {
+  // the sprite dialog is modal: Esc closes it, other shortcuts pause while it's open
+  if (!$('spriteDlg').hidden) { if (e.key === 'Escape') closeSpriteDialog(); return; }
   // Ctrl/Cmd+Enter generates from anywhere (except inside dialogs)
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && $('modal').hidden && $('confirmDlg').hidden) {
     if (!$('generateBtn').disabled) { e.preventDefault(); $('generateBtn').click(); }

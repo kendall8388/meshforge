@@ -500,3 +500,70 @@ select.vbtn { width: auto; padding: 8px 10px; }
 @container (max-width: 520px) {
   #statsPanel, #editPanel { top: 108px; }  /* toolbar wraps to two rows */
 }
+
+/* ---------- sprite sheet dialog ---------- */
+#spriteDlg { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; z-index: 55; }
+#spriteDlg[hidden] { display: none; }
+#spriteBox {
+  width: min(960px, 96vw); max-height: 92vh; display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 50px var(--shadow);
+}
+.spHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 18px 10px; border-bottom: 1px solid var(--border); }
+#spTitle { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+.spX { background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 2px 6px; }
+.spX:hover { color: var(--err); }
+.spBody { display: grid; grid-template-columns: 330px minmax(0, 1fr); min-height: 0; flex: 1; overflow: hidden; }
+.spForm { padding: 6px 18px 14px; overflow-y: auto; border-right: 1px solid var(--border); }
+.spPreviewCol { padding: 6px 18px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.spSec { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 12px 0 6px; }
+.spSec .hint { text-transform: none; letter-spacing: 0; }
+.spSeg { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
+.spSeg button { padding: 6px 4px; font-size: 12px; }
+.spRow { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 7px 0; }
+.spRow > span:first-child { width: 88px; flex-shrink: 0; color: var(--muted); }
+.spRow select, .spRow input[type=text] { flex: 1; width: auto; min-width: 0; }
+.spRow input[type=text] {
+  background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 8px; font-size: 12px; font-family: ui-monospace, Consolas, monospace;
+}
+.spRow input[type=range] { flex: 1; accent-color: var(--accent); }
+.spRow output { width: 44px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
+.spInline { display: flex; gap: 5px; align-items: center; white-space: nowrap; cursor: pointer; }
+.spSizes { display: flex; gap: 10px; flex-wrap: wrap; }
+.spSizes label { display: flex; gap: 4px; align-items: center; cursor: pointer; font-variant-numeric: tabular-nums; }
+#spAnims { display: flex; flex-direction: column; gap: 3px; max-height: 150px; overflow-y: auto; font-size: 12.5px; }
+#spAnims label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+#spAnims label span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#spAnims .hint { line-height: 1.4; }
+#spPreview { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.spTile {
+  border: 1px solid var(--border); border-radius: 8px; padding: 4px; cursor: pointer; background: var(--panel2);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted);
+}
+.spTile.on { border-color: var(--accent); color: var(--text); }
+.spTile canvas, #spPlayCanvas {
+  width: 96px; height: 96px; border-radius: 4px;
+  background: repeating-conic-gradient(var(--panel) 0 25%, var(--hover) 0 50%) 0 0 / 12px 12px;
+}
+.pixelated canvas, #spPlayCanvas.pixelated { image-rendering: pixelated; }
+#spPlayer { display: flex; align-items: center; gap: 12px; }
+#spPlayCanvas { width: 160px; height: 160px; }
+#spSummary { font-size: 12px; line-height: 1.55; color: var(--muted); }
+#spSummary b { color: var(--text); font-weight: 600; }
+#spSummary .warn { color: var(--warn); }
+.spFoot { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border); }
+.spFoot button { padding: 9px 16px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; }
+#spCancel { margin-left: auto; background: var(--panel2); border: 1px solid var(--border); color: var(--muted); }
+#spGo { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: none; color: white; }
+#spGo:disabled { opacity: .45; cursor: not-allowed; }
+#spProgress { display: flex; align-items: center; gap: 10px; flex: 1; font-size: 12px; color: var(--muted); }
+#spProgress[hidden] { display: none; }
+.spBar { flex: 1; max-width: 260px; height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; }
+#spBarFill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .1s; }
+@media (max-width: 760px) {
+  .spBody { grid-template-columns: 1fr; overflow-y: auto; }
+  .spForm { border-right: none; overflow: visible; }
+}
+.spPreset { background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 5px; padding: 1px 6px; font-size: 11px; cursor: pointer; }
+.spPreset:hover { border-color: var(--accent); }
+#spPitchHint { margin: -2px 0 6px 96px; line-height: 1.5; }

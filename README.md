@@ -44,6 +44,23 @@ Plus **3D-to-3D actions** you can run on any finished model in your library
   (left → back → right), so a missing view skips the later ones.
 - **Batch:** select or drop several images to start one model per image.
 
+**🎞 Sprite sheets** (button under the viewer, rendered in the browser, free):
+turn any model into 2D sprites for Godot, Unity and other engines.
+
+- **Views:** side-scroller (right, or right + left), top-down (4 or 8
+  directions), isometric (4 diagonals or 8; 30° = 2:1 pixel iso, 35.26° =
+  true iso). Orthographic, fixed screen-space lighting, adjustable tilt.
+- **Animation:** any of the model's clips (rig it first), 4–24 frames each,
+  root motion removed so walk cycles stay in place. Framing is measured over
+  every frame and direction, so the character never shifts or rescales and the
+  feet sit on the same pixel.
+- **Output:** 64 / 128 / 256 / 512 px cells (any combination), lit, toon or
+  flat shading, optional pixel-art mode (hard edges, 8–64 colour palette,
+  outline), optional ground shadow. The zip holds one PNG per animation
+  (rows = directions, columns = frames), a Godot 4 `SpriteFrames` `.tres`,
+  pre-sliced Unity `.meta` files with pivots at the feet, TexturePacker JSON,
+  and a README with import steps.
+
 **Exports and captures** (⬇ Downloads menu, converted in the browser, free):
 OBJ (current pose), USDZ for AR Quick Look on iPhone/iPad, **STL for 3D
 printing** (millimetre sizing, Z-up, placed on the bed, with a hole /
@@ -113,6 +130,7 @@ static/js/          ES modules, no build step:
   anim.js editor.js animation playback and the animation editor
   actions.js        rig / remesh / retexture dialogs
   export.js         OBJ / USDZ / print STL exports, snapshot, turntable video
+  sprites.js        sprite sheet renderer (views, pixel art, Godot / Unity / JSON output)
   header.js viewerui.js  theme, balance, viewer toolbar
 ```
 
