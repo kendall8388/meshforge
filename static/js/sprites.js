@@ -6,15 +6,18 @@ import { zipSync, strToU8 } from 'three/addons/libs/fflate.module.js';
 import { S } from './state.js';
 import { $, esc, store, toast } from './util.js';
 import { loader } from './viewer.js';
-import { jobsById } from './library.js';
+import { modelLoading } from './model.js';
+import { jobsById, refreshJobs } from './library.js';
 import {
-  FOLDER, VIEWS, YAW, clipNames, dirList, dirsOf, loadPrefs, o, packViews, pitchHint, savePrefs, slug,
+  ANGLE, FOLDER, VIEWS, YAW, clipNames, dirList, dirsOf, loadPrefs, o, packViews, pitchHint, savePrefs, slug,
 } from './sprite-opts.js';
 import {
   aim, clearMeasureCache, disposeObjects, disposeStage, drawCell, frameTimes, framesFor, getStage, makePoser,
-  normalPass, renderDir, rootBone, splitObjects, superSample, swapTo,
+  normalPass, renderDir, rootBone, spinDeg, splitObjects, superSample, swapTo,
 } from './sprite-render.js';
-import { cellOutline, convexHull, maskNormals, packRects, postProcess, recolor, rowOutline, trimRect } from './sprite-post.js';
+import {
+  applyBackground, cellOutline, convexHull, maskNormals, packRects, postProcess, recolor, rowOutline, trimRect,
+} from './sprite-post.js';
 import { godotShape, godotTres, hex, packReadme, previewImage, readme, texturePackerJson, unityMeta } from './sprite-formats.js';
 
 // ---------- models & items ----------
@@ -30,7 +33,34 @@ const diagOf = obj => new THREE.Box3().setFromObject(obj).getSize(new THREE.Vect
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const ctx2d = c => c.getContext('2d', { willReadFrequently: true });
 const pause = () => new Promise(r => setTimeout(r));
-const pngBytes = async c => new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer());
+async function pngBytes(c) {
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  if (!blob) throw new Error(`The browser couldn't encode a ${c.width}×${c.height} image — it's too large. Use fewer frames or directions, a smaller size, or the packed atlas.`);
+  return new Uint8Array(await blob.arrayBuffer());
+}
+// yaw a sheet is drawn at: its direction, plus the turn so far for spinning stills
+const yawFor = (it, dir, t) => YAW[dir] + spinDeg(it, t);
+const fpsOf = it => (it.clip ? it.frames / (it.clip.duration || 1) : it.spin ? it.frames / o.spinSecs : 1);
+const bgFor = v => VIEWS[v].fit && o.bg !== 'none';
+// Memory the render needs, in megabytes: every sheet canvas (+ variants, normal maps,
+// backgrounds, atlas pages) at 4 bytes a pixel. Browsers fall over well before 2 GB.
+function memoryMB(items, views) {
+  let px = 0;
+  for (const v of views) {
+    const layers = 1 + o.variants.length + (o.normals ? 1 : 0) + (bgFor(v) ? 1 + o.variants.length : 0);
+    for (const z of o.sizes) px += items.reduce((a, it) => a + it.frames * z * dirsOf(v).length * z, 0) * layers;
+  }
+  if (o.layout === 'atlas') px *= 1.6;  // pages are drawn next to the grids
+  return (px * 4) / 1048576;
+}
+const MEMORY_LIMIT_MB = 1400;
+// the viewer's model must still be the one this dialog was opened on
+function liveModelOk() {
+  if (!models[0] || models[0].root === S.currentModel) return true;
+  toast('The model in the viewer changed — reopen the sprite dialog.');
+  closeSpriteDialog();
+  return false;
+}
 
 function makeModel({ jobId, root, live, clips = [], mixer = null }) {
   const m = { jobId, root, live, clips, mixer, slug: jobSlug(jobsById[jobId]), scale: 1, split: o.split, objects: [], items: [] };
@@ -74,7 +104,8 @@ function disposeModel(m) {
 function allItems() {
   const multi = models.length > 1, used = new Set(), out = [];
   for (const m of models) for (const it of m.items || []) {
-    it.frames = it.clip ? +o.frames : 1;
+    it.spin = !it.clip && o.spin;
+    it.frames = it.clip || it.spin ? +o.frames : 1;
     const id = slug(multi ? `${m.slug}_${it.name}` : it.name);
     let u = id, k = 2;
     while (used.has(u)) u = `${id}_${k++}`;
@@ -122,7 +153,7 @@ async function addModels(ids) {
 function buildForm() {
   for (const b of document.querySelectorAll('#spView button')) b.classList.toggle('on', b.dataset.v === o.view);
   const v = VIEWS[o.view];
-  $('spDirs').innerHTML = Object.keys(v.dirs).map(k => `<option value="${k}">${v.dirLabels[k]}</option>`).join('');
+  $('spDirs').innerHTML = (v.order || Object.keys(v.dirs)).map(k => `<option value="${k}">${v.dirLabels[k]}</option>`).join('');
   if (!v.dirs[o.dirs[o.view]]) o.dirs[o.view] = v.defDirs;
   $('spDirs').value = o.dirs[o.view];
   Object.assign($('spPitch'), { min: v.min, max: v.max });
@@ -144,6 +175,13 @@ function buildForm() {
   $('spNormals').checked = o.normals;
   $('spCollision').checked = o.collision;
   $('spPrevImg').checked = o.previewImg;
+  $('spCrop').value = o.crop;
+  $('spCropVal').textContent = `${o.crop}%`;
+  $('spBg').value = o.bg;
+  $('spBgColor').value = o.bgColor;
+  $('spSpin').checked = o.spin;
+  $('spSpinSecs').value = String(o.spinSecs);
+  syncRows();
   syncPackBoxes();
 }
 function readForm() {
@@ -163,7 +201,23 @@ function readForm() {
   o.normals = $('spNormals').checked;
   o.collision = $('spCollision').checked;
   o.previewImg = $('spPrevImg').checked;
+  o.crop = +$('spCrop').value;
+  o.bg = $('spBg').value;
+  o.bgColor = $('spBgColor').value;
+  o.spin = $('spSpin').checked;
+  o.spinSecs = +$('spSpinSecs').value;
   savePrefs();
+}
+// rows that only apply to some views / models
+function syncRows() {
+  const anim = models.some(m => m.clips?.length), still = models.some(m => !m.loading && m.clips && !m.clips.length);
+  const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
+  show('spFramesRow', anim || (still && o.spin));
+  show('spInPlaceRow', models.some(m => m.clips?.length && rootBone(m.root)));
+  show('spSpinRow', still);
+  show('spSpinSecsRow', still && o.spin);
+  show('spCropRow', !!VIEWS[o.view].crop);
+  show('spBgRow', !!VIEWS[o.view].fit);
 }
 function syncPackBoxes() {
   const views = packViews();
@@ -214,8 +268,7 @@ function buildModelList() {
   }
   $('spAnims').innerHTML = html;
   if ($('spScale')) $('spScale').value = o.scaleMode;
-  $('spFramesRow').style.display = anim ? '' : 'none';
-  $('spInPlaceRow').style.display = models.some(m => m.clips?.length && rootBone(m.root)) ? '' : 'none';
+  syncRows();
 }
 
 // colour variants
@@ -269,29 +322,33 @@ function openPicker() {
 function summary() {
   const items = onItems(), views = packViews(), nVar = o.variants.length;
   const big = Math.max(0, ...o.sizes), maxCols = Math.max(1, ...items.map(i => i.frames));
-  const per = views.map(v => ({ v, dirs: dirsOf(v), n: items.reduce((s, i) => s + i.frames * dirsOf(v).length, 0) }));
-  const renders = per.reduce((s, q) => s + q.n, 0);
+  const per = views.map(v => ({ v, dirs: dirsOf(v), n: items.reduce((s2, i) => s2 + i.frames * dirsOf(v).length, 0) }));
+  const renders = per.reduce((s2, q) => s2 + q.n, 0);
   const images = renders * (1 + nVar);
   const h = Math.max(...per.map(q => q.dirs.length)) * big, w = maxCols * big;
   const noun = models.some(m => m.clips?.length) ? 'sheet' : 'object';
+  const framesTxt = maxCols > 1 ? ` × ${views.length > 1 ? 'up to ' : ''}<b>${o.frames}</b> ${items.some(i => i.spin) && !items.some(i => i.clip) ? 'spin frames' : 'frames'}` : '';
   let html = views.length > 1
-    ? `<b>${views.length}</b> views × <b>${items.length}</b> ${noun}${items.length !== 1 ? 's' : ''}` + (maxCols > 1 ? ` × up to <b>${o.frames}</b> frames` : '') +
+    ? `<b>${views.length}</b> views × <b>${items.length}</b> ${noun}${items.length !== 1 ? 's' : ''}${framesTxt}` +
       `<br>${per.map(q => `${VIEWS[q.v].label}: ${q.dirs.length} dir${q.dirs.length > 1 ? 's' : ''}, ${o.pitch[q.v]}°`).join(' · ')}`
-    : `<b>${per[0].dirs.length}</b> direction${per[0].dirs.length > 1 ? 's' : ''} × <b>${items.length}</b> ${noun}${items.length !== 1 ? 's' : ''}` +
-      (maxCols > 1 ? ` × <b>${o.frames}</b> frames` : '');
+    : `<b>${per[0].dirs.length}</b> direction${per[0].dirs.length > 1 ? 's' : ''} × <b>${items.length}</b> ${noun}${items.length !== 1 ? 's' : ''}${framesTxt}`;
   if (models.length > 1) html += ` · <b>${models.length}</b> models`;
   html += `<br><b>${images}</b> sprite${images !== 1 ? 's' : ''} per size${nVar ? ` (incl. ${nVar} colour variant${nVar > 1 ? 's' : ''})` : ''}`;
   html += ` · sizes ${o.sizes.length ? o.sizes.map(z => `<b>${z}px</b>`).join(', ') : '<span class="warn">pick at least one</span>'}`;
   if (big && o.layout === 'grid') html += ` · largest sheet ${w}×${h}px`;
-  if (o.layout === 'grid' && (w > 8192 || h > 8192)) html += `<br><span class="warn">⚠ Over 8192px — too big for many GPUs and Unity's default import. Use fewer frames, a smaller size, or the packed atlas.</span>`;
+  const tooBig = o.layout === 'grid' && (w > 16384 || h > 16384);
+  if (tooBig) html += `<br><span class="warn">⚠ A sheet would be over 16384px — browsers can't make images that large. Use fewer frames or directions, a smaller size, or the packed atlas.</span>`;
+  else if (o.layout === 'grid' && (w > 8192 || h > 8192)) html += `<br><span class="warn">⚠ Over 8192px — too big for many GPUs and Unity's default import. Use fewer frames, a smaller size, or the packed atlas.</span>`;
+  const mb = memoryMB(items, views);
+  if (mb > MEMORY_LIMIT_MB) html += `<br><span class="warn">⚠ This needs about ${(mb / 1024).toFixed(1)} GB of memory — more than a browser tab can hold. Render fewer views or sizes at a time.</span>`;
+  else if (mb > 500) html += `<br><span class="warn">Large render (about ${Math.round(mb)} MB of memory) — it may take a while.</span>`;
   if (!items.length) html += `<br><span class="warn">Tick at least one sheet.</span>`;
   const extras = [o.layout === 'atlas' ? 'packed atlas' : 'grid sheets', o.normals && 'normal maps', o.collision && 'collision shapes',
     o.previewImg && 'preview image', o.pixel && +o.palette && 'one palette across the pack'].filter(Boolean);
   html += `<br>Zip: ${extras.join(', ')}, Godot .tres, Unity .meta, TexturePacker JSON, README${views.length > 1 ? ' — a folder per view' : ''}.`;
   $('spSummary').innerHTML = html;
   $('spGo').textContent = views.length > 1 ? `Render ${views.length} views & download` : 'Render & download';
-  $('spGo').disabled = busy || models.some(m => m.loading) || !o.sizes.length || !items.length ||
-    (o.layout === 'grid' && (w > 16384 || h > 16384));
+  $('spGo').disabled = busy || models.some(m => m.loading) || !o.sizes.length || !items.length || tooBig || mb > MEMORY_LIMIT_MB;
 }
 
 // ---------- preview ----------
@@ -302,9 +359,12 @@ function renderPreview() {
   grid.classList.toggle('pixelated', o.pixel);
   $('spPlayCanvas').classList.toggle('pixelated', o.pixel);
   if (!items.length || models.some(m => m.loading)) { grid.innerHTML = ''; previewBase = null; renderVariantStrip(); return; }
-  const st = getStage(), poser = makePoser(o.inPlace);
-  const undo = swapTo(o.shade, items.map(i => i.subj));
+  if (!liveModelOk()) return;
+  let poser = null, undo = () => {};
   try {
+    const st = getStage();
+    poser = makePoser(o.inPlace);
+    undo = swapTo(o.shade, items.map(i => i.subj));
     const frames = framesFor(items, poser);
     const cell = previewCell(), ss = superSample(cell), dirs = dirList();
     if (!dirs.includes(selDir)) selDir = dirs[0];
@@ -313,39 +373,45 @@ function renderPreview() {
       poser.pose(it, t);
       aim(st, frames.get(it.subj));
       const c = canvas(cell, cell);
-      drawCell(ctx2d(c), renderDir(st, it.subj, YAW[dir], cell * ss), 0, 0, cell);
+      drawCell(ctx2d(c), renderDir(st, it.subj, yawFor(it, dir, t), cell * ss), 0, 0, cell);
       return c;
     };
     // one sheet: a tile per direction; several: a tile per sheet
     const single = items.length === 1;
     const tiles = single ? dirs.map(dir => ({ dir, c: shot(items[0], dir) })) : items.map((it, i) => ({ it, i, c: shot(it, dirs[0]) }));
     const sel = single ? items[0] : items[selItem];
+    const nice = d => d.replace('_', '-');
     let seq, fps, label;
-    if (sel.clip) {
+    if (sel.frames > 1) {
       const d = single ? selDir : dirs[0];
       seq = frameTimes(sel.clip, sel.frames).map(t => shot(sel, d, t));
-      fps = sel.frames / (sel.clip.duration || 1);
-      label = `${esc(itemLabel(sel))} · ${d.replace('_', '-')}<br>${sel.frames} frames @ ${fps.toFixed(1)} fps`;
+      fps = fpsOf(sel);
+      label = `${esc(itemLabel(sel))} · ${nice(d)}<br>${sel.frames} ${sel.spin ? 'spin ' : ''}frames @ ${fps.toFixed(1)} fps`;
     } else if (single) {
       seq = [shot(sel, selDir)];
       fps = 1;
-      label = `${esc(itemLabel(sel))} · ${selDir.replace('_', '-')}`;
+      label = `${esc(itemLabel(sel))} · ${nice(selDir)}`;
     } else {
       seq = dirs.map(dir => shot(sel, dir));
-      fps = 2;
+      fps = dirs.length > 8 ? 8 : 2;
       label = `${esc(itemLabel(sel))} · all ${dirs.length} direction${dirs.length > 1 ? 's' : ''}`;
     }
     postProcess([...tiles.map(t => t.c), ...seq], cell);
+    const outlines = o.collision ? seq.map(c => cellOutline(c, 0, 0, cell)) : null;
+    previewBase = seq[0];  // variants are previewed without the background tile
+    if (bgFor(o.view)) {
+      for (const t of tiles) t.c = applyBackground(t.c, cell, o.bg, o.bgColor);
+      seq = seq.map(c => applyBackground(c, cell, o.bg, o.bgColor));
+    }
     grid.innerHTML = '';
     for (const t of tiles) {
       const d = document.createElement('button');
       d.className = 'spTile' + ((single ? t.dir === selDir : t.i === selItem) ? ' on' : '');
-      d.append(t.c, Object.assign(document.createElement('span'), { textContent: single ? t.dir.replace('_', '-') : itemLabel(t.it) }));
+      d.append(t.c, Object.assign(document.createElement('span'), { textContent: single ? nice(t.dir) : itemLabel(t.it) }));
       d.onclick = () => { if (single) selDir = t.dir; else selItem = t.i; renderPreview(); };
       grid.appendChild(d);
     }
     // player (+ the collision outline when that's on)
-    const outlines = o.collision ? seq.map(c => cellOutline(c, 0, 0, cell)) : null;
     const pc = $('spPlayCanvas');
     pc.width = pc.height = cell;
     const g = pc.getContext('2d');
@@ -368,11 +434,15 @@ function renderPreview() {
     if (seq.length > 1) playTimer = setInterval(draw, 1000 / Math.min(30, Math.max(1, fps)));
     $('spPlayLabel').innerHTML = `${label}<br>${cell}px preview${o.collision ? ' · collision outline in red' : ''}`;
     $('spPrevHint').textContent = single ? 'first frame per direction · click one to play it' : 'one tile per sheet · click one to play or spin it';
-    previewBase = seq[0];
+    renderVariantStrip();
+  } catch (e) {
+    console.error(e);
+    grid.innerHTML = `<div class="spPrevErr">Preview failed: ${esc(e.message || String(e))}</div>`;
+    previewBase = null;
     renderVariantStrip();
   } finally {
     undo();
-    poser.restore();
+    poser?.restore();
   }
 }
 function schedulePreview() {
@@ -386,6 +456,8 @@ async function renderAll() {
   const sizes = [...o.sizes].sort((a, b) => a - b);
   const name = slug($('spName').value || defaultName()), rootDir = `${name}_sprites`, editing = o.view;
   const passes = o.normals ? 2 : 1;
+  if (!liveModelOk()) return;
+  if (memoryMB(items, views) > MEMORY_LIMIT_MB) { toast('This render needs more memory than a browser tab can hold — render fewer views or sizes at a time.'); return; }
   const total = passes * views.reduce((s, v) => s + sizes.length * items.reduce((a, it) => a + it.frames * dirsOf(v).length, 0), 0);
   let done = 0;
   busy = true; cancelled = false;
@@ -419,10 +491,11 @@ async function renderAll() {
               for (const [row, dir] of dirs.entries()) {
                 for (const [col, t] of times.entries()) {
                   if (cancelled) throw new Error('cancelled');
+                  if (models[0]?.live && models[0].root !== S.currentModel) throw new Error('The model in the viewer changed while rendering — reopen the sprite dialog.');
                   poser.pose(it, t);
                   aim(st, f);
                   if (pass === 'normal') normalPass(st, true);
-                  drawCell(g, renderDir(st, it.subj, YAW[dir], cell * ss), col * cell, row * cell, cell);
+                  drawCell(g, renderDir(st, it.subj, yawFor(it, dir, t), cell * ss), col * cell, row * cell, cell);
                   if (++done % 2 === 0) {
                     $('spBarFill').style.width = `${(100 * done / total).toFixed(1)}%`;
                     status(`Rendering ${done} / ${total} · ${multiView ? VIEWS[v].label + ' · ' : ''}${cell}px${pass === 'normal' ? ' · normals' : ''}`);
@@ -465,6 +538,13 @@ async function renderAll() {
       }
     }
 
+    // icons / portraits: background tile behind every cell (after collision, which traces the sprite itself)
+    for (const r of R) {
+      if (!bgFor(r.v)) continue;
+      for (const sh of r.sheets) sh.canvas = applyBackground(sh.canvas, r.cell, o.bg, o.bgColor);
+      if (r.normal) r.normal = applyBackground(r.normal, r.cell, o.bg, o.bgColor, true);  // clipped the same way
+    }
+
     // 5. lay out and write files, per view and size
     status('Writing files…');
     const viewMeta = {}, previewSections = [];
@@ -488,7 +568,7 @@ async function renderAll() {
           for (const r of rs) {
             const trims = r.dirs.map((_, row) => r.times.map((_, col) => trimRect(r.color, col * cell, row * cell, cell)));
             for (const sh of r.sheets) r.dirs.forEach((_, row) => r.times.forEach((_, col) => {
-              const t = trims[row][col];
+              const t = bgFor(v) ? { x: 0, y: 0, w: cell, h: cell } : trims[row][col];  // keep the whole tile
               rects.push({ w: t.w, h: t.h, r, sh, row, col, t });
             }));
           }
@@ -532,7 +612,7 @@ async function renderAll() {
         // Godot SpriteFrames: <sheet>_<direction> animations, frames in column order
         const anims = [];
         for (const r of rs) for (const sh of r.sheets) r.dirs.forEach((d, row) => {
-          anims.push({ name: `${sh.id}_${d}`, loop: r.it.frames > 1, fps: r.it.clip ? r.it.frames / (r.it.clip.duration || 1) : 1,
+          anims.push({ name: `${sh.id}_${d}`, loop: r.it.frames > 1, fps: fpsOf(r.it),
             frames: recs.filter(x => x.sheet === sh && x.row === row).sort((a, b) => a.col - b.col) });
         });
         files[`${dir}/${name}.tres`] = strToU8(godotTres(`${godotFolder}${cell}px/`, pages, anims));
@@ -549,7 +629,7 @@ async function renderAll() {
         for (const r of rs) for (const sh of r.sheets) {
           const m = sheetMeta.get(sh.id) || {
             name: sh.id, model: r.it.model.slug, source: r.it.name, variantOf: sh.variant ? r.it.id : null,
-            frames: r.it.frames, loop: r.it.frames > 1, fps: r.it.clip ? +(r.it.frames / (r.it.clip.duration || 1)).toFixed(2) : 1,
+            frames: r.it.frames, loop: r.it.frames > 1, fps: +fpsOf(r.it).toFixed(2), spin: r.it.spin || undefined,
             pivot: { x: 0.5, y: +r.pivot.y.toFixed(4) }, files: {}, collision: o.collision ? {} : undefined,
           };
           m.files[cell] = o.layout === 'atlas' ? pages.map(p => `${cell}px/${p.file}`) : `${cell}px/${name}_${sh.id}.png`;
@@ -573,6 +653,8 @@ async function renderAll() {
         scale: new Set(items.map(i => i.subj)).size > 1 ? o.scaleMode : null, normals: o.normals, collision: o.collision,
         variants: variants.map(x => x.name), models: models.map(m => m.slug), sheets: [...sheetMeta.values()],
         godotFolder: `${godotFolder}<size>px/`,
+        directionAngles: Object.fromEntries(dirs.map(d => [d, ANGLE[d]])),
+        crop: VIEWS[v].crop ? o.crop : undefined, background: VIEWS[v].fit ? o.bg : undefined,
         layoutNote: o.layout === 'atlas' ? 'packed, trimmed frames (see the TexturePacker JSON per page)'
           : 'rows = directions (top to bottom, in "directions" order), columns = frames',
       };
@@ -616,6 +698,7 @@ async function renderAll() {
 
 // ---------- open / close ----------
 function openSpriteDialog() {
+  if (modelLoading) { toast('Wait for the model to finish loading, then open the sprite sheet.', 'info'); return; }
   if (!S.currentModel) { toast('Open a model from the library first'); return; }
   loadPrefs();
   const live = models[0];
@@ -647,6 +730,8 @@ function closeSpriteDialog() {
   clearInterval(playTimer);
   $('spriteDlg').hidden = true;
   disposeStage();
+  refreshJobs._sig = null;  // the library holds back model switches while the dialog is open
+  refreshJobs();
 }
 
 // ---------- wiring ----------
@@ -664,12 +749,13 @@ $('spPitchHint').addEventListener('click', e => {
   showPitch(); readForm(); schedulePreview();
 });
 $('spPad').oninput = () => { $('spPadVal').textContent = `${$('spPad').value}%`; readForm(); schedulePreview(); };
+$('spCrop').oninput = () => { $('spCropVal').textContent = `${$('spCrop').value}%`; readForm(); schedulePreview(); };
 for (const id of ['spDirs', 'spFacing', 'spFrames', 'spInPlace', 'spShade', 'spPixel', 'spPalette', 'spOutline', 'spShadow',
-  'spLayout', 'spNormals', 'spCollision', 'spPrevImg'])
+  'spLayout', 'spNormals', 'spCollision', 'spPrevImg', 'spBg', 'spBgColor', 'spSpin', 'spSpinSecs'])
   $(id).addEventListener('change', () => {
     readForm();
     $('spPixelRow').style.display = o.pixel ? '' : 'none';
-    summary(); schedulePreview();
+    syncRows(); summary(); schedulePreview();
   });
 $('spSizes').addEventListener('change', () => { readForm(); summary(); schedulePreview(); });
 $('spPack').addEventListener('change', () => {

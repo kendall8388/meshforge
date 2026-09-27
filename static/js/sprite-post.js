@@ -287,6 +287,60 @@ function packRects(rects, maxSize = 4096, pad = 2) {
   return pages;
 }
 
+// ---------- icon / portrait backgrounds ----------
+// A rounded tile or circle behind every cell of a sheet (returns a new canvas). The sprite
+// is clipped to the tile, so a cropped portrait ends cleanly at the frame. Pixel art gets a
+// pixel-exact shape with a 1px darker border; smooth sprites an anti-aliased one.
+// clipOnly: just clip (used for the matching normal maps), no tile drawn.
+function applyBackground(src, cell, shape, color, clipOnly = false) {
+  if (shape === 'none') return src;
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = cell;
+  const tg = ctx2d(tile);
+  const inset = Math.max(1, Math.round(cell * 0.04)), size = cell - 2 * inset;
+  const rad = shape === 'circle' ? size / 2 : Math.round(cell * 0.18);
+  const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  const edge = rgb.map(c => Math.round(c * 0.72));
+  if (o.pixel) {
+    // point-in-rounded-rect test per pixel (a circle is a rounded rect with radius = half the size)
+    const inside = (x, y) => {
+      const px = x + 0.5 - inset, py = y + 0.5 - inset;
+      if (px < 0 || py < 0 || px > size || py > size) return false;
+      const cx = Math.min(Math.max(px, rad), size - rad), cy = Math.min(Math.max(py, rad), size - rad);
+      return (px - cx) ** 2 + (py - cy) ** 2 <= rad * rad;
+    };
+    const im = tg.createImageData(cell, cell), d = im.data;
+    for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+      if (!inside(x, y)) continue;
+      const border = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+      const c = border ? edge : rgb, i = (y * cell + x) * 4;
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    }
+    tg.putImageData(im, 0, 0);
+  } else {
+    const lw = Math.max(1, cell / 48);
+    tg.beginPath();
+    tg.roundRect(inset + lw / 2, inset + lw / 2, size - lw, size - lw, Math.max(0, rad - lw / 2));
+    tg.fillStyle = color; tg.fill();
+    tg.lineWidth = lw; tg.strokeStyle = `rgb(${edge.join(',')})`; tg.stroke();
+  }
+  const out = document.createElement('canvas');
+  out.width = src.width; out.height = src.height;
+  const g = ctx2d(out);
+  const one = document.createElement('canvas');  // one cell of sprite, masked by the tile shape
+  one.width = one.height = cell;
+  const og = ctx2d(one);
+  for (let y = 0; y < src.height; y += cell) for (let x = 0; x < src.width; x += cell) {
+    if (!clipOnly) g.drawImage(tile, x, y);
+    og.globalCompositeOperation = 'copy';
+    og.drawImage(src, x, y, cell, cell, 0, 0, cell, cell);
+    og.globalCompositeOperation = 'destination-in';
+    og.drawImage(tile, 0, 0);
+    g.drawImage(one, x, y);
+  }
+  return out;
+}
+
 export {
-  OUTLINE, cellOutline, convexHull, maskNormals, packRects, postProcess, recolor, rowOutline, trimRect,
+  OUTLINE, applyBackground, cellOutline, convexHull, maskNormals, packRects, postProcess, recolor, rowOutline, trimRect,
 };

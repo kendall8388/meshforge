@@ -213,10 +213,16 @@ function readme(meta) {
     `View: ${VIEWS[meta.view].label}, camera tilt ${meta.pitch}°, orthographic`,
     `Directions: ${meta.directions.join(', ')}  ("down" faces the camera, "right" faces screen-right)` +
       (meta.view === 'side' && meta.directions.length === 1 ? '\n  Only "right" is rendered — flip the sprite horizontally for "left".' : ''),
+    meta.directions.some(d => d.startsWith('a'))
+      ? '  Names like a022_5 are angles in degrees, clockwise on screen from facing the camera:\n' +
+        '  a000 = down (towards you), a090 = left, a180 = up (away), a270 = right. Exact values: sprites.json "directionAngles".'
+      : '',
     `Frame size(s): ${meta.sizes.map(z => z + 'px').join(', ')}`,
-    `Pivot (feet / base): ${pivots.length === 1 ? `x = 0.5, y = ${pv} from the bottom of each cell` : 'per sheet, see sprites.json'}`,
-    meta.scale ? `Scale: ${meta.scale === 'shared' ? 'same for every sheet (relative sizes kept)' : 'each sheet fitted to its cell'}` : '',
-    `Sheets: ${meta.sheets.map(a => a.frames > 1 ? `${a.name} (${a.frames} frames @ ${a.fps} fps)` : a.name).join('; ')}`,
+    VIEWS[meta.view].fit
+      ? `Framing: every ${meta.view === 'portrait' ? `portrait (top ${meta.crop}% of the model)` : 'icon'} fills its own cell${meta.background !== 'none' ? `, on a ${meta.background} background tile` : ''}`
+      : `Pivot (feet / base): ${pivots.length === 1 ? `x = 0.5, y = ${pv} from the bottom of each cell` : 'per sheet, see sprites.json'}`,
+    meta.scale && !VIEWS[meta.view].fit ? `Scale: ${meta.scale === 'shared' ? 'same for every sheet (relative sizes kept)' : 'each sheet fitted to its cell'}` : '',
+    `Sheets: ${meta.sheets.map(a => a.frames > 1 ? `${a.name} (${a.frames} frames @ ${a.fps} fps${a.spin ? ', spin' : ''})` : a.name).join('; ')}`,
     meta.variants.length ? `Colour variants: ${meta.variants.join(', ')} — each is its own sheet (<name>_<variant>)` : '',
     '', 'Files', '-----',
     atlas

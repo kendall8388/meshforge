@@ -47,9 +47,16 @@ Plus **3D-to-3D actions** you can run on any finished model in your library
 **🎞 Sprite sheets** (button under the viewer, rendered in the browser, free):
 turn any model into 2D sprites for Godot, Unity and other engines.
 
-- **Views:** side-scroller (right, or right + left), top-down (4 or 8
-  directions), isometric (4 diagonals or 8; 30° = 2:1 pixel iso, 35.26° =
-  true iso). Orthographic, fixed screen-space lighting, adjustable tilt.
+- **Views:** side-scroller (right, or right + left), top-down and isometric
+  (1, 4, 8, 16 or 32 directions, or 6 for pointy- / flat-top hex grids;
+  iso at 30° = 2:1 pixel iso, 35.26° = true iso), **item icons** (3/4 or
+  front, each item filling its cell, optional rounded / circle background
+  tile) and **portraits** (head-and-shoulders crop for dialogue). All
+  orthographic with fixed screen-space lighting and adjustable tilt. Dense
+  rings and hex sets name directions by angle (`a022_5` = 22.5° clockwise
+  from facing the camera); sprites.json lists every angle.
+- **Spin animation:** still objects can turn on a turntable (coins,
+  pickups, power-ups) with a chosen frame count and turn time.
 - **Asset packs:** tick several views under "In the zip" to render
   side-scroller, top-down and isometric in one go: one folder per view, each
   with its own directions, tilt, sheets, engine files and README.
@@ -66,7 +73,11 @@ turn any model into 2D sprites for Godot, Unity and other engines.
   root motion removed so walk cycles stay in place. Framing is measured over
   every frame and direction, so the character never shifts or rescales and the
   feet sit on the same pixel.
-- **Output:** 64 / 128 / 256 / 512 px cells (any combination), lit, toon or
+- **Safety rails:** renders that would need more memory than a browser tab
+  can hold (or images over 16384px) are blocked up front with a suggestion;
+  a lost GPU context stops cleanly with an explanation and recovers on the
+  next try; the viewer never swaps models underneath the open dialog.
+- **Output:** 32 / 48 / 64 / 128 / 256 / 512 px cells (any combination), lit, toon or
   flat shading, optional pixel-art mode (hard edges, 8–64 colours shared by
   the whole pack, outline), optional ground shadow. Grid sheets (rows =
   directions, columns = frames) or a **packed atlas** (trimmed frames with

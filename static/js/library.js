@@ -215,6 +215,7 @@ document.addEventListener('click', e => {
 
 function selectJobView(j) {
   if (S.shownJobId === j.id) return;
+  if (!$('spriteDlg').hidden) return;  // the sprite dialog is using the model; picked up again when it closes
   S.shownJobId = j.id;
   showModel(`/api/jobs/${j.id}/file/${j.files.glb}`, () => {
     if (!j.files.thumbnail) captureThumbnail(j.id);

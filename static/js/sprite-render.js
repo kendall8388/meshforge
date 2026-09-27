@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { S } from './state.js';
 import { L, renderer } from './viewer.js';
-import { DEG, YAW, o, dirList } from './sprite-opts.js';
+import { DEG, VIEWS, YAW, o, dirList } from './sprite-opts.js';
 
 // ---------- posing ----------
 function rootBone(model) {
@@ -49,12 +49,14 @@ function makePoser(inPlace) {
     },
   };
 }
-// frame list for one sheet: evenly spaced over one loop (a still = one frame)
+// frame list for one sheet, evenly spaced over one loop: clip seconds for animations,
+// fractions of a turn (0..1) for spinning stills, [0] for a plain still
 function frameTimes(clip, n) {
-  if (!clip) return [0];
-  const d = clip.duration || 1;
-  return Array.from({ length: n }, (_, i) => (i * d) / n);
+  const d = clip ? clip.duration || 1 : 1;
+  return Array.from({ length: Math.max(1, n) }, (_, i) => (i * d) / Math.max(1, n));
 }
+// spin items turn about their vertical axis through the frames
+const spinDeg = (item, t) => (item.spin ? 360 * t : 0);
 
 // Samples a subject's surface over every frame that will be rendered. The points
 // (relative to a ground pivot under it) are projected per view in framesFor(), so
@@ -83,7 +85,7 @@ function measure(poser, subj, jobs) {
   for (let i = 0; i < pts.length; i += 3) {
     rel[i] = pts[i] - pivot.x; rel[i + 1] = pts[i + 1] - pivot.y; rel[i + 2] = pts[i + 2] - pivot.z;
   }
-  return { pivot, pts: rel, size: Math.max(maxX - minX, maxY - minY, maxZ - minZ) || 1 };
+  return { pivot, pts: rel, height: (maxY - minY) || 1, size: Math.max(maxX - minX, maxY - minY, maxZ - minZ) || 1 };
 }
 // bounds are shared by preview + final render; only re-measured when a subject's frame set changes
 const measureCache = new Map();  // subject -> { key, m }
@@ -91,21 +93,24 @@ function ensureMeasured(poser, subj, items) {
   const key = JSON.stringify([items.map(i => i.clip?.uuid || null), o.frames, o.inPlace]);
   const c = measureCache.get(subj);
   if (c && c.key === key) return c.m;
-  const jobs = items.flatMap(item => frameTimes(item.clip, item.frames).map(t => ({ item, t })));
+  // stills (spinning or not) have one pose; animations are measured at every frame
+  const jobs = items.flatMap(item => (item.clip ? frameTimes(item.clip, item.frames) : [0]).map(t => ({ item, t })));
   const m = measure(poser, subj, jobs);
   measureCache.set(subj, { key, m });
   return m;
 }
 const clearMeasureCache = () => measureCache.clear();
 
-// Screen-space extent of the sampled points over the rendered directions (camera at +Z,
+// Screen-space extent of the sampled points over every rendered yaw (camera at +Z,
 // tilted down by the pitch). x is kept symmetric around the pivot so flipped sprites line up.
-function extents(m, pitch, dirs) {
+// minY drops points below a height (portrait crops).
+function extents(m, pitch, yaws, minY = -Infinity) {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), p = m.pts;
   let halfW = 0, lo = Infinity, hi = -Infinity;
-  for (const dir of dirs) {
-    const a = (YAW[dir] + +o.facing) * DEG, ca = Math.cos(a), sa = Math.sin(a);
+  for (const yaw of yaws) {
+    const a = (yaw + +o.facing) * DEG, ca = Math.cos(a), sa = Math.sin(a);
     for (let i = 0; i < p.length; i += 3) {
+      if (p[i + 1] < minY) continue;
       const x = p[i] * ca + p[i + 2] * sa, z = -p[i] * sa + p[i + 2] * ca;
       const y = p[i + 1] * cp - z * sp;
       if (Math.abs(x) > halfW) halfW = Math.abs(x);
@@ -113,7 +118,8 @@ function extents(m, pitch, dirs) {
       if (y > hi) hi = y;
     }
   }
-  return { halfW: halfW || 0.5, lo, hi };
+  if (!Number.isFinite(lo)) return { halfW: 0.5, lo: 0, hi: 1 };  // nothing sampled
+  return { halfW: halfW || 0.5, lo, hi: hi > lo ? hi : lo + 1e-3 };
 }
 
 // ---------- splitting a static model into separate objects ----------
@@ -302,7 +308,10 @@ function getStage() {
   ground.receiveShadow = true;
   scene.add(pivot, key, key.target, amb, ground);
   const cam = new THREE.OrthographicCamera();
-  stage = { r, scene, pivot, key, amb, ground, cam, frame: null };
+  stage = { r, scene, pivot, key, amb, ground, cam, frame: null, lost: false };
+  // the GPU can drop the context under memory pressure: fail loudly, rebuild next time
+  const st = stage;
+  r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); st.lost = true; });
   return stage;
 }
 function disposeStage() {
@@ -353,17 +362,24 @@ function makeFrame(halfW, lo, hi) {
   return { side, cy, pivot: { x: 0.5, y: (0 - (cy - side / 2)) / side } };
 }
 function framesFor(items, poser) {
-  const phi = o.pitch[o.view] * DEG, dirs = dirList();
+  const view = VIEWS[o.view], phi = o.pitch[o.view] * DEG, dirs = dirList();
   const subjects = [...new Set(items.map(i => i.subj))];
   const per = subjects.map(subj => {
     const its = items.filter(i => i.subj === subj);
     const k = its[0].model.unit * its[0].model.scale;
-    const m = ensureMeasured(poser, subj, its), e = extents(m, phi, dirs);
+    const m = ensureMeasured(poser, subj, its);
+    // every yaw this subject is drawn at: each direction, times each spin step
+    const spinner = its.find(i => i.spin);
+    const spins = spinner ? frameTimes(null, spinner.frames).map(t => 360 * t) : [0];
+    const yaws = dirs.flatMap(d => spins.map(s => YAW[d] + s));
+    const minY = view.crop ? m.height * (1 - o.crop / 100) : -Infinity;
+    const e = extents(m, phi, yaws, minY);
     return { subj, m, k, halfW: e.halfW * k, lo: e.lo * k, hi: e.hi * k };
   });
   const toWorld = (p, fr) => ({ pivotWorld: p.m.pivot, side: fr.side / p.k, cy: fr.cy / p.k, size: p.m.size, pivot: fr.pivot });
   const out = new Map();
-  if (o.scaleMode === 'fit' || per.length === 1) {
+  // icons and portraits always fill their own cell
+  if (view.fit || o.scaleMode === 'fit' || per.length === 1) {
     for (const p of per) out.set(p.subj, toWorld(p, makeFrame(p.halfW, p.lo, p.hi)));
   } else {
     const shared = makeFrame(Math.max(...per.map(p => p.halfW)), Math.min(...per.map(p => p.lo)), Math.max(...per.map(p => p.hi)));
@@ -415,6 +431,10 @@ function normalPass(st, on) {
 // Render one direction of a subject into the stage canvas. The viewer's model is borrowed
 // for this synchronous call; pack models and split-out objects live outside any scene.
 function renderDir(st, subj, yaw, px) {
+  if (st.lost) {
+    if (stage === st) stage = null;  // a fresh context next time
+    throw new Error('The graphics card dropped the render context (usually out of GPU memory). Try fewer or smaller sprites, or close other 3D tabs.');
+  }
   const prev = { parent: subj.parent, pos: subj.position.clone() };
   const hidden = [], culled = [];
   subj.traverse(x => {
@@ -446,5 +466,5 @@ function drawCell(ctx, src, x, y, cell) {
 
 export {
   aim, clearMeasureCache, disposeObjects, disposeStage, drawCell, frameTimes, framesFor, getStage, makePoser,
-  normalPass, renderDir, rootBone, splitObjects, superSample, swapTo,
+  normalPass, renderDir, rootBone, spinDeg, splitObjects, superSample, swapTo,
 };

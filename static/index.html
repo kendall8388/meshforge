@@ -298,17 +298,24 @@
         <div class="spSec">View</div>
         <div class="seg spSeg" id="spView" role="radiogroup" aria-label="View">
           <button data-v="side">Side-scroller</button><button data-v="top">Top-down</button><button data-v="iso">Isometric</button>
+          <button data-v="icon">Item icons</button><button data-v="portrait">Portraits</button>
         </div>
         <div class="spRow"><span>In the zip</span>
           <div class="spSizes" id="spPack">
             <label><input type="checkbox" value="side"> Side</label><label><input type="checkbox" value="top"> Top-down</label>
             <label><input type="checkbox" value="iso"> Isometric</label>
+            <label><input type="checkbox" value="icon"> Icons</label><label><input type="checkbox" value="portrait"> Portraits</label>
           </div>
         </div>
         <div class="hint" id="spPackHint"></div>
         <div class="spRow"><span>Directions</span><select id="spDirs"></select></div>
         <div class="spRow"><span>Camera tilt</span><input type="range" id="spPitch" step="0.01"><output id="spPitchVal"></output></div>
         <div class="hint" id="spPitchHint"></div>
+        <div class="spRow" id="spCropRow"><span>Crop</span><input type="range" id="spCrop" min="15" max="80" step="1" value="35"><output id="spCropVal"></output></div>
+        <div class="spRow" id="spBgRow"><span>Background</span>
+          <select id="spBg"><option value="none">None — transparent</option><option value="rounded">Rounded tile</option><option value="circle">Circle</option></select>
+          <input type="color" id="spBgColor" value="#2b3142" aria-label="Background colour">
+        </div>
         <div class="spRow"><span>Model facing</span>
           <select id="spFacing">
             <option value="0">As generated</option><option value="45">Turn 45°</option><option value="90">Turn 90°</option>
@@ -322,9 +329,14 @@
           <select id="spFrames"><option>4</option><option>6</option><option selected>8</option><option>12</option><option>16</option><option>24</option></select>
         </div>
         <label class="opt" id="spInPlaceRow"><input type="checkbox" id="spInPlace" checked> Keep in place <span class="hint">(remove root motion)</span></label>
+        <label class="opt" id="spSpinRow"><input type="checkbox" id="spSpin"> Spin animation <span class="hint">(turntable — coins, pickups)</span></label>
+        <div class="spRow" id="spSpinSecsRow"><span>One turn</span>
+          <select id="spSpinSecs"><option value="0.75">0.75 s</option><option value="1">1 s</option><option value="1.5">1.5 s</option><option value="2">2 s</option><option value="3">3 s</option></select>
+        </div>
         <div class="spSec">Output</div>
         <div class="spRow"><span>Frame size</span>
           <div class="spSizes" id="spSizes">
+            <label><input type="checkbox" value="32"> 32</label><label><input type="checkbox" value="48"> 48</label>
             <label><input type="checkbox" value="64"> 64</label><label><input type="checkbox" value="128" checked> 128</label>
             <label><input type="checkbox" value="256"> 256</label><label><input type="checkbox" value="512"> 512</label>
           </div>

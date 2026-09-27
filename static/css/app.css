@@ -517,7 +517,7 @@ select.vbtn { width: auto; padding: 8px 10px; }
 .spPreviewCol { padding: 6px 18px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .spSec { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 12px 0 6px; }
 .spSec .hint { text-transform: none; letter-spacing: 0; }
-.spSeg { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
+.spSeg { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; row-gap: 2px; }
 .spSeg button { padding: 6px 4px; font-size: 12px; }
 .spRow { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 7px 0; }
 .spRow > span:first-child { width: 88px; flex-shrink: 0; color: var(--muted); }
@@ -635,3 +635,5 @@ select.vbtn { width: auto; padding: 8px 10px; }
 .spPickFoot button { padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text); }
 #spPickAdd { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: white; border: none; }
 #spPickAdd:disabled { opacity: .45; cursor: not-allowed; }
+#spBgColor { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: none; flex: none; }
+.spPrevErr { grid-column: 1 / -1; color: var(--err); font-size: 12.5px; padding: 12px; border: 1px dashed var(--err); border-radius: 8px; }
