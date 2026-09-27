@@ -11,6 +11,7 @@ Generation runs on **fal.ai's** hosted GPUs. Image-to-3D models, selectable per 
 | **Rodin v2.5 Fast** (Hyper3D) | Cheapest drafts / iteration | $0.10 / gen |
 | **Hunyuan 3D v3.1 Rapid** (Tencent) | Cheap Hunyuan drafts, optional PBR | $0.225 base, +$0.15 PBR |
 | **TRELLIS 2** (Microsoft) | Fast, inexpensive, excellent geometry | $0.25 / $0.30 / $0.35 at 512 / 1024 / 1536 res |
+| **Pixal3D** | High-fidelity geometry + realistic textures, vertex budget, clean remesh | $0.30 / gen at 1024, $0.42 at 1536 res |
 | **Tripo H3.1** | Strong all-rounder, PBR by default | $0.30–0.40 / gen, +$0.20 detailed geometry, +$0.05 quad |
 | **Hunyuan 3D v3.1 Pro** (Tencent) | Premium quality, true PBR materials | $0.375 base, +$0.15 PBR |
 | **Hunyuan3D v3** (Tencent) | Previous-gen Hunyuan (same price as v3.1 Pro) | $0.375 base, +$0.15 PBR |

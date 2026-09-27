@@ -9,14 +9,14 @@ let cfg = null, selectedModel = 'trellis-2';
 
 // model -> options panel (model families share one)
 const OPT_DIVS = {
-  'trellis-2': 'optTrellis',
+  'trellis-2': 'optTrellis', 'pixal3d': 'optPixal',
   'hunyuan3d-v3': 'optHunyuan', 'hunyuan-31-pro': 'optHunyuan', 'hunyuan-31-rapid': 'optHunyuan',
   'meshy-6': 'optMeshy', 'meshy-71': 'optMeshy',
   'rodin-fast': 'optRodin', 'rodin-v25': 'optRodin',
   'tripo-h31': 'optTripo', 'tripo-p2': 'optTripoP2',
 };
 // option controls remembered between sessions (seed deliberately isn't)
-const OPT_CTRLS = ['trellisRes', 'texSize', 'pbr', 'meshyPbr', 'meshyTopo', 'rodinPbr', 'rodinHd',
+const OPT_CTRLS = ['trellisRes', 'texSize', 'pixRes', 'pixTex', 'pixDetail', 'pixRemesh', 'pbr', 'meshyPbr', 'meshyTopo', 'rodinPbr', 'rodinHd',
   'tripoHd', 'tripoGeo', 'tripoQuad', 'p2Tex', 'p2Quad'];
 
 function selectModel(key) {
@@ -364,6 +364,10 @@ function collectOpts() {
   const opts = {};
   const panel = OPT_DIVS[selectedModel];
   if (panel === 'optTrellis') { opts.resolution = $('trellisRes').value; opts.texture_size = $('texSize').value; }
+  if (panel === 'optPixal') {
+    opts.resolution = $('pixRes').value; opts.texture_size = $('pixTex').value;
+    opts.decimation_target = $('pixDetail').value; opts.remesh = $('pixRemesh').checked;
+  }
   if (panel === 'optHunyuan') opts.pbr = $('pbr').checked;
   if (panel === 'optMeshy') { opts.pbr = $('meshyPbr').checked; opts.topology = $('meshyTopo').value; }
   if (panel === 'optRodin') { opts.pbr = $('rodinPbr').checked; opts.hd_texture = $('rodinHd').checked; }

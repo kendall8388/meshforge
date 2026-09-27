@@ -82,6 +82,13 @@ MODELS = {
         "description": "Cheapest option on the menu — great for quick drafts and iteration.",
         "est_cost": "$0.10 / generation",
     },
+    "pixal3d": {
+        "label": "Pixal3D",
+        "fal_id": "fal-ai/pixal3d",
+        "kind": "image",
+        "description": "High-fidelity geometry and realistic textures from one image; optional clean remesh and vertex budget.",
+        "est_cost": "$0.30 at 1024 · $0.42 at 1536 resolution",
+    },
     "hunyuan-31-rapid": {
         "label": "Hunyuan 3D v3.1 Rapid (Tencent)",
         "fal_id": "fal-ai/hunyuan-3d/v3.1/rapid/image-to-3d",
@@ -182,6 +189,7 @@ MODELS = {
 PRICES = {
     "trellis-2":        {"base": 0.30, "resolution": {"512": -0.05, "1536": 0.05}},
     "rodin-fast":       {"base": 0.10},
+    "pixal3d":          {"base": 0.30, "resolution": {"1536": 0.12}},
     "hunyuan-31-rapid": {"base": 0.225, "pbr": 0.15},
     "tripo-h31":        {"base": 0.30, "hd_texture": 0.10, "detailed_geometry": 0.20, "quad": 0.05},
     "hunyuan-31-pro":   {"base": 0.375, "pbr": 0.15, "multiview": 0.15},
@@ -423,6 +431,19 @@ def _build_input(model_key: str, source_url: str, options: dict, view_urls: dict
             payload["resolution"] = int(options["resolution"])
         if options.get("texture_size") in ("1024", "2048", "4096"):
             payload["texture_size"] = int(options["texture_size"])
+        if options.get("seed"):
+            payload["seed"] = int(options["seed"])
+        return payload
+    if model_key == "pixal3d":
+        payload = {"image_url": source_url}
+        if options.get("resolution") in ("1024", "1536"):
+            payload["resolution"] = int(options["resolution"])
+        if options.get("texture_size") in ("1024", "2048", "4096"):
+            payload["texture_size"] = int(options["texture_size"])
+        if str(options.get("decimation_target", "")).isdigit():
+            payload["decimation_target"] = max(5000, min(1586021, int(options["decimation_target"])))
+        if "remesh" in options:
+            payload["remesh"] = bool(options["remesh"])
         if options.get("seed"):
             payload["seed"] = int(options["seed"])
         return payload

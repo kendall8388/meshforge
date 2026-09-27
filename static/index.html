@@ -83,6 +83,21 @@
       <select id="texSize"><option>1024</option><option selected>2048</option><option>4096</option></select>
     </label>
   </div>
+  <div id="optPixal" style="display:none">
+    <label class="opt">Resolution
+      <select id="pixRes"><option value="1024" selected>1024 ($0.30)</option><option value="1536">1536 ($0.42)</option></select>
+    </label>
+    <label class="opt">Texture size
+      <select id="pixTex"><option>1024</option><option selected>2048</option><option>4096</option></select>
+    </label>
+    <label class="opt">Mesh detail
+      <select id="pixDetail">
+        <option value="50000">50K vertices</option><option value="100000">100K vertices</option>
+        <option value="200000" selected>200K vertices</option><option value="500000">500K vertices</option>
+      </select>
+    </label>
+    <label class="opt"><input type="checkbox" id="pixRemesh" checked> Clean remesh <span class="hint">(tidier triangles)</span></label>
+  </div>
   <div id="optHunyuan" style="display:none">
     <label class="opt"><input type="checkbox" id="pbr" checked> PBR materials (+$0.15)</label>
   </div>
