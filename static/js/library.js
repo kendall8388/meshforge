@@ -251,7 +251,7 @@ function selectJobView(j) {
     menu.appendChild(a);
   }
   // conversions and captures made in the browser from the model as shown
-  for (const [title, items] of [['Export (converted here)', EXPORT_ITEMS], ['Capture', CAPTURE_ITEMS]]) {
+  for (const [title, items] of [['Export (converted here)', EXPORT_ITEMS], ['Capture', [...CAPTURE_ITEMS, ['🎞 Sprite sheet for game engines…', openSpriteDialog]]]]) {
     heading(title);
     for (const [label, fn] of items) {
       const a = document.createElement('a');

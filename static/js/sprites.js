@@ -23,13 +23,13 @@ const VIEWS = {
   },
   top: {
     label: 'Top-down', pitch: 50, min: 30, max: 90,
-    dirs: { 4: ['down', 'left', 'right', 'up'], 8: EIGHT },
-    dirLabels: { 4: '4 directions', 8: '8 directions' }, defDirs: '4',
+    dirs: { 1: ['down'], 4: ['down', 'left', 'right', 'up'], 8: EIGHT },
+    dirLabels: { 1: '1 direction — props, single view', 4: '4 directions', 8: '8 directions' }, defDirs: '4',
   },
   iso: {
     label: 'Isometric', pitch: 30, min: 20, max: 45,
-    dirs: { 4: ['down_right', 'down_left', 'up_left', 'up_right'], 8: EIGHT },
-    dirLabels: { 4: '4 diagonal directions', 8: '8 directions' }, defDirs: '8',
+    dirs: { 1: ['down_right'], 4: ['down_right', 'down_left', 'up_left', 'up_right'], 8: EIGHT },
+    dirLabels: { 1: '1 direction — props, grid-aligned', 4: '4 diagonal directions', 8: '8 directions' }, defDirs: '8',
   },
 };
 function pitchHint(view, p) {
@@ -46,6 +46,7 @@ const DEFAULTS = {
   view: 'top', dirs: { side: '1', top: '4', iso: '8' }, pitch: { side: 0, top: 50, iso: 30 },
   facing: 0, frames: 8, inPlace: true, sizes: [128], shade: 'lit', pixel: false, palette: 0,
   outline: false, pad: 6, shadow: false,
+  split: 'objects', scaleMode: 'shared',  // static models with several props
 };
 let o = structuredClone(DEFAULTS);
 function loadPrefs() {
@@ -83,54 +84,58 @@ function rootBone(model) {
   return r;
 }
 // Poses the live model at a clip time; restore() puts the viewer's playback back.
+// Split-out objects are static and never posed.
 function makePoser(inPlace) {
   const mixer = S.mixer, root = inPlace ? rootBone(S.currentModel) : null;
   const prev = S.activeAction && { a: S.activeAction, time: S.activeAction.time, paused: S.activeAction.paused };
   const bases = new Map();
+  let touched = false;
   function raw(clip, t) {
+    touched = true;
     mixer.stopAllAction();
     const a = mixer.clipAction(clip);
     a.reset(); a.play(); a.time = t;
     mixer.update(0);
   }
   return {
-    pose(clip, t) {
-      if (clip && mixer) {
+    pose(subj, clip, t) {
+      if (subj === S.currentModel && clip && mixer) {
         if (root && !bases.has(clip)) { raw(clip, 0); bases.set(clip, root.position.clone()); }
         raw(clip, t);
         if (root) { const b = bases.get(clip); root.position.x = b.x; root.position.z = b.z; }  // walk in place
       }
-      S.currentModel.updateMatrixWorld(true);
+      subj.updateMatrixWorld(true);
     },
     restore() {
-      if (!mixer) return;
+      if (!mixer || !touched) return;
       mixer.stopAllAction();
       if (prev) { prev.a.reset(); prev.a.play(); prev.a.time = prev.time; prev.a.paused = prev.paused; mixer.update(0); }
       else S.currentModel.traverse(x => { if (x.isSkinnedMesh) x.skeleton.pose(); });  // back to the rest pose
     },
   };
 }
-// frame list for one animation: evenly spaced over one loop
+// frame list for one sheet: evenly spaced over one loop (a still = one frame)
 function frameTimes(clip, n) {
   if (!clip) return [0];
   const d = clip.duration || 1;
   return Array.from({ length: n }, (_, i) => (i * d) / n);
 }
 
-// Samples the model's surface over every frame that will be rendered. The points
-// (relative to a ground pivot under the character) are projected per view in aim(),
-// so one fixed frame fits all directions and frames: same scale everywhere, and the
-// feet land on the same pixel in every frame.
-function measure(poser, jobs) {
+// Samples a subject's surface over every frame that will be rendered. The points
+// (relative to a ground pivot under it) are projected per view in framesFor(), so
+// one fixed frame fits all directions and frames: same scale everywhere, and the
+// feet / base land on the same pixel in every frame.
+function measure(poser, subj, jobs) {
   const v = new THREE.Vector3(), pts = [];
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const { clip, t } of jobs) {
-    poser.pose(clip, t);
-    S.currentModel.traverse(m => {
+    poser.pose(subj, clip, t);
+    subj.traverse(m => {
       if (!m.isMesh || !m.visible || m.userData.bone || !m.geometry?.attributes.position) return;
-      const n = m.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 3000));
-      for (let i = 0; i < n; i += step) {
-        m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+      const idx = m.geometry.index;
+      const n = idx ? idx.count : m.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 3000));
+      for (let k = 0; k < n; k += step) {
+        m.getVertexPosition(idx ? idx.getX(k) : k, v).applyMatrix4(m.matrixWorld);
         pts.push(v.x, v.y, v.z);
         if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
         if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
@@ -146,7 +151,7 @@ function measure(poser, jobs) {
   return { pivot, pts: rel, size: Math.max(maxX - minX, maxY - minY, maxZ - minZ) || 1 };
 }
 // Screen-space extent of the sampled points over the rendered directions (camera at +Z,
-// tilted down by the pitch). x is kept symmetric around the feet so flipped sprites line up.
+// tilted down by the pitch). x is kept symmetric around the pivot so flipped sprites line up.
 function extents(m, pitch, dirs) {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), p = m.pts;
   let halfW = 0, lo = Infinity, hi = -Infinity;
@@ -161,6 +166,168 @@ function extents(m, pitch, dirs) {
     }
   }
   return { halfW: halfW || 0.5, lo, hi };
+}
+
+// ---------- splitting a static model into separate objects ----------
+// Generated models usually arrive as one mesh even when they show several props.
+// Pieces are found by connectivity (welded by position), then pieces that touch or
+// nearly touch are merged (a coin pile stays one pile), and tiny strays join their
+// nearest object. Returns [] when there's only one object.
+function splitObjects(model) {
+  model.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3(), parts = [];
+  const box = new THREE.Box3();
+  model.traverse(m => {
+    if (!m.isMesh || !m.visible || m.userData.bone) return;
+    const shown = m.geometry, g = m.userData.origGeo || m.geometry;
+    if (!g.attributes.position) return;
+    m.geometry = g;  // measure the real topology, not a shading variant
+    const n = g.attributes.position.count, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+      pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z;
+      box.expandByPoint(v);
+    }
+    m.geometry = shown;
+    let nor = null;
+    if (g.attributes.normal) {
+      nm.getNormalMatrix(m.matrixWorld);
+      nor = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize();
+        nor[i * 3] = v.x; nor[i * 3 + 1] = v.y; nor[i * 3 + 2] = v.z;
+      }
+    }
+    const index = g.index ? g.index.array : null;
+    parts.push({ mesh: m, g, pos, nor, index, tris: (index ? index.length : n) / 3,
+      posAttr: new THREE.BufferAttribute(pos, 3), norAttr: nor && new THREE.BufferAttribute(nor, 3) });
+  });
+  const size = box.getSize(new THREE.Vector3()).length() || 1;
+  const q = size * 1e-4;
+
+  // union-find over welded vertices
+  const par = [];
+  const find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+  const union = (a, b) => { a = find(a); b = find(b); if (a !== b) par[b] = a; };
+  const ids = new Map();
+  for (const p of parts) {
+    const n = p.pos.length / 3;
+    p.vid = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const k = `${Math.round(p.pos[i * 3] / q)},${Math.round(p.pos[i * 3 + 1] / q)},${Math.round(p.pos[i * 3 + 2] / q)}`;
+      let id = ids.get(k);
+      if (id === undefined) { id = par.length; par.push(id); ids.set(k, id); }
+      p.vid[i] = id;
+    }
+    const V = t => (p.index ? p.index[t] : t);
+    for (let t = 0; t < p.tris; t++) {
+      union(p.vid[V(t * 3)], p.vid[V(t * 3 + 1)]);
+      union(p.vid[V(t * 3)], p.vid[V(t * 3 + 2)]);
+    }
+  }
+  // connected pieces with bounding boxes
+  const compOf = new Map(), comps = [];
+  for (const p of parts) {
+    p.comp = new Int32Array(p.tris);
+    const V = t => (p.index ? p.index[t] : t);
+    for (let t = 0; t < p.tris; t++) {
+      const r = find(p.vid[V(t * 3)]);
+      let c = compOf.get(r);
+      if (c === undefined) { c = comps.length; compOf.set(r, c); comps.push({ min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], tris: 0 }); }
+      p.comp[t] = c;
+      const cc = comps[c];
+      cc.tris++;
+      for (let k = 0; k < 3; k++) {
+        const vi = V(t * 3 + k) * 3;
+        for (let a = 0; a < 3; a++) {
+          const x = p.pos[vi + a];
+          if (x < cc.min[a]) cc.min[a] = x;
+          if (x > cc.max[a]) cc.max[a] = x;
+        }
+      }
+    }
+  }
+  // merge pieces that touch or nearly touch (sweep along x)
+  const gap = size * 0.015;
+  const cpar = comps.map((_, i) => i);
+  const cfind = a => { while (cpar[a] !== a) { cpar[a] = cpar[cpar[a]]; a = cpar[a]; } return a; };
+  const cunion = (a, b) => { a = cfind(a); b = cfind(b); if (a !== b) cpar[b] = a; };
+  const order = comps.map((_, i) => i).sort((a, b) => comps[a].min[0] - comps[b].min[0]);
+  for (let i = 0; i < order.length; i++) {
+    const A = comps[order[i]];
+    for (let j = i + 1; j < order.length && comps[order[j]].min[0] <= A.max[0] + gap; j++) {
+      const B = comps[order[j]];
+      if (B.min[1] <= A.max[1] + gap && A.min[1] <= B.max[1] + gap &&
+          B.min[2] <= A.max[2] + gap && A.min[2] <= B.max[2] + gap) cunion(order[i], order[j]);
+    }
+  }
+  const clusterOf = new Map(), clusters = [];
+  comps.forEach((c, i) => {
+    const r = cfind(i);
+    let k = clusterOf.get(r);
+    if (k === undefined) { k = clusters.length; clusterOf.set(r, k); clusters.push({ min: [...c.min], max: [...c.max], tris: 0, into: k }); }
+    const cl = clusters[k];
+    cl.tris += c.tris;
+    for (let a = 0; a < 3; a++) { cl.min[a] = Math.min(cl.min[a], c.min[a]); cl.max[a] = Math.max(cl.max[a], c.max[a]); }
+    c.cluster = k;
+  });
+  // tiny strays (dust, a lone far-off coin) join the nearest real object
+  const biggest = Math.max(...clusters.map(c => c.tris));
+  const ext = c => Math.max(c.max[0] - c.min[0], c.max[1] - c.min[1], c.max[2] - c.min[2]);
+  const real = clusters.filter(c => c.tris >= biggest * 0.02 || ext(c) >= size * 0.08);
+  if (real.length < 2) return [];
+  const centre = c => [0, 1, 2].map(a => (c.min[a] + c.max[a]) / 2);
+  for (const c of clusters) {
+    if (real.includes(c)) continue;
+    const cc = centre(c);
+    let best = null, bd = Infinity;
+    for (const r of real) {
+      const rc = centre(r), d = (rc[0] - cc[0]) ** 2 + (rc[1] - cc[1]) ** 2 + (rc[2] - cc[2]) ** 2;
+      if (d < bd) { bd = d; best = r; }
+    }
+    c.into = clusters.indexOf(best);
+  }
+  // name in reading order as seen from the front: back row first, left to right
+  const rowTol = size * 0.12;
+  const sorted = [...real].sort((a, b) => {
+    const za = centre(a)[2], zb = centre(b)[2];
+    return Math.abs(za - zb) > rowTol ? za - zb : centre(a)[0] - centre(b)[0];
+  });
+  const objects = sorted.map((c, i) => ({ name: `object_${i + 1}`, on: true, key: clusters.indexOf(c), group: new THREE.Group() }));
+  const byKey = new Map(objects.map(ob => [ob.key, ob]));
+  for (const p of parts) {
+    // triangles per (object, material slot)
+    const lists = new Map();
+    const matOf = t => {
+      if (!Array.isArray(p.mesh.material)) return -1;
+      const gr = p.g.groups.find(G => t * 3 >= G.start && t * 3 < G.start + G.count);
+      return gr ? gr.materialIndex : 0;
+    };
+    const V = t => (p.index ? p.index[t] : t);
+    for (let t = 0; t < p.tris; t++) {
+      const ob = byKey.get(clusters[comps[p.comp[t]].cluster].into);
+      const key = `${ob.key}|${matOf(t)}`;
+      let l = lists.get(key);
+      if (!l) { l = { ob, mat: matOf(t), idx: [] }; lists.set(key, l); }
+      l.idx.push(V(t * 3), V(t * 3 + 1), V(t * 3 + 2));
+    }
+    for (const { ob, mat, idx } of lists.values()) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', p.posAttr);
+      if (p.norAttr) geo.setAttribute('normal', p.norAttr);
+      for (const [name, attr] of Object.entries(p.g.attributes))
+        if (!['position', 'normal', 'tangent', 'skinIndex', 'skinWeight'].includes(name)) geo.setAttribute(name, attr);
+      geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+      const mesh = new THREE.Mesh(geo, mat < 0 ? p.mesh.material : p.mesh.material[mat]);
+      mesh.castShadow = true;
+      ob.group.add(mesh);
+    }
+  }
+  for (const ob of objects) ob.tris = ob.group.children.reduce((s, m) => s + m.geometry.index.count / 3, 0);
+  return objects;
+}
+function disposeObjects(list) {
+  for (const ob of list) ob.group.traverse(m => { if (m.isMesh) m.geometry.dispose(); });
 }
 
 // ---------- the render stage (own WebGL context, so output is tone-mapped sRGB like the viewer) ----------
@@ -198,14 +365,36 @@ function disposeStage() {
   stage = null;
 }
 
-// Aim the ortho camera for the view; returns the frame geometry (pivot in 0..1 from the bottom-left).
-function aim(st, m) {
-  const phi = o.pitch[o.view] * DEG;
-  const { halfW, lo, hi } = extents(m, phi, dirList());
+// One camera frame per subject. "Same scale" gives every subject the same frame
+// (relative sizes kept, base on the same pixel row); "fit" fills each cell.
+function makeFrame(halfW, lo, hi, size, pivotWorld) {
   const side = Math.max(2 * halfW, hi - lo) * (1 + (2 * o.pad) / 100);
-  const cy = (lo + hi) / 2, D = m.size * 10 + 10;
+  const cy = (lo + hi) / 2;
+  return { pivotWorld, side, cy, size, pivot: { x: 0.5, y: (0 - (cy - side / 2)) / side } };
+}
+function framesFor(entries, poser) {
+  const phi = o.pitch[o.view] * DEG, dirs = dirList();
+  const subjects = [...new Set(entries.map(e => e.subj))];
+  const per = subjects.map(subj => {
+    const m = ensureMeasured(poser, subj, entries.filter(e => e.subj === subj));
+    return { subj, m, ...extents(m, phi, dirs) };
+  });
+  const out = new Map();
+  if (o.scaleMode === 'fit' || per.length === 1) {
+    for (const p of per) out.set(p.subj, makeFrame(p.halfW, p.lo, p.hi, p.m.size, p.m.pivot));
+  } else {
+    const halfW = Math.max(...per.map(p => p.halfW)), lo = Math.min(...per.map(p => p.lo));
+    const hi = Math.max(...per.map(p => p.hi)), size = Math.max(...per.map(p => p.m.size));
+    for (const p of per) out.set(p.subj, makeFrame(halfW, lo, hi, size, p.m.pivot));
+  }
+  return out;
+}
+
+// Aim the ortho camera + lights for a subject's frame.
+function aim(st, f) {
+  const phi = o.pitch[o.view] * DEG, side = f.side, D = f.size * 10 + 10;
   const cam = st.cam;
-  Object.assign(cam, { left: -side / 2, right: side / 2, top: cy + side / 2, bottom: cy - side / 2, near: 0.01, far: D * 3 });
+  Object.assign(cam, { left: -side / 2, right: side / 2, top: f.cy + side / 2, bottom: f.cy - side / 2, near: 0.01, far: D * 3 });
   cam.position.set(0, D * Math.sin(phi), D * Math.cos(phi));
   cam.up.set(0, phi > 89.5 * DEG ? 0 : 1, phi > 89.5 * DEG ? -1 : 0);  // straight down: keep "up" = screen up
   cam.lookAt(0, 0, 0);
@@ -225,11 +414,11 @@ function aim(st, m) {
   st.ground.scale.setScalar(side * 3);
   st.ground.visible = o.shadow;
   st.key.castShadow = o.shadow;
-  st.frame = { pivotWorld: m.pivot, side, pivot: { x: 0.5, y: (0 - (cy - side / 2)) / side } };
-  return st.frame;
+  st.frame = f;
+  return f;
 }
 
-// Toon / flat shading: temporarily swap the model's materials (restored after).
+// Toon / flat shading: temporarily swap the subjects' materials (restored after).
 let swapped = null, gradTex = null;
 function toonGradient() {
   const t = new THREE.DataTexture(new Uint8Array([105, 185, 255]), 3, 1, THREE.RedFormat);
@@ -237,7 +426,7 @@ function toonGradient() {
   t.needsUpdate = true;
   return t;
 }
-function swapMaterials(mode) {
+function swapMaterials(mode, roots) {
   if (mode === 'lit' || swapped) return;
   swapped = new Map();
   const grad = gradTex = mode === 'toon' ? toonGradient() : null;
@@ -247,8 +436,8 @@ function swapMaterials(mode) {
     return mode === 'toon' ? new THREE.MeshToonMaterial({ ...base, gradientMap: grad })
       : new THREE.MeshBasicMaterial({ ...base, toneMapped: false });
   };
-  S.currentModel.traverse(x => {
-    if (!x.isMesh || x.userData.bone) return;
+  for (const root of new Set(roots)) root.traverse(x => {
+    if (!x.isMesh || x.userData.bone || swapped.has(x)) return;
     swapped.set(x, x.material);
     x.material = Array.isArray(x.material) ? x.material.map(conv) : conv(x.material);
   });
@@ -264,24 +453,25 @@ function restoreMaterials() {
   gradTex = null;
 }
 
-// Render one direction into the stage canvas (synchronously borrows the model from the viewer).
-function renderDir(st, yaw, px) {
-  const m = S.currentModel;
-  const prev = { parent: m.parent, pos: m.position.clone() };
+// Render one direction of a subject into the stage canvas. The live model is borrowed
+// from the viewer for this synchronous call; split-out objects live outside any scene.
+function renderDir(st, subj, yaw, px) {
+  const live = subj === S.currentModel;
+  const prev = { parent: subj.parent, pos: subj.position.clone() };
   const hidden = [], culled = [];
-  m.traverse(x => {
+  subj.traverse(x => {
     if (x.isMesh && x.userData.bone && x.visible) { x.visible = false; hidden.push(x); }  // joint markers
     if (x.isMesh && x.frustumCulled) { x.frustumCulled = false; culled.push(x); }
   });
-  st.pivot.add(m);
-  m.position.copy(prev.pos).sub(st.frame.pivotWorld);
+  st.pivot.add(subj);
+  subj.position.copy(prev.pos).sub(st.frame.pivotWorld);
   st.pivot.rotation.y = (yaw + +o.facing) * DEG;
   if (st.r.domElement.width !== px) st.r.setSize(px, px, false);
   try {
     st.r.render(st.scene, st.cam);
   } finally {
-    prev.parent.add(m);
-    m.position.copy(prev.pos);
+    if (live) prev.parent.add(subj); else st.pivot.remove(subj);
+    subj.position.copy(prev.pos);
     hidden.forEach(x => { x.visible = true; });
     culled.forEach(x => { x.frustumCulled = true; });
   }
@@ -528,8 +718,13 @@ function godotTres(folder, sheets, cell) {
   return `[gd_resource type="SpriteFrames" load_steps=${ext.length + subs.length + 1} format=3]\n\n${ext.join('\n')}\n\n${subs.join('\n\n')}\n\n[resource]\nanimations = [${anims.join(', ')}]\n`;
 }
 function readme(meta) {
-  const pv = meta.pivot;
-  const godotOffsets = meta.sizes.map(s => `    ${s}px: offset = Vector2(0, ${-Math.round((0.5 - pv.y) * s)})`).join('\n');
+  const pivots = [...new Set(meta.sheets.map(s => s.pivot.y))];
+  const pv = { x: 0.5, y: pivots[0] };
+  const godotOffsets = pivots.length === 1
+    ? meta.sizes.map(s => `    ${s}px: offset = Vector2(0, ${-Math.round((0.5 - pv.y) * s)})`).join('\n')
+    : '    (each sheet has its own pivot — see "pivot" per sheet in sprites.json: offset.y = -(0.5 - pivot.y) * size)';
+  const animated = meta.sheets.some(s => s.frames > 1);
+  const kind = animated ? 'animation' : 'object';
   return `MeshForge sprite sheets — ${meta.model}
 ${'='.repeat(40)}
 
@@ -537,53 +732,60 @@ View: ${VIEWS[meta.view].label}, camera tilt ${meta.pitch}°, orthographic
 Directions (one row each, top to bottom): ${meta.directions.join(', ')}
   "down" faces the camera, "right" faces screen-right.${meta.view === 'side' && meta.directions.length === 1 ? '\n  Only "right" is rendered — flip the sprite horizontally for "left".' : ''}
 Frame size(s): ${meta.sizes.map(s => s + 'px').join(', ')} (square cells, no gaps)
-Pivot (feet): x = ${pv.x}, y = ${pv.y.toFixed(4)} from the bottom of each cell
-Animations: ${meta.animations.map(a => `${a.name} (${a.frames} frames @ ${a.fps} fps${a.loop ? ', loop' : ''})`).join('; ')}
+Pivot (feet / base): ${pivots.length === 1 ? `x = 0.5, y = ${pv.y} from the bottom of each cell` : 'per sheet, see sprites.json'}
+${meta.scale ? `Scale: ${meta.scale === 'shared' ? 'same for every object (relative sizes kept)' : 'each object fitted to its cell'}\n` : ''}Sheets: ${meta.sheets.map(a => a.frames > 1 ? `${a.name} (${a.frames} frames @ ${a.fps} fps, loop)` : `${a.name} (still)`).join('; ')}
 
 Folders
 -------
-<size>px/<model>_<animation>.png       sprite sheet: rows = directions, columns = frames
-<size>px/<model>_<animation>.json      TexturePacker JSON (hash) — Phaser, Defold, PixiJS, ...
-<size>px/<model>_<animation>.png.meta  Unity import settings, pre-sliced with pivots
-<size>px/<model>.tres                  Godot 4 SpriteFrames with every animation
-sprites.json                           everything above in one file
+<size>px/<model>_<${kind}>.png       sprite sheet: rows = directions, columns = frames
+<size>px/<model>_<${kind}>.json      TexturePacker JSON (hash) — Phaser, Defold, PixiJS, ...
+<size>px/<model>_<${kind}>.png.meta  Unity import settings, pre-sliced with pivots
+<size>px/<model>.tres                Godot 4 SpriteFrames with every sheet
+sprites.json                         everything above in one file
 
 Godot 4
 -------
-1. Copy the <size>px folder to ${meta.godotFolder.replace(/<size>/, '<size>')}
+1. Copy the <size>px folder to ${meta.godotFolder}
    (the .tres expects the PNGs there; change "Godot folder" in MeshForge to match your project).
-2. Add an AnimatedSprite2D and set Sprite Frames to <model>.tres.
-   Animations are named <animation>_<direction>, e.g. ${meta.animations[0].name}_${meta.directions[0]}.
-3. To put the feet on the node's origin, keep "Centered" on and set:
+2. ${animated ? 'Add an AnimatedSprite2D and set Sprite Frames to <model>.tres.' : 'Use a PNG directly as a Sprite2D texture (one direction = one cell; set Hframes/Vframes to pick a cell),\n   or add an AnimatedSprite2D with <model>.tres to switch directions by name.'}
+   Animations are named <${kind}>_<direction>, e.g. ${meta.sheets[0].name}_${meta.directions[0]}.
+3. To put the ${animated ? 'feet' : 'base'} on the node's origin, keep "Centered" on and set:
 ${godotOffsets}
-${meta.pixel ? '4. Pixel art: Project Settings > Rendering > Textures > Default Texture Filter = Nearest.\n' : ''}
+${meta.pixelArt ? '4. Pixel art: Project Settings > Rendering > Textures > Default Texture Filter = Nearest.\n' : ''}
 Unity
 -----
 Copy a <size>px folder (PNG + .png.meta together) into Assets/. The sheets import as
-Sprite (Multiple), already sliced into <model>_<animation>_<direction>_<frame> with the pivot at the
-feet and ${meta.pixel ? 'Point filtering, no compression' : 'Bilinear filtering'}; Pixels Per Unit = the frame size (1 cell = 1 unit).
-If the slices don't appear (older/newer Unity versions can differ), open the Sprite Editor and use
-Slice > Grid By Cell Size with the frame size, Pivot = Custom (${pv.x}, ${pv.y.toFixed(3)}).
-Select a row of frames and drag them into the scene to create an animation clip.
-`;
+Sprite (Multiple), already sliced into <model>_<${kind}>_<direction>${animated ? '_<frame>' : ''} with the pivot at the
+${animated ? 'feet' : 'base'} and ${meta.pixelArt ? 'Point filtering, no compression' : 'Bilinear filtering'}; Pixels Per Unit = the frame size (1 cell = 1 unit).
+If the slices don't appear (Unity versions differ), open the Sprite Editor and use
+Slice > Grid By Cell Size with the frame size and a Custom pivot (values in sprites.json).
+${animated ? 'Select a row of frames and drag them into the scene to create an animation clip.\n' : ''}`;
 }
 
 // ---------- the dialog ----------
-let clips = [], names = [], busy = false, cancelled = false, measured = null, measureKey = '';
-let selDir = null, playTimer = null, previewTimer = null;
+let clips = [], names = [], busy = false, cancelled = false;
+let objects = [], objectsFor = null;  // split-out objects of the current (static) model
+let selDir = null, selObj = 0, playTimer = null, previewTimer = null;
+const measureCache = new Map();  // subject -> { key, m }
 
-function selectedClips() {
-  if (!clips.length) return [{ clip: null, name: 'still', static: true }];
-  const boxes = [...document.querySelectorAll('#spAnims input[type=checkbox]')];
-  return boxes.filter(b => b.checked).map(b => ({ clip: clips[+b.value], name: names[+b.value] }));
+const splitting = () => !clips.length && o.split === 'objects' && objects.length > 1;
+// entry = one sheet: an animation of the model, the whole still model, or one split-out object
+function entries() {
+  if (clips.length) {
+    return [...document.querySelectorAll('#spAnims input.spClip')].filter(b => b.checked)
+      .map(b => ({ name: names[+b.value], subj: S.currentModel, clip: clips[+b.value], frames: +o.frames }));
+  }
+  if (splitting()) return objects.filter(ob => ob.on).map(ob => ({ name: ob.name, subj: ob.group, clip: null, frames: 1 }));
+  return [{ name: 'still', subj: S.currentModel, clip: null, frames: 1 }];
 }
 function dirList() { return VIEWS[o.view].dirs[o.dirs[o.view]]; }
-function frameCount(sel) { return sel.static ? 1 : +o.frames; }
+const frameName = (base, e, dir, col) => `${base}_${e.name}_${dir}${e.frames > 1 ? `_${col}` : ''}`;
 
 function buildForm() {
   for (const b of document.querySelectorAll('#spView button')) b.classList.toggle('on', b.dataset.v === o.view);
   const v = VIEWS[o.view];
   $('spDirs').innerHTML = Object.keys(v.dirs).map(k => `<option value="${k}">${v.dirLabels[k]}</option>`).join('');
+  if (!v.dirs[o.dirs[o.view]]) o.dirs[o.view] = v.defDirs;
   $('spDirs').value = o.dirs[o.view];
   Object.assign($('spPitch'), { min: v.min, max: v.max });
   $('spPitch').value = o.pitch[o.view];
@@ -603,15 +805,34 @@ function buildForm() {
   const animated = clips.length > 0;
   $('spFramesRow').style.display = animated ? '' : 'none';
   $('spInPlaceRow').style.display = animated && rootBone(S.currentModel) ? '' : 'none';
+  $('spAnimSec').textContent = animated ? 'Animation' : 'Objects';
 }
 function buildAnimList() {
   const wrap = $('spAnims');
   if (!clips.length) {
-    wrap.innerHTML = '<div class="hint">This model has no animations, so each direction gets one still frame. Rig it (🦴 Rig / Animate) to render walk cycles and other clips.</div>';
+    const n = objects.length;
+    wrap.innerHTML = (n > 1 ? `
+      <div class="seg spSeg2" id="spSplit" role="radiogroup" aria-label="Objects">
+        <button data-split="whole">One sprite</button><button data-split="objects">${n} separate objects</button>
+      </div>
+      <div class="spRow" id="spScaleRow"><span>Scale</span>
+        <select id="spScale"><option value="shared">Same for all — keep relative sizes</option><option value="fit">Fit each object to its cell</option></select>
+      </div>
+      <div class="hint">${n} objects found in this model. Rename or leave some out in the preview.</div>`
+      : '<div class="hint">A still model: each direction gets one frame. (Rig it with 🦴 Rig / Animate to render walk cycles and other animations.)</div>');
+    if (n > 1) {
+      for (const b of wrap.querySelectorAll('#spSplit button')) {
+        b.classList.toggle('on', b.dataset.split === o.split);
+        b.onclick = () => { o.split = b.dataset.split; savePrefs(); buildAnimList(); summary(); schedulePreview(); };
+      }
+      $('spScale').value = o.scaleMode;
+      $('spScaleRow').style.display = o.split === 'objects' ? '' : 'none';
+      $('spScale').onchange = () => { o.scaleMode = $('spScale').value; savePrefs(); schedulePreview(); };
+    }
     return;
   }
   const playing = S.activeAction ? clips.indexOf(S.activeAction.getClip()) : 0;
-  wrap.innerHTML = clips.map((c, i) => `<label title="${esc(c.name)}"><input type="checkbox" value="${i}" ${i === (playing < 0 ? 0 : playing) ? 'checked' : ''}>
+  wrap.innerHTML = clips.map((c, i) => `<label title="${esc(c.name)}"><input type="checkbox" class="spClip" value="${i}" ${i === (playing < 0 ? 0 : playing) ? 'checked' : ''}>
     <span>${esc(names[i])}</span><span class="hint">${(c.duration || 0).toFixed(1)}s</span></label>`).join('');
 }
 
@@ -632,82 +853,110 @@ function readForm() {
 }
 
 function summary() {
-  const sel = selectedClips(), dirs = dirList();
-  const perSize = sel.reduce((s, a) => s + frameCount(a) * dirs.length, 0);
-  const maxCols = Math.max(1, ...sel.map(frameCount));
+  const es = entries(), dirs = dirList();
+  const perSize = es.reduce((s, e) => s + e.frames * dirs.length, 0);
+  const maxCols = Math.max(1, ...es.map(e => e.frames));
   const big = Math.max(0, ...o.sizes);
   const w = maxCols * big, h = dirs.length * big;
-  let html = `<b>${dirs.length}</b> direction${dirs.length > 1 ? 's' : ''} × <b>${sel.length}</b> animation${sel.length > 1 ? 's' : ''}` +
-    (sel[0]?.static ? '' : ` × <b>${o.frames}</b> frames`) + ` = <b>${perSize}</b> frames per size`;
+  const what = clips.length ? 'animation' : splitting() ? 'object' : 'still model';
+  let html = `<b>${dirs.length}</b> direction${dirs.length > 1 ? 's' : ''} × <b>${es.length}</b> ${what}${es.length > 1 ? 's' : ''}` +
+    (clips.length ? ` × <b>${o.frames}</b> frames` : '') + ` = <b>${perSize}</b> image${perSize > 1 ? 's' : ''} per size`;
   html += `<br>Sizes: ${o.sizes.length ? o.sizes.map(s => `<b>${s}px</b>`).join(', ') : '<span class="warn">pick at least one</span>'}`;
   if (big) html += ` · largest sheet ${w}×${h}px`;
   if (w > 8192 || h > 8192) html += `<br><span class="warn">⚠ Over 8192px — too big for many GPUs and Unity's default import. Use fewer frames or a smaller size.</span>`;
-  if (!sel.length) html += `<br><span class="warn">Pick at least one animation.</span>`;
+  if (!es.length) html += `<br><span class="warn">Pick at least one ${clips.length ? 'animation' : 'object'}.</span>`;
   html += `<br>Zip: PNG sheets, Godot .tres, Unity .meta, TexturePacker JSON, README.`;
   $('spSummary').innerHTML = html;
-  $('spGo').disabled = busy || !o.sizes.length || !sel.length || w > 16384 || h > 16384;
+  $('spGo').disabled = busy || !o.sizes.length || !es.length || w > 16384 || h > 16384;
 }
 
-// bounds are shared by preview + final render; only re-measured when the frame set changes
-function ensureMeasured(poser, sel) {
-  const key = JSON.stringify([sel.map(s => s.name), o.frames, o.inPlace]);
-  if (measured && key === measureKey) return measured;
-  const jobs = sel.flatMap(s => frameTimes(s.clip, frameCount(s)).map(t => ({ clip: s.clip, t })));
-  measured = measure(poser, jobs);
-  measureKey = key;
-  return measured;
+// bounds are shared by preview + final render; only re-measured when a subject's frame set changes
+function ensureMeasured(poser, subj, es) {
+  const key = JSON.stringify([es.map(e => e.clip?.uuid || null), o.frames, o.inPlace]);
+  const c = measureCache.get(subj);
+  if (c && c.key === key) return c.m;
+  const jobs = es.flatMap(e => frameTimes(e.clip, e.frames).map(t => ({ clip: e.clip, t })));
+  const m = measure(poser, subj, jobs);
+  measureCache.set(subj, { key, m });
+  return m;
 }
 
 function previewCell() { return o.pixel ? Math.min(...(o.sizes.length ? o.sizes : [64])) : 128; }
 function renderPreview() {
   clearInterval(playTimer);
-  const sel = selectedClips();
-  const grid = $('spPreview');
+  const es = entries(), grid = $('spPreview');
   grid.classList.toggle('pixelated', o.pixel);
   $('spPlayCanvas').classList.toggle('pixelated', o.pixel);
-  if (!sel.length || !S.currentModel) { grid.innerHTML = ''; return; }
-  const st = getStage(), poser = makePoser(o.inPlace && !sel[0].static);
-  swapMaterials(o.shade);
+  const split = splitting();
+  // with objects, show every object (even excluded ones, so they can be re-included)
+  const shown = split ? objects.map(ob => ({ name: ob.name, subj: ob.group, clip: null, frames: 1, ob })) : es;
+  if (!shown.length || !S.currentModel) { grid.innerHTML = ''; return; }
+  const st = getStage(), poser = makePoser(o.inPlace && clips.length > 0);
+  swapMaterials(o.shade, shown.map(e => e.subj));
   try {
-    const m = ensureMeasured(poser, sel);
-    aim(st, m);
+    const frames = framesFor(es.length ? es : shown, poser);
+    for (const e of shown) if (!frames.has(e.subj)) frames.set(e.subj, framesFor([e], poser).get(e.subj));
     const cell = previewCell(), ss = superSample(cell), dirs = dirList();
     if (!dirs.includes(selDir)) selDir = dirs[0];
-    poser.pose(sel[0].clip, 0);
-    const tiles = dirs.map(dir => {
+    selObj = Math.min(selObj, shown.length - 1);
+    const shot = (e, dir, t = 0) => {
+      poser.pose(e.subj, e.clip, t);
+      aim(st, frames.get(e.subj));
       const c = document.createElement('canvas');
       c.width = c.height = cell;
-      drawCell(c.getContext('2d', { willReadFrequently: true }), renderDir(st, YAW[dir], cell * ss), 0, 0, cell);
-      return { dir, c };
-    });
+      drawCell(c.getContext('2d', { willReadFrequently: true }), renderDir(st, e.subj, YAW[dir], cell * ss), 0, 0, cell);
+      return c;
+    };
+    // tiles: one per direction (animation / still) or one per object (split)
+    const tiles = split ? shown.map((e, i) => ({ e, i, c: shot(e, dirs[0]) })) : dirs.map(dir => ({ dir, c: shot(shown[0], dir) }));
     postProcess(tiles.map(t => t.c), cell);
     grid.innerHTML = '';
     for (const t of tiles) {
-      const d = document.createElement('button');
-      d.className = 'spTile' + (t.dir === selDir ? ' on' : '');
-      d.append(t.c, Object.assign(document.createElement('span'), { textContent: t.dir.replace('_', '-') }));
-      d.onclick = () => { selDir = t.dir; renderPreview(); };
+      const d = document.createElement('div');
+      d.className = 'spTile' + ((split ? t.i === selObj : t.dir === selDir) ? ' on' : '') + (split && !t.e.ob.on ? ' off' : '');
+      d.tabIndex = 0;
+      d.appendChild(t.c);
+      if (split) {
+        const row = document.createElement('div');
+        row.className = 'spObjRow';
+        row.innerHTML = `<input type="checkbox" ${t.e.ob.on ? 'checked' : ''} aria-label="Include ${esc(t.e.ob.name)}"><input type="text" value="${esc(t.e.ob.name)}" aria-label="Object name" spellcheck="false">`;
+        const [chk, txt] = row.querySelectorAll('input');
+        chk.onchange = () => { t.e.ob.on = chk.checked; d.classList.toggle('off', !chk.checked); summary(); };
+        txt.onchange = () => { t.e.ob.name = slug(txt.value) || t.e.ob.name; txt.value = t.e.ob.name; };
+        row.onclick = ev => ev.stopPropagation();
+        d.appendChild(row);
+        d.onclick = () => { selObj = t.i; renderPreview(); };
+      } else {
+        d.appendChild(Object.assign(document.createElement('span'), { textContent: t.dir.replace('_', '-') }));
+        d.onclick = () => { selDir = t.dir; renderPreview(); };
+      }
+      d.onkeydown = ev => { if (ev.key === 'Enter' && ev.target === d) d.click(); };
       grid.appendChild(d);
     }
-    // animated preview of the chosen direction
-    const clip = sel[0].clip, n = frameCount(sel[0]);
-    const frames = frameTimes(clip, n).map(t => {
-      poser.pose(clip, t);
-      const c = document.createElement('canvas');
-      c.width = c.height = cell;
-      drawCell(c.getContext('2d', { willReadFrequently: true }), renderDir(st, YAW[selDir], cell * ss), 0, 0, cell);
-      return c;
-    });
-    postProcess(frames, cell);
+    // player: the chosen direction's animation, or the chosen object turning through its directions
+    let seq, fps, label;
+    if (split) {
+      const e = shown[selObj];
+      seq = dirs.map(dir => shot(e, dir));
+      fps = 2;
+      label = `${esc(e.name)} · all ${dirs.length} direction${dirs.length > 1 ? 's' : ''}`;
+    } else {
+      const e = shown[0], n = e.frames;
+      seq = frameTimes(e.clip, n).map(t => shot(e, selDir, t));
+      fps = e.clip ? n / (e.clip.duration || 1) : 1;
+      label = `${esc(e.name)} · ${selDir.replace('_', '-')}<br>${n} frame${n > 1 ? 's' : ''}${n > 1 ? ` @ ${fps.toFixed(1)} fps` : ''}`;
+    }
+    postProcess(seq, cell);
     const pc = $('spPlayCanvas');
     pc.width = pc.height = cell;
     const g = pc.getContext('2d');
     let i = 0;
-    const fps = clip ? n / (clip.duration || 1) : 1;
-    const draw = () => { g.clearRect(0, 0, cell, cell); g.drawImage(frames[i % frames.length], 0, 0); i++; };
+    const draw = () => { g.clearRect(0, 0, cell, cell); g.drawImage(seq[i % seq.length], 0, 0); i++; };
     draw();
-    if (frames.length > 1) playTimer = setInterval(draw, 1000 / Math.min(30, Math.max(2, fps)));
-    $('spPlayLabel').innerHTML = `${esc(sel[0].name)} · ${selDir.replace('_', '-')}<br>${n} frame${n > 1 ? 's' : ''} @ ${fps.toFixed(1)} fps · ${cell}px`;
+    if (seq.length > 1) playTimer = setInterval(draw, 1000 / Math.min(30, Math.max(1, fps)));
+    $('spPlayLabel').innerHTML = `${label}<br>${cell}px preview`;
+    $('spPrevHint').textContent = split ? 'one tile per object · untick to leave one out · click to spin it'
+      : 'first frame per direction · click one to play it';
   } finally {
     restoreMaterials();
     poser.restore();
@@ -719,9 +968,9 @@ function schedulePreview() {
 }
 
 async function renderAll() {
-  const sel = selectedClips(), dirs = dirList(), sizes = [...o.sizes].sort((a, b) => a - b);
+  const es = entries(), dirs = dirList(), sizes = [...o.sizes].sort((a, b) => a - b);
   const base = modelSlug(), rootDir = `${base}_sprites`;
-  const total = sizes.length * sel.reduce((s, a) => s + frameCount(a) * dirs.length, 0);
+  const total = sizes.length * es.reduce((s, e) => s + e.frames * dirs.length, 0);
   let done = 0;
   busy = true; cancelled = false;
   clearInterval(playTimer);
@@ -729,59 +978,61 @@ async function renderAll() {
   $('spGo').disabled = true;
   $('spCancel').textContent = 'Stop';
   const files = {};
-  const st = getStage(), poser = makePoser(o.inPlace && !sel[0].static);
-  swapMaterials(o.shade);
-  let frame;
+  const st = getStage(), poser = makePoser(o.inPlace && clips.length > 0);
+  swapMaterials(o.shade, es.map(e => e.subj));
   try {
-    frame = aim(st, ensureMeasured(poser, sel));
+    const frames = framesFor(es, poser);
     const godotFolder = ($('spGodotPath').value.trim() || `res://sprites/${base}/`).replace(/\/?$/, '/');
     store.set('spritesGodotRoot', godotFolder.replace(`${base}/`, ''));
-    const metaAnims = sel.map(s => ({
-      name: s.name, frames: frameCount(s), loop: !s.static,
-      fps: s.clip ? +(frameCount(s) / (s.clip.duration || 1)).toFixed(2) : 1, sheets: {},
+    const metaSheets = es.map(e => ({
+      name: e.name, frames: e.frames, loop: e.frames > 1,
+      fps: e.clip ? +(e.frames / (e.clip.duration || 1)).toFixed(2) : 1,
+      pivot: { x: 0.5, y: +frames.get(e.subj).pivot.y.toFixed(4) }, files: {},
     }));
     for (const cell of sizes) {
       const ss = superSample(cell), sheets = [], canvases = [];
-      for (const [ai, s] of sel.entries()) {
-        const times = frameTimes(s.clip, frameCount(s));
+      for (const [ei, e] of es.entries()) {
+        const times = frameTimes(e.clip, e.frames), f = frames.get(e.subj);
         const cv = document.createElement('canvas');
         cv.width = times.length * cell; cv.height = dirs.length * cell;
         const g = cv.getContext('2d', { willReadFrequently: true });
-        const frames = [];
+        const cells = [];
         for (const [row, dir] of dirs.entries()) {
           for (const [col, t] of times.entries()) {
             if (cancelled) throw new Error('cancelled');
-            poser.pose(s.clip, t);
-            drawCell(g, renderDir(st, YAW[dir], cell * ss), col * cell, row * cell, cell);
-            frames.push({ name: `${base}_${s.name}_${dir}_${col}`, x: col * cell, y: row * cell });
+            poser.pose(e.subj, e.clip, t);
+            aim(st, f);
+            drawCell(g, renderDir(st, e.subj, YAW[dir], cell * ss), col * cell, row * cell, cell);
+            cells.push({ name: frameName(base, e, dir, col), x: col * cell, y: row * cell });
             done++;
             if (done % 2 === 0) {
               $('spBarFill').style.width = `${(100 * done / total).toFixed(1)}%`;
-              $('spProgText').textContent = `Rendering ${done} / ${total} frames · ${cell}px`;
+              $('spProgText').textContent = `Rendering ${done} / ${total} · ${cell}px`;
               await new Promise(r => setTimeout(r));  // let the page breathe
             }
           }
         }
         canvases.push(cv);
-        sheets.push({ anim: s.name, file: `${base}_${s.name}.png`, cols: times.length, dirs, frames, loop: !s.static, fps: metaAnims[ai].fps, canvas: cv });
+        sheets.push({ anim: e.name, file: `${base}_${e.name}.png`, cols: times.length, dirs, frames: cells,
+          loop: e.frames > 1, fps: metaSheets[ei].fps, canvas: cv, pivot: f.pivot });
       }
       $('spProgText').textContent = `Finishing ${cell}px sheets…`;
       await new Promise(r => setTimeout(r));
       postProcess(canvases, cell);
       const dir = `${rootDir}/${cell}px`;
-      for (const [ai, sh] of sheets.entries()) {
+      for (const [ei, sh] of sheets.entries()) {
         const blob = await new Promise(r => sh.canvas.toBlob(r, 'image/png'));
         files[`${dir}/${sh.file}`] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }];
-        files[`${dir}/${base}_${sh.anim}.json`] = strToU8(texturePackerJson(sh.file, sh.canvas.width, sh.canvas.height, cell, sh.frames, frame.pivot));
-        files[`${dir}/${sh.file}.meta`] = strToU8(unityMeta(sh.canvas.height, cell, sh.frames, frame.pivot));
-        metaAnims[ai].sheets[cell] = `${cell}px/${sh.file}`;
+        files[`${dir}/${base}_${sh.anim}.json`] = strToU8(texturePackerJson(sh.file, sh.canvas.width, sh.canvas.height, cell, sh.frames, sh.pivot));
+        files[`${dir}/${sh.file}.meta`] = strToU8(unityMeta(sh.canvas.height, cell, sh.frames, sh.pivot));
+        metaSheets[ei].files[cell] = `${cell}px/${sh.file}`;
       }
       files[`${dir}/${base}.tres`] = strToU8(godotTres(godotFolder.replace(/\/$/, '') + `/${cell}px/`, sheets, cell));
     }
     const meta = {
       generator: 'MeshForge', model: base, view: o.view, pitch: o.pitch[o.view], projection: 'orthographic',
-      directions: dirs, sizes, pivot: { x: 0.5, y: +frame.pivot.y.toFixed(4) }, pixelArt: o.pixel,
-      palette: o.pixel && +o.palette ? +o.palette : null, shading: o.shade, animations: metaAnims,
+      directions: dirs, sizes, pixelArt: o.pixel, palette: o.pixel && +o.palette ? +o.palette : null, shading: o.shade,
+      scale: splitting() ? o.scaleMode : null, sheets: metaSheets,
       godotFolder: godotFolder + '<size>px/',
       layout: 'rows = directions (top to bottom, in "directions" order), columns = frames',
     };
@@ -793,7 +1044,7 @@ async function renderAll() {
     a.download = `${base} - sprites.zip`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 20000);
-    toast(`Sprite sheets ready: ${total} frames across ${sizes.map(s => s + 'px').join(', ')}.`, 'ok');
+    toast(`Sprites ready: ${total} image${total > 1 ? 's' : ''} across ${sizes.map(s => s + 'px').join(', ')}.`, 'ok');
   } catch (e) {
     if (e.message !== 'cancelled') { console.error(e); toast('Sprite rendering failed: ' + (e.message || e)); }
     else toast('Sprite rendering stopped.', 'info');
@@ -813,7 +1064,13 @@ function openSpriteDialog() {
   loadPrefs();
   clips = S.animClips || [];
   names = clipNames(clips);
-  measured = null;
+  measureCache.clear();
+  // static models: look for separate objects (cached per model)
+  if (objectsFor !== S.currentModel) {
+    disposeObjects(objects);
+    objects = clips.length ? [] : splitObjects(S.currentModel);
+    objectsFor = S.currentModel;
+  }
   buildAnimList();
   buildForm();
   const root = store.get('spritesGodotRoot') || 'res://sprites/';

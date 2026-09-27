@@ -567,3 +567,12 @@ select.vbtn { width: auto; padding: 8px 10px; }
 .spPreset { background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 5px; padding: 1px 6px; font-size: 11px; cursor: pointer; }
 .spPreset:hover { border-color: var(--accent); }
 #spPitchHint { margin: -2px 0 6px 96px; line-height: 1.5; }
+/* split-out objects (static props) */
+.spSeg2 { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
+.spSeg2 button { padding: 6px 4px; font-size: 12px; }
+.spTile.off canvas { opacity: .3; }
+.spObjRow { display: flex; gap: 4px; align-items: center; width: 100%; }
+.spObjRow input[type=text] {
+  flex: 1; min-width: 0; background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  border-radius: 5px; padding: 2px 5px; font-size: 11px; font-family: ui-monospace, Consolas, monospace;
+}

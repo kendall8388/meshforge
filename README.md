@@ -50,6 +50,11 @@ turn any model into 2D sprites for Godot, Unity and other engines.
 - **Views:** side-scroller (right, or right + left), top-down (4 or 8
   directions), isometric (4 diagonals or 8; 30° = 2:1 pixel iso, 35.26° =
   true iso). Orthographic, fixed screen-space lighting, adjustable tilt.
+- **Static props:** models without animations get one frame per direction,
+  and top-down / isometric add a single-view option for props. When a model
+  holds several separate objects (e.g. four loot piles in one generation),
+  MeshForge finds them and renders each as its own sprite: rename or skip
+  them in the preview, and keep their relative sizes or fit each to its cell.
 - **Animation:** any of the model's clips (rig it first), 4–24 frames each,
   root motion removed so walk cycles stay in place. Framing is measured over
   every frame and direction, so the character never shifts or rescales and the
