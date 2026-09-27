@@ -24,8 +24,10 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: "Inter", -apple-system, "Segoe UI", sans-serif;
-  background: var(--bg); color: var(--text); height: 100vh; overflow: hidden;
-  display: grid; grid-template-columns: 340px 1fr 300px; grid-template-rows: 56px 1fr;
+  background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; overflow: hidden;
+  /* minmax(0, …) lets the middle track shrink below its content, so the page
+     always fits the window (a plain 1fr can be held open by the canvas) */
+  display: grid; grid-template-columns: 340px minmax(0, 1fr) 300px; grid-template-rows: 56px minmax(0, 1fr);
 }
 header {
   grid-column: 1 / -1; display: flex; align-items: center; gap: 12px;
@@ -55,7 +57,7 @@ header .tag { font-size: 12px; color: var(--muted); }
 #balanceBtn.setup { color: var(--muted); }
 #themeBtn { padding: 5px 9px; font-size: 14px; line-height: 1; }
 /* left panel */
-#left { border-right: 1px solid var(--border); background: var(--panel); padding: 18px; overflow-y: auto; }
+#left { border-right: 1px solid var(--border); background: var(--panel); padding: 18px; overflow-y: auto; min-height: 0; }
 h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 18px 0 8px; }
 h3:first-child { margin-top: 0; }
 #drop {
@@ -185,8 +187,11 @@ select, input[type=number] {
 #genDock #generateBtn { margin-top: 0; }
 #generateBtn:disabled { opacity: .35; cursor: not-allowed; }
 /* viewer */
-#viewerWrap { position: relative; background: radial-gradient(1200px 700px at 50% 30%, #141a28, #0a0d13); }
-#viewer { width: 100%; height: 100%; display: block; }
+#viewerWrap { position: relative; min-width: 0; min-height: 0; overflow: hidden; container-type: inline-size; background: radial-gradient(1200px 700px at 50% 30%, #141a28, #0a0d13); }
+/* absolutely positioned so the canvas never sizes the layout: it follows the
+   viewer area, never the other way round (otherwise the page ratchets to the
+   largest size the window has had and cuts off the bottom bars / library) */
+#viewer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #viewerEmpty {
   position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px;
   align-items: center; justify-content: center; color: var(--muted); font-size: 14px; pointer-events: none;
@@ -233,7 +238,7 @@ select, input[type=number] {
 }
 #dlBar a:hover { border-color: var(--accent); }
 /* right panel: library */
-#right { border-left: 1px solid var(--border); background: var(--panel); overflow-y: auto; padding: 14px; }
+#right { border-left: 1px solid var(--border); background: var(--panel); overflow-y: auto; padding: 14px; min-height: 0; }
 .job {
   border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px;
   cursor: pointer; display: flex; gap: 10px; align-items: center; transition: border-color .15s;
@@ -294,7 +299,7 @@ select, input[type=number] {
 #confirmYes { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: none; color: white; }
 #confirmYes.danger { background: #b91c1c; }
 /* viewer toolbar + lighting panel */
-#vtools { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
+#vtools { position: absolute; top: 14px; right: 14px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(100% - 28px); z-index: 7; }
 .vbtn {
   background: var(--glass); backdrop-filter: blur(6px); border: 1px solid var(--border); color: var(--text);
   padding: 8px 14px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
@@ -481,7 +486,17 @@ select.vbtn { width: auto; padding: 8px 10px; }
 #lbCanvas { max-width: 90vw; max-height: 82vh; border: 1px solid var(--border); border-radius: 8px; background: #222; }
 /* smaller laptop screens: give the viewer more room */
 @media (max-width: 1280px) {
-  body { grid-template-columns: 300px 1fr 260px; }
+  body { grid-template-columns: 300px minmax(0, 1fr) 260px; }
   header .tag { display: none; }
   #modal.side #modalBox { margin-right: 276px; }
+}
+
+/* narrow viewer: the toolbar and the top-left panels would overlap —
+   drop the panels below the toolbar row */
+@container (max-width: 820px) {
+  #statsPanel, #editPanel { top: 62px; }
+  #editPanel { max-height: calc(100% - 140px); }
+}
+@container (max-width: 520px) {
+  #statsPanel, #editPanel { top: 108px; }  /* toolbar wraps to two rows */
 }
