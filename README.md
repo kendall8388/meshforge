@@ -50,6 +50,9 @@ turn any model into 2D sprites for Godot, Unity and other engines.
 - **Views:** side-scroller (right, or right + left), top-down (4 or 8
   directions), isometric (4 diagonals or 8; 30° = 2:1 pixel iso, 35.26° =
   true iso). Orthographic, fixed screen-space lighting, adjustable tilt.
+- **Asset packs:** tick several views under "In the zip" to render
+  side-scroller, top-down and isometric in one go: one folder per view, each
+  with its own directions, tilt, sheets, engine files and README.
 - **Static props:** models without animations get one frame per direction,
   and top-down / isometric add a single-view option for props. When a model
   holds several separate objects (e.g. four loot piles in one generation),

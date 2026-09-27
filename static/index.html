@@ -299,6 +299,13 @@
         <div class="seg spSeg" id="spView" role="radiogroup" aria-label="View">
           <button data-v="side">Side-scroller</button><button data-v="top">Top-down</button><button data-v="iso">Isometric</button>
         </div>
+        <div class="spRow"><span>In the zip</span>
+          <div class="spSizes" id="spPack">
+            <label><input type="checkbox" value="side"> Side</label><label><input type="checkbox" value="top"> Top-down</label>
+            <label><input type="checkbox" value="iso"> Isometric</label>
+          </div>
+        </div>
+        <div class="hint" id="spPackHint"></div>
         <div class="spRow"><span>Directions</span><select id="spDirs"></select></div>
         <div class="spRow"><span>Camera tilt</span><input type="range" id="spPitch" step="0.01"><output id="spPitchVal"></output></div>
         <div class="hint" id="spPitchHint"></div>

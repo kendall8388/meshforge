@@ -47,6 +47,7 @@ const DEFAULTS = {
   facing: 0, frames: 8, inPlace: true, sizes: [128], shade: 'lit', pixel: false, palette: 0,
   outline: false, pad: 6, shadow: false,
   split: 'objects', scaleMode: 'shared',  // static models with several props
+  pack: [],  // views in the zip; 0-1 ticked = the view being edited
 };
 let o = structuredClone(DEFAULTS);
 function loadPrefs() {
@@ -806,6 +807,7 @@ function buildForm() {
   $('spFramesRow').style.display = animated ? '' : 'none';
   $('spInPlaceRow').style.display = animated && rootBone(S.currentModel) ? '' : 'none';
   $('spAnimSec').textContent = animated ? 'Animation' : 'Objects';
+  syncPackBoxes();
 }
 function buildAnimList() {
   const wrap = $('spAnims');
@@ -852,21 +854,47 @@ function readForm() {
   savePrefs();
 }
 
+// Views that go into the zip: several = an asset pack (each view keeps its own
+// directions + tilt); none ticked = just the view being edited.
+const VIEW_ORDER = ['side', 'top', 'iso'];
+const FOLDER = { side: 'side_scroller', top: 'top_down', iso: 'isometric' };
+function packViews() {
+  const p = VIEW_ORDER.filter(v => (o.pack || []).includes(v));
+  return p.length > 1 ? p : [o.view];
+}
+const dirsOf = v => VIEWS[v].dirs[o.dirs[v]] || VIEWS[v].dirs[VIEWS[v].defDirs];
+function syncPackBoxes() {
+  const views = packViews();
+  for (const c of document.querySelectorAll('#spPack input')) c.checked = views.includes(c.value);
+  $('spPackHint').textContent = views.length > 1
+    ? `Asset pack: ${views.map(v => VIEWS[v].label).join(' + ')}, one folder each. Switch the view above to set its directions and tilt; the preview shows the view you're editing.`
+    : 'Tick more views to build an asset pack in one go.';
+}
+
 function summary() {
-  const es = entries(), dirs = dirList();
-  const perSize = es.reduce((s, e) => s + e.frames * dirs.length, 0);
-  const maxCols = Math.max(1, ...es.map(e => e.frames));
-  const big = Math.max(0, ...o.sizes);
-  const w = maxCols * big, h = dirs.length * big;
+  const es = entries(), views = packViews();
+  const big = Math.max(0, ...o.sizes), maxCols = Math.max(1, ...es.map(e => e.frames));
+  const per = views.map(v => ({ v, dirs: dirsOf(v), n: es.reduce((s, e) => s + e.frames * dirsOf(v).length, 0) }));
+  const perSize = per.reduce((s, q) => s + q.n, 0);
+  const h = Math.max(...per.map(q => q.dirs.length)) * big, w = maxCols * big;
   const what = clips.length ? 'animation' : splitting() ? 'object' : 'still model';
-  let html = `<b>${dirs.length}</b> direction${dirs.length > 1 ? 's' : ''} × <b>${es.length}</b> ${what}${es.length > 1 ? 's' : ''}` +
-    (clips.length ? ` × <b>${o.frames}</b> frames` : '') + ` = <b>${perSize}</b> image${perSize > 1 ? 's' : ''} per size`;
-  html += `<br>Sizes: ${o.sizes.length ? o.sizes.map(s => `<b>${s}px</b>`).join(', ') : '<span class="warn">pick at least one</span>'}`;
-  if (big) html += ` · largest sheet ${w}×${h}px`;
+  let html;
+  if (views.length > 1) {
+    html = `<b>${views.length}</b> views × <b>${es.length}</b> ${what}${es.length > 1 ? 's' : ''}` + (clips.length ? ` × <b>${o.frames}</b> frames` : '') +
+      ` = <b>${perSize}</b> images per size<br>` +
+      per.map(q => `${VIEWS[q.v].label}: ${q.dirs.length} dir${q.dirs.length > 1 ? 's' : ''}, ${o.pitch[q.v]}°`).join(' · ');
+  } else {
+    const d = per[0].dirs.length;
+    html = `<b>${d}</b> direction${d > 1 ? 's' : ''} × <b>${es.length}</b> ${what}${es.length > 1 ? 's' : ''}` +
+      (clips.length ? ` × <b>${o.frames}</b> frames` : '') + ` = <b>${perSize}</b> image${perSize > 1 ? 's' : ''} per size`;
+  }
+  html += `<br>Sizes: ${o.sizes.length ? o.sizes.map(z => `<b>${z}px</b>`).join(', ') : '<span class="warn">pick at least one</span>'}`;
+  if (big) html += ` · largest sheet ${w}×${h}px · <b>${perSize * o.sizes.length}</b> images in total`;
   if (w > 8192 || h > 8192) html += `<br><span class="warn">⚠ Over 8192px — too big for many GPUs and Unity's default import. Use fewer frames or a smaller size.</span>`;
   if (!es.length) html += `<br><span class="warn">Pick at least one ${clips.length ? 'animation' : 'object'}.</span>`;
-  html += `<br>Zip: PNG sheets, Godot .tres, Unity .meta, TexturePacker JSON, README.`;
+  html += `<br>Zip: PNG sheets, Godot .tres, Unity .meta, TexturePacker JSON, README${views.length > 1 ? ' — per view folder' : ''}.`;
   $('spSummary').innerHTML = html;
+  $('spGo').textContent = views.length > 1 ? `Render ${views.length} views & download` : 'Render & download';
   $('spGo').disabled = busy || !o.sizes.length || !es.length || w > 16384 || h > 16384;
 }
 
@@ -967,13 +995,27 @@ function schedulePreview() {
   previewTimer = setTimeout(() => { if (!$('spriteDlg').hidden && !busy) renderPreview(); }, 120);
 }
 
+function packReadme(base, views, sizes) {
+  return `MeshForge sprite asset pack — ${base}
+${'='.repeat(40)}
+
+${views.map(v => `${FOLDER[v]}/   ${VIEWS[v].label}: ${dirsOf(v).join(', ')} · camera tilt ${o.pitch[v]}°`).join('\n')}
+
+Every view folder has the same layout (<size>px/ folders with PNG sheets, Godot .tres,
+Unity .meta and TexturePacker JSON) and its own README with engine import steps.
+Frame sizes: ${sizes.map(z => z + 'px').join(', ')}. All views share the model's scale settings,
+but each view is framed on its own, so pivots can differ between views (see each sprites.json).
+`;
+}
+
 async function renderAll() {
-  const es = entries(), dirs = dirList(), sizes = [...o.sizes].sort((a, b) => a - b);
-  const base = modelSlug(), rootDir = `${base}_sprites`;
-  const total = sizes.length * es.reduce((s, e) => s + e.frames * dirs.length, 0);
+  const es = entries(), sizes = [...o.sizes].sort((a, b) => a - b), views = packViews(), multi = views.length > 1;
+  const base = modelSlug(), rootDir = `${base}_sprites`, editing = o.view;
+  const total = views.reduce((s, v) => s + sizes.length * es.reduce((a, e) => a + e.frames * dirsOf(v).length, 0), 0);
   let done = 0;
   busy = true; cancelled = false;
   clearInterval(playTimer);
+  $('spriteBox').classList.add('busy');
   $('spProgress').hidden = false;
   $('spGo').disabled = true;
   $('spCancel').textContent = 'Stop';
@@ -981,77 +1023,90 @@ async function renderAll() {
   const st = getStage(), poser = makePoser(o.inPlace && clips.length > 0);
   swapMaterials(o.shade, es.map(e => e.subj));
   try {
-    const frames = framesFor(es, poser);
-    const godotFolder = ($('spGodotPath').value.trim() || `res://sprites/${base}/`).replace(/\/?$/, '/');
-    store.set('spritesGodotRoot', godotFolder.replace(`${base}/`, ''));
-    const metaSheets = es.map(e => ({
-      name: e.name, frames: e.frames, loop: e.frames > 1,
-      fps: e.clip ? +(e.frames / (e.clip.duration || 1)).toFixed(2) : 1,
-      pivot: { x: 0.5, y: +frames.get(e.subj).pivot.y.toFixed(4) }, files: {},
-    }));
-    for (const cell of sizes) {
-      const ss = superSample(cell), sheets = [], canvases = [];
-      for (const [ei, e] of es.entries()) {
-        const times = frameTimes(e.clip, e.frames), f = frames.get(e.subj);
-        const cv = document.createElement('canvas');
-        cv.width = times.length * cell; cv.height = dirs.length * cell;
-        const g = cv.getContext('2d', { willReadFrequently: true });
-        const cells = [];
-        for (const [row, dir] of dirs.entries()) {
-          for (const [col, t] of times.entries()) {
-            if (cancelled) throw new Error('cancelled');
-            poser.pose(e.subj, e.clip, t);
-            aim(st, f);
-            drawCell(g, renderDir(st, e.subj, YAW[dir], cell * ss), col * cell, row * cell, cell);
-            cells.push({ name: frameName(base, e, dir, col), x: col * cell, y: row * cell });
-            done++;
-            if (done % 2 === 0) {
-              $('spBarFill').style.width = `${(100 * done / total).toFixed(1)}%`;
-              $('spProgText').textContent = `Rendering ${done} / ${total} · ${cell}px`;
-              await new Promise(r => setTimeout(r));  // let the page breathe
+    const godotRoot = ($('spGodotPath').value.trim() || `res://sprites/${base}/`).replace(/\/?$/, '/');
+    store.set('spritesGodotRoot', godotRoot.replace(`${base}/`, ''));
+    const viewMeta = {};
+    for (const v of views) {
+      o.view = v;  // directions, tilt and framing follow this view (restored in finally)
+      const dirs = dirList(), frames = framesFor(es, poser);
+      const vdir = multi ? `${rootDir}/${FOLDER[v]}` : rootDir;
+      const godotFolder = multi ? `${godotRoot}${FOLDER[v]}/` : godotRoot;
+      const metaSheets = es.map(e => ({
+        name: e.name, frames: e.frames, loop: e.frames > 1,
+        fps: e.clip ? +(e.frames / (e.clip.duration || 1)).toFixed(2) : 1,
+        pivot: { x: 0.5, y: +frames.get(e.subj).pivot.y.toFixed(4) }, files: {},
+      }));
+      for (const cell of sizes) {
+        const ss = superSample(cell), sheets = [], canvases = [];
+        for (const [ei, e] of es.entries()) {
+          const times = frameTimes(e.clip, e.frames), f = frames.get(e.subj);
+          const cv = document.createElement('canvas');
+          cv.width = times.length * cell; cv.height = dirs.length * cell;
+          const g = cv.getContext('2d', { willReadFrequently: true });
+          const cells = [];
+          for (const [row, dir] of dirs.entries()) {
+            for (const [col, t] of times.entries()) {
+              if (cancelled) throw new Error('cancelled');
+              poser.pose(e.subj, e.clip, t);
+              aim(st, f);
+              drawCell(g, renderDir(st, e.subj, YAW[dir], cell * ss), col * cell, row * cell, cell);
+              cells.push({ name: frameName(base, e, dir, col), x: col * cell, y: row * cell });
+              done++;
+              if (done % 2 === 0) {
+                $('spBarFill').style.width = `${(100 * done / total).toFixed(1)}%`;
+                $('spProgText').textContent = `Rendering ${done} / ${total} · ${multi ? VIEWS[v].label + ' · ' : ''}${cell}px`;
+                await new Promise(r => setTimeout(r));  // let the page breathe
+              }
             }
           }
+          canvases.push(cv);
+          sheets.push({ anim: e.name, file: `${base}_${e.name}.png`, cols: times.length, dirs, frames: cells,
+            loop: e.frames > 1, fps: metaSheets[ei].fps, canvas: cv, pivot: f.pivot });
         }
-        canvases.push(cv);
-        sheets.push({ anim: e.name, file: `${base}_${e.name}.png`, cols: times.length, dirs, frames: cells,
-          loop: e.frames > 1, fps: metaSheets[ei].fps, canvas: cv, pivot: f.pivot });
+        $('spProgText').textContent = `Finishing ${multi ? VIEWS[v].label + ' ' : ''}${cell}px sheets…`;
+        await new Promise(r => setTimeout(r));
+        postProcess(canvases, cell);
+        const dir = `${vdir}/${cell}px`;
+        for (const [ei, sh] of sheets.entries()) {
+          const blob = await new Promise(r => sh.canvas.toBlob(r, 'image/png'));
+          files[`${dir}/${sh.file}`] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }];
+          files[`${dir}/${base}_${sh.anim}.json`] = strToU8(texturePackerJson(sh.file, sh.canvas.width, sh.canvas.height, cell, sh.frames, sh.pivot));
+          files[`${dir}/${sh.file}.meta`] = strToU8(unityMeta(sh.canvas.height, cell, sh.frames, sh.pivot));
+          metaSheets[ei].files[cell] = `${cell}px/${sh.file}`;
+        }
+        files[`${dir}/${base}.tres`] = strToU8(godotTres(godotFolder.replace(/\/$/, '') + `/${cell}px/`, sheets, cell));
       }
-      $('spProgText').textContent = `Finishing ${cell}px sheets…`;
-      await new Promise(r => setTimeout(r));
-      postProcess(canvases, cell);
-      const dir = `${rootDir}/${cell}px`;
-      for (const [ei, sh] of sheets.entries()) {
-        const blob = await new Promise(r => sh.canvas.toBlob(r, 'image/png'));
-        files[`${dir}/${sh.file}`] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }];
-        files[`${dir}/${base}_${sh.anim}.json`] = strToU8(texturePackerJson(sh.file, sh.canvas.width, sh.canvas.height, cell, sh.frames, sh.pivot));
-        files[`${dir}/${sh.file}.meta`] = strToU8(unityMeta(sh.canvas.height, cell, sh.frames, sh.pivot));
-        metaSheets[ei].files[cell] = `${cell}px/${sh.file}`;
-      }
-      files[`${dir}/${base}.tres`] = strToU8(godotTres(godotFolder.replace(/\/$/, '') + `/${cell}px/`, sheets, cell));
+      const meta = {
+        generator: 'MeshForge', model: base, view: v, pitch: o.pitch[v], projection: 'orthographic',
+        directions: dirs, sizes, pixelArt: o.pixel, palette: o.pixel && +o.palette ? +o.palette : null, shading: o.shade,
+        scale: splitting() ? o.scaleMode : null, sheets: metaSheets,
+        godotFolder: godotFolder + '<size>px/',
+        layout: 'rows = directions (top to bottom, in "directions" order), columns = frames',
+      };
+      files[`${vdir}/sprites.json`] = strToU8(JSON.stringify(meta, null, 2));
+      files[`${vdir}/README.txt`] = strToU8(readme(meta));
+      viewMeta[FOLDER[v]] = meta;
     }
-    const meta = {
-      generator: 'MeshForge', model: base, view: o.view, pitch: o.pitch[o.view], projection: 'orthographic',
-      directions: dirs, sizes, pixelArt: o.pixel, palette: o.pixel && +o.palette ? +o.palette : null, shading: o.shade,
-      scale: splitting() ? o.scaleMode : null, sheets: metaSheets,
-      godotFolder: godotFolder + '<size>px/',
-      layout: 'rows = directions (top to bottom, in "directions" order), columns = frames',
-    };
-    files[`${rootDir}/sprites.json`] = strToU8(JSON.stringify(meta, null, 2));
-    files[`${rootDir}/README.txt`] = strToU8(readme(meta));
+    if (multi) {
+      files[`${rootDir}/sprites.json`] = strToU8(JSON.stringify({ generator: 'MeshForge', model: base, views: viewMeta }, null, 2));
+      files[`${rootDir}/README.txt`] = strToU8(packReadme(base, views, sizes));
+    }
     const zip = zipSync(files);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
-    a.download = `${base} - sprites.zip`;
+    a.download = `${base} - ${multi ? 'sprite pack' : 'sprites'}.zip`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 20000);
-    toast(`Sprites ready: ${total} image${total > 1 ? 's' : ''} across ${sizes.map(s => s + 'px').join(', ')}.`, 'ok');
+    toast(`Sprites ready: ${total} image${total > 1 ? 's' : ''}${multi ? ` in ${views.length} views` : ''} across ${sizes.map(z => z + 'px').join(', ')}.`, 'ok');
   } catch (e) {
     if (e.message !== 'cancelled') { console.error(e); toast('Sprite rendering failed: ' + (e.message || e)); }
     else toast('Sprite rendering stopped.', 'info');
   } finally {
+    o.view = editing;
     restoreMaterials();
     poser.restore();
     busy = false;
+    $('spriteBox').classList.remove('busy');
     $('spProgress').hidden = true;
     $('spCancel').textContent = 'Cancel';
     summary();
@@ -1114,6 +1169,13 @@ for (const id of ['spDirs', 'spFacing', 'spFrames', 'spInPlace', 'spShade', 'spP
     summary(); schedulePreview();
   });
 $('spSizes').addEventListener('change', () => { readForm(); summary(); schedulePreview(); });
+$('spPack').addEventListener('change', () => {
+  const ticked = [...document.querySelectorAll('#spPack input:checked')].map(c => c.value);
+  o.pack = ticked.length > 1 ? ticked : [];
+  // unticking down to one view that isn't the one being edited: switch to it
+  if (ticked.length === 1 && ticked[0] !== o.view) { readForm(); o.view = ticked[0]; buildForm(); schedulePreview(); }
+  savePrefs(); syncPackBoxes(); summary();
+});
 $('spAnims').addEventListener('change', () => { summary(); schedulePreview(); });
 $('spGo').onclick = () => { readForm(); renderAll(); };
 $('spCancel').onclick = closeSpriteDialog;

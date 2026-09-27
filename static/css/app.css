@@ -576,3 +576,5 @@ select.vbtn { width: auto; padding: 8px 10px; }
   flex: 1; min-width: 0; background: var(--panel); color: var(--text); border: 1px solid var(--border);
   border-radius: 5px; padding: 2px 5px; font-size: 11px; font-family: ui-monospace, Consolas, monospace;
 }
+#spPackHint { margin: -2px 0 8px 96px; line-height: 1.45; }
+#spriteBox.busy .spForm, #spriteBox.busy #spPreview { pointer-events: none; opacity: .55; }
