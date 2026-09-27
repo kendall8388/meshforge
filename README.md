@@ -57,17 +57,29 @@ turn any model into 2D sprites for Godot, Unity and other engines.
   and top-down / isometric add a single-view option for props. When a model
   holds several separate objects (e.g. four loot piles in one generation),
   MeshForge finds them and renders each as its own sprite: rename or skip
-  them in the preview, and keep their relative sizes or fit each to its cell.
+  them in the list, and keep their relative sizes or fit each to its cell.
+- **Multi-model packs:** "+ Add models from library" puts other models in
+  the same zip, rendered with the same settings and one consistent scale
+  (every model normalised, with a per-model "size ×" to set relative sizes).
+  Characters and props can share a pack.
 - **Animation:** any of the model's clips (rig it first), 4–24 frames each,
   root motion removed so walk cycles stay in place. Framing is measured over
   every frame and direction, so the character never shifts or rescales and the
   feet sit on the same pixel.
 - **Output:** 64 / 128 / 256 / 512 px cells (any combination), lit, toon or
-  flat shading, optional pixel-art mode (hard edges, 8–64 colour palette,
-  outline), optional ground shadow. The zip holds one PNG per animation
-  (rows = directions, columns = frames), a Godot 4 `SpriteFrames` `.tres`,
-  pre-sliced Unity `.meta` files with pivots at the feet, TexturePacker JSON,
-  and a README with import steps.
+  flat shading, optional pixel-art mode (hard edges, 8–64 colours shared by
+  the whole pack, outline), optional ground shadow. Grid sheets (rows =
+  directions, columns = frames) or a **packed atlas** (trimmed frames with
+  offsets kept, so pivots don't move). Every zip has a Godot 4 `SpriteFrames`
+  `.tres`, pre-sliced Unity `.meta` files with pivots at the feet,
+  TexturePacker JSON, sprites.json and a README with import steps.
+- **Extras:** **normal maps** for 2D lighting (wired in as Unity's
+  `_NormalMap` and a Godot `CanvasTexture`), **collision shapes** traced from
+  the silhouettes (Unity custom physics shapes, Godot
+  `ConvexPolygonShape2D`, outlines in sprites.json), **colour variants**
+  (hue / saturation / lightness, optionally only for colours near a picked
+  one, e.g. gold → silver while gems stay put) and a **preview image** of the
+  whole pack for store pages.
 
 **Exports and captures** (⬇ Downloads menu, converted in the browser, free):
 OBJ (current pose), USDZ for AR Quick Look on iPhone/iPad, **STL for 3D
@@ -138,7 +150,11 @@ static/js/          ES modules, no build step:
   anim.js editor.js animation playback and the animation editor
   actions.js        rig / remesh / retexture dialogs
   export.js         OBJ / USDZ / print STL exports, snapshot, turntable video
-  sprites.js        sprite sheet renderer (views, pixel art, Godot / Unity / JSON output)
+  sprites.js        sprite sheet dialog + render pipeline (packs, variants, layout, zip)
+  sprite-opts.js    sprite views, directions, saved settings
+  sprite-render.js  posing, framing, object splitting, off-screen render stage
+  sprite-post.js    pixel art, normal maps, recolouring, collision tracing, atlas packing
+  sprite-formats.js Godot / Unity / TexturePacker / README / preview-image writers
   header.js viewerui.js  theme, balance, viewer toolbar
 ```
 

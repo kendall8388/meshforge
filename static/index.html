@@ -339,14 +339,34 @@
         </div>
         <div class="spRow"><span>Padding</span><input type="range" id="spPad" min="0" max="20" step="1" value="6"><output id="spPadVal"></output></div>
         <label class="opt"><input type="checkbox" id="spShadow"> Ground shadow</label>
+        <div class="spRow"><span>Layout</span>
+          <select id="spLayout"><option value="grid">Grid sheets — one per sheet</option><option value="atlas">Packed atlas — trimmed, fewer textures</option></select>
+        </div>
+        <div class="spRow"><span>Extras</span>
+          <div class="spSizes">
+            <label title="A matching normal-map image for 2D lighting"><input type="checkbox" id="spNormals"> Normal maps</label>
+            <label title="Outline shapes for physics, traced from each sprite"><input type="checkbox" id="spCollision"> Collision</label>
+            <label title="One overview image of everything in the zip"><input type="checkbox" id="spPrevImg"> Preview image</label>
+          </div>
+        </div>
+        <div class="spRow"><span>Name</span><input type="text" id="spName" spellcheck="false" aria-label="Pack name"></div>
         <div class="spRow"><span>Godot folder</span><input type="text" id="spGodotPath" spellcheck="false"></div>
+        <div class="spSec">Colour variants <span class="hint">recoloured copies of every sheet</span></div>
+        <div id="spVariants"></div>
+        <button id="spAddVariant" class="spMini">+ Add colour variant</button>
       </div>
       <div class="spPreviewCol">
         <div class="spSec">Preview <span class="hint" id="spPrevHint">first frame per direction · click one to play it</span></div>
         <div id="spPreview"></div>
         <div id="spPlayer"><canvas id="spPlayCanvas" width="160" height="160"></canvas><div class="hint" id="spPlayLabel"></div></div>
+        <div id="spVarStrip"></div>
         <div id="spSummary"></div>
       </div>
+    </div>
+    <div id="spPicker" hidden>
+      <div class="spPickHead"><b>Add models from your library</b> <span class="hint">rendered with the same view, sizes and settings</span></div>
+      <div id="spPickGrid"></div>
+      <div class="spPickFoot"><button id="spPickCancel">Cancel</button><button id="spPickAdd" disabled>Add</button></div>
     </div>
     <div class="spFoot">
       <div id="spProgress" hidden><div class="spBar"><div id="spBarFill"></div></div><span id="spProgText"></span></div>
