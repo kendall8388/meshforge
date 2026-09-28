@@ -73,6 +73,16 @@ turn any model into 2D sprites for Godot, Unity and other engines.
   root motion removed so walk cycles stay in place. Framing is measured over
   every frame and direction, so the character never shifts or rescales and the
   feet sit on the same pixel.
+- **Bring animations in:** "+ Add animations" under a rigged model's sheets
+  adds clips from the model's own extra files (Meshy's bonus walk / run),
+  your other rigged models, the saved clip library, or a **GLB / glTF / FBX
+  from your computer** — e.g. Mixamo downloads, straight in, no Blender.
+  Clips made for a different skeleton (another rig, Mixamo, Unreal, Blender
+  Rigify, VRM) are **retargeted**: bones are matched by role, the limbs are
+  lined up with the source's rest pose (T-pose vs A-pose), and hip motion is
+  scaled to the leg length. Added clips are sized and grounded like the
+  model's own animation, so every sheet in a pack shares one scale and floor.
+  Retargeted sheets are marked ↺ in the list.
 - **Safety rails:** renders that would need more memory than a browser tab
   can hold (or images over 16384px) are blocked up front with a suggestion;
   a lost GPU context stops cleanly with an explanation and recovers on the
@@ -159,6 +169,7 @@ static/js/          ES modules, no build step:
   generate.js       input (image / batch / extra views / text concepts), model picker, cost
   library.js        library list, rename, downloads, import
   anim.js editor.js animation playback and the animation editor
+  anim-import.js    loading GLB / FBX animations, bone matching and retargeting
   actions.js        rig / remesh / retexture dialogs
   export.js         OBJ / USDZ / print STL exports, snapshot, turntable video
   sprites.js        sprite sheet dialog + render pipeline (packs, variants, layout, zip)
@@ -235,10 +246,11 @@ static/js/          ES modules, no build step:
   the same canonical skeleton, so a clip bought once replays on ALL your
   rigged characters. In the editor: 💾 saves the playing clip server-side
   (`data/clips/`), and any saved clip can be applied to whatever rigged model
-  is in the viewer. "📂 Import clips from a .glb" pulls animations out of any
-  GLB file — including Mixamo clips converted via Blender (thousands, free)
-  and CC0 packs. A bone-match check warns before applying a clip whose
-  skeleton doesn't fit.
+  is in the viewer. "📂 Import clips from a GLB / FBX file" pulls animations
+  out of any GLB, glTF or FBX — Mixamo downloads (thousands, free) and CC0
+  packs work directly: clips for a different skeleton are retargeted to the
+  rig. If the skeletons can't be matched, a bone-name check warns before
+  applying the clip as it is.
 - **Map inspector:** the 🗺 Maps button lists every texture map on the
   displayed model with a live thumbnail and resolution — click a thumbnail
   to examine it full-size, untick a map to toggle it off, and drag its

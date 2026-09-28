@@ -196,8 +196,8 @@
     <div class="epSec">Clip library (reusable across rigged models)</div>
     <button class="epBtn" id="epSaveLib">💾 Save playing clip to library</button>
     <div id="epLib"></div>
-    <button class="epBtn" id="epImportClips">📂 Import clips from a .glb file…</button>
-    <input type="file" id="clipGlbInput" accept=".glb" hidden>
+    <button class="epBtn" id="epImportClips">📂 Import clips from a GLB / FBX file…</button>
+    <input type="file" id="clipGlbInput" accept=".glb,.gltf,.fbx" hidden>
     <div class="epSec">Export</div>
     <button class="epBtn" id="epExport">⬇ Export GLB with edited clips</button>
   </div>
@@ -379,6 +379,15 @@
       <div class="spPickHead"><b>Add models from your library</b> <span class="hint">rendered with the same view, sizes and settings</span></div>
       <div id="spPickGrid"></div>
       <div class="spPickFoot"><button id="spPickCancel">Cancel</button><button id="spPickAdd" disabled>Add</button></div>
+    </div>
+    <div id="spAnimPicker" class="spOverlay" hidden>
+      <div class="spPickHead"><b>Add animations to <span id="spAnimFor"></span></b>
+        <span class="hint">clips made for a different skeleton (another rig, Mixamo, Unreal, Blender…) are retargeted to this one</span></div>
+      <div id="spAnimList"></div>
+      <div class="spPickFoot">
+        <label class="spFileBtn" title="GLB, glTF or FBX — e.g. animations downloaded from Mixamo">From a file…<input type="file" id="spAnimFile" accept=".glb,.gltf,.fbx" multiple hidden></label>
+        <span class="spGrow"></span><button id="spAnimCancel">Cancel</button><button id="spAnimAdd" disabled>Add</button>
+      </div>
     </div>
     <div class="spFoot">
       <div id="spProgress" hidden><div class="spBar"><div id="spBarFill"></div></div><span id="spProgText"></span></div>

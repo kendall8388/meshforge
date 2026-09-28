@@ -7,6 +7,7 @@ import { applyPBRExtras, buildMapsPanel, updateStats } from './inspect.js';
 import { playClip } from './anim.js';
 import { collectMorphs, refreshAnimSel, resetEditor } from './editor.js';
 import { closeModal } from './actions.js';
+import { rememberRest } from './anim-import.js';
 
 // Free the GPU buffers/textures of a model we're done with — without this,
 // browsing the library leaks every model ever viewed into VRAM.
@@ -61,6 +62,7 @@ function showModel(url, onReady, job) {
     setBanner(null, null);
     if (S.currentModel) { scene.remove(S.currentModel); disposeModel(S.currentModel); }
     S.currentModel = gltf.scene;
+    rememberRest(S.currentModel);  // before any clip plays: retargeting needs the rest pose
     // normalize: center + scale to ~1.5 units
     const box = new THREE.Box3().setFromObject(S.currentModel);
     const sizeV = box.getSize(new THREE.Vector3());

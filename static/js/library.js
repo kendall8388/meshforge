@@ -321,4 +321,4 @@ async function captureThumbnail(jobId) {
   if (res.ok) refreshJobs();
 }
 
-export { downloadName, jobsById, refreshJobs };
+export { downloadName, fileBase, jobsById, refreshJobs };

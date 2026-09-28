@@ -7,7 +7,9 @@ import { S } from './state.js';
 import { $, esc, store, toast } from './util.js';
 import { loader } from './viewer.js';
 import { modelLoading } from './model.js';
-import { jobsById, refreshJobs } from './library.js';
+import { fileBase, jobsById, refreshJobs } from './library.js';
+import { refreshAnimSel } from './editor.js';
+import { clipFromSaved, clipLabel, fitClip, fitSavedClip, loadAnimationSource, rememberRest, usableClips } from './anim-import.js';
 import {
   ANGLE, FOLDER, VIEWS, YAW, clipNames, dirList, dirsOf, loadPrefs, o, packViews, pitchHint, savePrefs, slug,
 } from './sprite-opts.js';
@@ -65,6 +67,7 @@ function liveModelOk() {
 function makeModel({ jobId, root, live, clips = [], mixer = null }) {
   const m = { jobId, root, live, clips, mixer, slug: jobSlug(jobsById[jobId]), scale: 1, split: o.split, objects: [], items: [] };
   m.unit = 1 / diagOf(root);  // pack units: every model's diagonal = 1 × its size setting
+  root.traverse(x => { if (x.isBone) m.rigged = true; });
   m.names = clipNames(clips);
   if (!clips.length) m.objects = splitObjects(root);
   buildItems(m);
@@ -135,6 +138,7 @@ async function addModels(ids) {
     try {
       const gltf = await loader.loadAsync(`/api/jobs/${id}/file/${j.files.glb}`);
       const root = gltf.scene;
+      rememberRest(root);
       root.updateMatrixWorld(true);
       root.traverse(x => { if (x.isMesh) x.castShadow = true; });
       const clips = gltf.animations || [];
@@ -252,12 +256,14 @@ function buildModelList() {
         `<button data-split="objects" class="${m.split === 'objects' ? 'on' : ''}">${m.objects.length} separate objects</button></div>`;
     }
     if (!m.clips.length && m.objects.length <= 1 && !multi) {
-      html += '<div class="hint">A still model: each direction gets one frame. (Rig it with 🦴 Rig / Animate to render walk cycles and other animations.)</div>';
+      html += m.rigged ? '<div class="hint">Rigged, but no animations yet — add some to render walk cycles and more.</div>'
+        : '<div class="hint">A still model: each direction gets one frame. (Rig it with 🦴 Rig / Animate to render walk cycles and other animations.)</div>';
     } else {
       html += '<div class="spItems">' + m.items.map(it => `<label class="spItem"><input type="checkbox" data-key="${it.key}" ${it.on ? 'checked' : ''}>` +
         `<input type="text" class="spIName" data-key="${it.key}" value="${esc(it.name)}" spellcheck="false" aria-label="Sheet name">` +
-        (it.clip ? `<span class="hint">${(it.clip.duration || 0).toFixed(1)}s</span>` : '') + '</label>').join('') + '</div>';
+        (it.clip ? `<span class="hint" title="${esc(fitNotes.get(it.clip) || '')}">${(it.clip.duration || 0).toFixed(1)}s${fitNotes.has(it.clip) ? ' ↺' : ''}</span>` : '') + '</label>').join('') + '</div>';
     }
+    if (m.rigged) html += m.animBusy ? '<div class="hint spAnimBusy">Adding animations…</div>' : '<button class="spMini spAddAnim">+ Add animations</button>';
     html += '</div>';
   });
   html += '<button id="spAddModels" class="spMini">+ Add models from library</button>';
@@ -316,6 +322,143 @@ function openPicker() {
   $('spPickAdd').disabled = true;
   $('spPickAdd').textContent = 'Add';
   $('spPicker').hidden = false;
+}
+
+// ---------- animation picker ----------
+// Animations for a rigged model: its own extra files (Meshy's bonus walk / run), other rigs'
+// animations, saved clips, or a GLB / FBX from disk. Other skeletons are retargeted.
+let animTarget = null, animChoices = [];
+const fitNotes = new WeakMap();  // clip -> how it was fitted, shown on hover
+// A rig job's animation files, one per animation: the armature-only GLB when there is one
+// (smallest), else the GLB, else the FBX. For the model itself, the clip it loaded with is left out.
+const animRank = f => (/_armature\.glb$/i.test(f) ? 0 : /\.glb$/i.test(f) ? 1 : 2);
+function animFilesOf(j, own) {
+  const main = j.model === 'meshy-rig-anim' ? 'animations_0_animation' : 'rigged_character';
+  const groups = new Map();
+  for (const [key, file] of Object.entries(j.files || {})) {
+    if (!/\.(glb|fbx)$/i.test(file)) continue;
+    const base = (key === 'glb' ? main : key.replace(/_\d+$/, '').replace(/_armature$/, '')).replace(/^(animations_\d+).*/, '$1_animation');
+    if (!/^(animations_\d+_animation$|basic_animations_)/.test(base) || (own && base === main)) continue;
+    const g = groups.get(base);
+    if (!g || animRank(file) < animRank(g.fname)) groups.set(base, { base, fname: file });
+  }
+  return [...groups.values()].map(g => ({
+    kind: 'url', url: `/api/jobs/${j.id}/file/${g.fname}`, fname: g.fname, label: fileBase(g.base, j),
+    note: g.fname.split('.').pop().toUpperCase(),
+  }));
+}
+function openAnimPicker(m) {
+  if (busy || m.animBusy) return;
+  animTarget = m;
+  $('spAnimFor').textContent = m.slug;
+  const groups = [];
+  const own = jobsById[m.jobId];
+  if (own) groups.push(['This model', animFilesOf(own, true)]);
+  const rigs = Object.values(jobsById).filter(j => j.id !== m.jobId && j.status === 'done' && /^meshy-rig/.test(j.model || ''))
+    .sort((a, b) => b.created_at - a.created_at);
+  for (const j of rigs) groups.push([`From ${j.name || j.original_name || j.id}`, animFilesOf(j, false)]);
+  const render = saved => {
+    const ticked = new Set([...$('spAnimList').querySelectorAll('input:checked')].map(c => c.dataset.i));
+    const all = saved?.length ? [...groups, ['Saved clips', saved]] : groups;
+    animChoices = all.flatMap(([, list]) => list);
+    let i = 0, html = '';
+    for (const [title, list] of all) {
+      if (!list.length) continue;
+      html += `<div class="spAnimGroup">${esc(title)}</div>` + list.map(c => {
+        const k = String(i++);
+        return `<label class="spAnimRow"><input type="checkbox" data-i="${k}" ${ticked.has(k) ? 'checked' : ''}>` +
+          `<span>${esc(c.label)}</span><span class="hint">${esc(c.note || '')}</span></label>`;
+      }).join('');
+    }
+    $('spAnimList').innerHTML = html ||
+      '<div class="hint">No animations in your library yet. Load one from your computer — a GLB, glTF or FBX (Mixamo downloads work).</div>';
+    syncAnimAdd();
+  };
+  $('spAnimList').innerHTML = '';
+  render(null);
+  fetch('/api/clips').then(r => (r.ok ? r.json() : [])).then(list => {
+    if (animTarget !== m || $('spAnimPicker').hidden) return;
+    render(list.map(c => ({ kind: 'saved', id: c.id, label: c.name, note: c.duration ? `${(+c.duration).toFixed(1)}s` : '' })));
+  }).catch(() => {});
+  $('spAnimPicker').hidden = false;
+}
+function syncAnimAdd() {
+  const n = $('spAnimList').querySelectorAll('input:checked').length;
+  $('spAnimAdd').disabled = !n;
+  $('spAnimAdd').textContent = n ? `Add ${n} animation${n > 1 ? 's' : ''}` : 'Add';
+}
+function disposeSource(s) {
+  s.root.traverse(x => {
+    x.geometry?.dispose();
+    for (const mat of Array.isArray(x.material) ? x.material : x.material ? [x.material] : []) {
+      for (const v of Object.values(mat)) if (v?.isTexture) { v.source?.data?.close?.(); v.dispose(); }
+      mat.dispose();
+    }
+  });
+}
+async function addAnimations(m, sources) {
+  m.animBusy = true;
+  buildModelList();
+  const notes = [], before = new Set(m.items.map(i => i.key));
+  let added = 0, failed = 0;
+  m.animSrc ||= new Set();
+  for (const src of sources) {
+    const key = src.kind === 'url' ? src.url : src.kind === 'saved' ? `clip:${src.id}` : null;
+    if (key && m.animSrc.has(key)) { notes.push(`${src.label}: already added`); continue; }
+    try {
+      const fits = [];
+      if (src.kind === 'saved') {
+        const res = await fetch(`/api/clips/${src.id}`);
+        if (!res.ok) throw new Error('clip not found');
+        fits.push(fitSavedClip(m.root, clipFromSaved(await res.json())));
+      } else {
+        const fname = src.kind === 'file' ? src.blob.name : src.fname;
+        const s = await loadAnimationSource(src.kind === 'file' ? src.blob : src.url, fname);
+        try {
+          const clips = usableClips(s.clips);
+          if (!clips.length) {
+            let bones = false;
+            s.root.traverse(x => { if (x.isBone) bones = true; });
+            throw new Error(bones ? 'no animations in this file' : 'no animations or skeleton in this file — it is a plain model');
+          }
+          for (const c of clips) {
+            const f = fitClip(m.root, s, c, m.clips);
+            f.clip.name = clips.length === 1 && src.kind === 'url' ? src.label.replace(/^(Bonus|Clip):\s*/, '') : clipLabel(c.name, fname);
+            fits.push(f);
+          }
+        } finally { disposeSource(s); }
+      }
+      for (const f of fits) {
+        if (f.mode === 'retargeted') fitNotes.set(f.clip, `Retargeted from another skeleton (${f.matched} of ${f.total} key bones matched)`);
+        if (f.mode === 'resized') fitNotes.set(f.clip, "Resized to match this model's own animation");
+        m.clips.push(f.clip);
+        added++;
+      }
+      if (key) m.animSrc.add(key);
+      const how = { exact: 'same rig', resized: 'same rig, resized to match', retargeted: 'retargeted', 'by-name': 'matched by bone names' }[fits[0].mode];
+      notes.push(`${src.label}: ${fits.length > 1 ? `${fits.length} clips, ` : ''}${how}`);
+    } catch (e) {
+      failed++;
+      notes.push(`${src.label}: ${e.message || e}`);
+    }
+    await pause();
+  }
+  m.animBusy = false;
+  if (added) {
+    if (!m.mixer) m.mixer = new THREE.AnimationMixer(m.root);
+    if (m.live && m.root === S.currentModel) {  // the viewer's animation bar gets them too
+      S.mixer = m.mixer;
+      S.animClips = m.clips;
+      document.getElementById('animBar').hidden = false;
+      refreshAnimSel(S.activeAction ? S.animClips.indexOf(S.activeAction.getClip()) : -1);
+    }
+    m.names = clipNames(m.clips);
+    buildItems(m);
+    for (const it of m.items) if (!before.has(it.key)) it.on = true;
+    clearMeasureCache();
+  }
+  if (!$('spriteDlg').hidden) { buildModelList(); summary(); if (added) schedulePreview(); }
+  toast(`${added ? `Added ${added} animation${added > 1 ? 's' : ''}` : 'No animations added'} — ${notes.join(' · ')}`, failed ? 'error' : 'info');
 }
 
 // ---------- summary ----------
@@ -720,6 +863,7 @@ function openSpriteDialog() {
   buildModelList();
   renderVariants();
   $('spPicker').hidden = true;
+  $('spAnimPicker').hidden = true;
   $('spriteDlg').hidden = false;
   summary();
   renderPreview();
@@ -727,6 +871,7 @@ function openSpriteDialog() {
 function closeSpriteDialog() {
   if (busy) { cancelled = true; return; }
   if (!$('spPicker').hidden) { $('spPicker').hidden = true; return; }
+  if (!$('spAnimPicker').hidden) { $('spAnimPicker').hidden = true; return; }
   clearInterval(playTimer);
   $('spriteDlg').hidden = true;
   disposeStage();
@@ -787,6 +932,7 @@ $('spAnims').addEventListener('click', e => {
   if (t.id === 'spAddModels') { openPicker(); return; }
   const m = modelOf(t);
   if (!m) return;
+  if (t.closest('.spAddAnim')) { openAnimPicker(m); return; }
   if (t.closest('.spSplit button')) {
     m.split = t.closest('button').dataset.split;
     o.split = m.split; savePrefs();
@@ -855,7 +1001,25 @@ $('spPickAdd').onclick = () => {
   addModels(ids);
 };
 
-$('spGo').onclick = () => { readForm(); renderAll(); };
+// animation picker
+$('spAnimList').addEventListener('change', syncAnimAdd);
+$('spAnimCancel').onclick = () => { $('spAnimPicker').hidden = true; };
+$('spAnimAdd').onclick = () => {
+  const picks = [...$('spAnimList').querySelectorAll('input:checked')].map(c => animChoices[+c.dataset.i]).filter(Boolean);
+  $('spAnimPicker').hidden = true;
+  if (animTarget && picks.length) addAnimations(animTarget, picks);
+};
+$('spAnimFile').onchange = () => {
+  const files = [...$('spAnimFile').files];
+  $('spAnimFile').value = '';
+  $('spAnimPicker').hidden = true;
+  if (animTarget && files.length) addAnimations(animTarget, files.map(f => ({ kind: 'file', blob: f, label: f.name })));
+};
+
+$('spGo').onclick = () => {
+  if (models.some(m => m.animBusy)) { toast('Wait for the animations to finish loading.', 'info'); return; }
+  readForm(); renderAll();
+};
 $('spCancel').onclick = closeSpriteDialog;
 $('spClose').onclick = closeSpriteDialog;
 $('spriteDlg').addEventListener('click', e => { if (e.target.id === 'spriteDlg') closeSpriteDialog(); });

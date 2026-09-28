@@ -6,6 +6,7 @@ import { $, errText, esc, toast } from './util.js';
 import { animScrubEl, animTimeEl, camera, canvas, loader, scene, tc } from './viewer.js';
 import { playClip } from './anim.js';
 import { downloadName, jobsById } from './library.js';
+import { clipLabel, fitClip, loadAnimationSource, usableClips } from './anim-import.js';
 
 // ---------- animation editor ----------
 let skelHelper = null, selBone = null, boneBase = null, editKeys = [], customCount = 0;
@@ -448,15 +449,30 @@ $('epSaveLib').onclick = async () => {
 
 // -- import clips from any GLB (Mixamo-via-Blender, downloaded clip files, …) --
 $('epImportClips').onclick = () => $('clipGlbInput').click();
+// GLB / glTF / FBX: clips for another skeleton are retargeted to this rig; if the skeletons
+// can't be matched, the clip is applied by bone name as before
 $('clipGlbInput').onchange = async () => {
   const f = $('clipGlbInput').files[0];
   $('clipGlbInput').value = '';
-  if (!f) return;
-  const buf = await f.arrayBuffer();
-  loader.parse(buf, '', gltf => {
-    if (!gltf.animations || !gltf.animations.length) return toast('No animations in that GLB');
-    gltf.animations.forEach(c => addClipToModel(c));
-  }, err => toast('Could not read GLB: ' + (err && err.message || err)));
+  if (!f || !S.currentModel) return;
+  const model = S.currentModel;
+  let src;
+  try { src = await loadAnimationSource(f); } catch (err) { return toast(`Could not read ${f.name}: ${err.message || err}`); }
+  const clips = usableClips(src.clips);
+  if (!clips.length) return toast(`No animations in ${f.name}`);
+  if (S.currentModel !== model) return;
+  let retargeted = 0;
+  for (const c of clips) {
+    let clip = c;
+    try {
+      const fit = fitClip(model, src, c, S.animClips);
+      clip = fit.clip;
+      if (fit.mode !== 'exact') retargeted++;
+    } catch { /* fall back to matching bone names */ }
+    clip.name = clipLabel(c.name, f.name);
+    addClipToModel(clip);
+  }
+  if (retargeted) toast(`Retargeted ${retargeted} animation${retargeted > 1 ? 's' : ''} to this rig`, 'info');
 };
 $('epCapture').onclick = () => {
   const bones = getBones();
