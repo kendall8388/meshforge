@@ -5,6 +5,17 @@ problem, the resulting behavior and your checks; include screenshots for visual
 changes. The owner reviews changes to the official project. A pull request does
 not publish changes to the official Studio or run a paid provider job.
 
+Start with the [contribution hub](https://www.keyframe.it.com/contribute) or
+[open MeshForge starter tasks](https://github.com/kendall8388/meshforge/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22).
+Documentation, keyboard/accessibility reviews and small regression checks are
+welcome. Each starter issue names its starting files and acceptance checks.
+Leave a comment before starting to avoid overlapping work.
+
+The maintainer reviews contributor changes and passing automated checks are
+required for merges. Use an issue to agree on larger changes first. Merged work
+is credited in GitHub's public history; tell us if you want a specific name used
+in any additional release-note credit.
+
 Use Python 3.14 in a virtual environment and install `requirements.lock` with
 `pip install --require-hashes -r requirements.lock`. The app is served directly
 from `static/`; there is no frontend build step. Node.js 24 runs the JavaScript

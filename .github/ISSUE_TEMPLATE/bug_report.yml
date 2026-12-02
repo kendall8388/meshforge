@@ -1,0 +1,31 @@
+name: Report a bug
+description: Help us reproduce a problem with a small, public example.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for helping the pixels move. Use a small example you can share publicly, and leave out private artwork, provider keys and share-management keys. Report security vulnerabilities through the private reporting link."
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool?
+      options: [MeshForge local server, Browser viewer or tools, Remesher build, Documentation or setup]
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: What did you do?
+      description: List the steps, what happened and what you expected.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, operating system and version
+      placeholder: "For example: Chrome on Windows 11; live site or local checkout"
+  - type: textarea
+    id: example
+    attributes:
+      label: Small public example or screenshot
+      description: Optional. Confirm you can publish any file you attach.

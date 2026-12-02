@@ -4,9 +4,14 @@ An open-source, local image-to-3D studio: generate models with your own fal.ai
 account, then view, rig, animate, remesh and render sprite sheets in your browser.
 Without a provider key, the server runs in free mock mode with a bundled sample.
 
+[![MeshForge's bundled rigged orc walking in the real browser viewer](docs/media/meshforge-walk-preview.gif)](https://www.keyframe.it.com/meshforge)
+
 [Try the browser edition](https://www.keyframe.it.com/meshforge) ·
 [Keyframe.it Studio source](https://github.com/kendall8388/Keyframe-it) ·
 [Feature guide](docs/FEATURES.md)
+
+[Help build the tools](https://www.keyframe.it.com/contribute) ·
+[Small first tasks](https://github.com/kendall8388/meshforge/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)
 
 ## Run locally
 

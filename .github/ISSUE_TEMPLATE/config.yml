@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Find a small first contribution
+    url: https://www.keyframe.it.com/contribute
+    about: Browse starter tasks, setup instructions and contribution ideas.
+  - name: Send feedback without a GitHub issue
+    url: https://www.keyframe.it.com/feedback
+    about: Report a snag or ask a question through the Studio.
+  - name: Report a security vulnerability privately
+    url: https://github.com/kendall8388/meshforge/security/advisories/new
+    about: Keep security details and credentials out of public issues.
