@@ -58,6 +58,7 @@ $('editBtn').onclick = () => {
   p.hidden = !p.hidden;
   if (!p.hidden) {
     $('statsPanel').hidden = true;
+    $('rigPanel').hidden = true; $('aiPanel').hidden = true;
     const dur = S.activeAction ? S.activeAction.getClip().duration : 1;
     $('epOut').value = dur.toFixed(1);
     refreshLib();

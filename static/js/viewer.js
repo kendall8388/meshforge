@@ -124,6 +124,7 @@ const L_DEFAULTS = {
   key: 1.2, keyAz: 55, keyEl: 55, keyColor: '#ffffff',
   fill: 0.25, bg: 'auto', grid: true, spin: false,
   shading: 'original', shadows: true, tonemap: 'aces',
+  ao: true, aoStrength: 1.0,  // ambient occlusion (ao.js): contact shadows in creases, like Eevee
   view: 'shaded',        // 'shaded' | 'overlay' (wires over the model) | 'wire' (wires only, x-ray)
   wireLast: 'overlay',   // what the ▦ button turns on
   wireOpacity: 0.35,
@@ -240,9 +241,29 @@ function bgKey() {
 const BG_STOPS = { space: ['#141a28', '#0a0d13'], charcoal: ['#15181e', '#15181e'], light: ['#f2f4f8', '#c9ced8'], black: ['#000', '#000'] };
 const bgStops = () => BG_STOPS[bgKey()] || BG_STOPS.space;
 
+// ambient occlusion for the plain shaded view: loaded the first time it's needed
+let ao = null, aoState = 'off';  // off | loading | ready | failed
+function viewerAO() {
+  if (!L.ao || aoState === 'failed') return null;
+  if (aoState === 'off') {
+    aoState = 'loading';
+    import('./ao.js').then(m => {
+      ao = m.createAO(renderer, scene, camera, { quality: 'Medium', halfRes: true, smaa: true });
+      aoState = 'ready'; resize();
+    }).catch(e => { console.warn('Ambient occlusion unavailable:', e); aoState = 'failed'; });
+  }
+  return aoState === 'ready' ? ao : null;
+}
 function renderView() {
   const surf = S.currentModel && surfaceMats[L.surface];
-  if ((L.view === 'shaded' && !surf) || !S.currentModel) { renderer.render(scene, camera); return; }
+  if ((L.view === 'shaded' && !surf) || !S.currentModel) {
+    const a = S.currentModel && viewerAO();
+    if (a) {
+      try { a.render({ radius: 0.09, intensity: 3.2 * L.aoStrength }); return; } catch (e) { console.warn('AO render failed:', e); aoState = 'failed'; }
+    }
+    renderer.render(scene, camera);
+    return;
+  }
   const wireOnly = L.view === 'wire';
   // pass 1: the normal scene (without the model in wires-only mode). The model
   // stays in for other modes so its shadow is still cast.
@@ -266,7 +287,10 @@ function renderView() {
     }
     if (L.view !== 'shaded') {
       scene.overrideMaterial = wireMat;
-      renderer.render(scene, camera);
+      // a quad-remeshed model shows its quads, not the triangles they're stored as
+      const swaps = [];
+      S.currentModel.traverse(o => { const w = o.isMesh && quadWire(o); if (w) { swaps.push([o, o.geometry]); o.geometry = w; } });
+      try { renderer.render(scene, camera); } finally { swaps.forEach(([o, g]) => { o.geometry = g; }); }
     }
   } finally {
     renderer.autoClear = true;
@@ -274,6 +298,45 @@ function renderView() {
     scene.overrideMaterial = null;
     hidden.forEach(o => { o.visible = true; });
   }
+}
+// Wires for a mesh whose triangles come in quad pairs (2k, 2k+1; named "…_quads", made by the quad
+// remesh): the same vertex buffers (so skinning still applies) with an index of degenerate triangles
+// [a, b, b], one per quad edge, which wireframe draws as just that edge.
+const quadWires = new WeakMap();
+function quadWire(o) {
+  const g = o.geometry;
+  if (!/_quads$/.test(o.name || '') || !g?.index) return null;
+  if (quadWires.has(g)) return quadWires.get(g);
+  const ix = g.index.array, T = ix.length / 3, out = [];
+  const seen = new Set(), edge = (a, b) => { const k = a < b ? a * 4294967296 + b : b * 4294967296 + a; if (!seen.has(k)) { seen.add(k); out.push(a, b, b); } };
+  let paired = 0;
+  for (let t = 0; t < T; t += 2) {
+    const v = [ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]];
+    const w = t + 1 < T ? [ix[t * 3 + 3], ix[t * 3 + 4], ix[t * 3 + 5]] : null;
+    let diag = -1;
+    if (w) for (let k = 0; k < 3; k++) if (w.includes(v[k]) && w.includes(v[(k + 1) % 3])) { diag = k; break; }
+    if (diag < 0) {  // not a pair after all: plain triangles
+      edge(v[0], v[1]); edge(v[1], v[2]); edge(v[2], v[0]);
+      if (w) { edge(w[0], w[1]); edge(w[1], w[2]); edge(w[2], w[0]); }
+      continue;
+    }
+    paired++;
+    const a = v[diag], b = v[(diag + 1) % 3];
+    for (let k = 0; k < 3; k++) { const p = v[k], q = v[(k + 1) % 3]; if (!((p === a && q === b) || (p === b && q === a))) edge(p, q); }
+    for (let k = 0; k < 3; k++) { const p = w[k], q = w[(k + 1) % 3]; if (!((p === a && q === b) || (p === b && q === a))) edge(p, q); }
+  }
+  let wg = null;
+  if (paired > T / 4) {
+    wg = new THREE.BufferGeometry();
+    for (const [k, attr] of Object.entries(g.attributes)) wg.setAttribute(k, attr);
+    wg.morphAttributes = g.morphAttributes;
+    wg.morphTargetsRelative = g.morphTargetsRelative;
+    wg.setIndex(new THREE.BufferAttribute(g.attributes.position.count > 65535 ? Uint32Array.from(out) : Uint16Array.from(out), 1));
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    wg.boundingSphere = g.boundingSphere; wg.boundingBox = g.boundingBox;
+  }
+  quadWires.set(g, wg);
+  return wg;
 }
 function setView(v) {
   L.view = v;
@@ -316,6 +379,7 @@ function resize() {
   const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
   renderer.setSize(w, h, false); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   camera.aspect = w / h; camera.updateProjectionMatrix();
+  ao?.setSize(w, h, renderer.getPixelRatio());
 }
 new ResizeObserver(resize).observe(canvas.parentElement);
 resize();

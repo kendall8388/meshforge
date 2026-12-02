@@ -1,0 +1,39 @@
+--- a/xatlas.cpp	2026-10-04 22:43:43.183185324 +0000
++++ b/xatlas.cpp	2026-10-04 22:43:43.185205036 +0000
+@@ -34,6 +34,7 @@
+ Copyright (c) 2012 Brandon Pelfrey
+ */
+ #include "xatlas.h"
++#include <algorithm>
+ #ifndef XATLAS_C_API
+ #define XATLAS_C_API 0
+ #endif
+@@ -5152,6 +5153,7 @@
+ static uint32_t s_planarRegionsCurrentVertex;
+ #endif
+ 
++int g_xaPairFaces = 0;
+ struct PlanarCharts
+ {
+ 	PlanarCharts(AtlasData &data) : m_data(data), m_nextRegionFace(MemTag::SegmentAtlasPlanarRegions), m_faceToRegionId(MemTag::SegmentAtlasPlanarRegions) {}
+@@ -5203,7 +5205,9 @@
+ 						continue; // Already assigned.
+ 					if (m_data.isFaceInChart.get(oface))
+ 						continue; // Already in a chart.
+-					if (!equal(dot(m_data.faceNormals[face], m_data.faceNormals[oface]), 1.0f, kEpsilon))
++					// MeshForge: faces 2k and 2k+1 are the two halves of one quad; keep them in one region (and so
++					// in one chart) so the quad never straddles a UV seam
++					if (!(g_xaPairFaces && (oface >> 1) == (face >> 1)) && !equal(dot(m_data.faceNormals[face], m_data.faceNormals[oface]), 1.0f, kEpsilon))
+ 						continue; // Not coplanar.
+ 					const uint32_t next = m_nextRegionFace[face];
+ 					m_nextRegionFace[face] = oface;
+@@ -7663,6 +7667,9 @@
+ 		m_faceToSourceFaceMap.reserve(m_sourceMeshFaceGroups->faceCount(m_faceGroup));
+ 		for (MeshFaceGroups::Iterator it(m_sourceMeshFaceGroups, m_faceGroup); !it.isDone(); it.advance())
+ 			m_faceToSourceFaceMap.push_back(it.face());
++		// MeshForge: keep source order so quad halves (2k, 2k+1) stay next to each other
++		if (segment::g_xaPairFaces)
++			std::sort(m_faceToSourceFaceMap.data(), m_faceToSourceFaceMap.data() + m_faceToSourceFaceMap.size());
+ 		// Only initial meshes has ignored faces. The only flag we care about is HasNormals.
+ 		const uint32_t faceCount = m_faceToSourceFaceMap.size();
+ 		XA_DEBUG_ASSERT(faceCount > 0);

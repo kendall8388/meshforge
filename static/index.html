@@ -65,6 +65,7 @@
       </select>
     </div>
     <label class="opt"><input type="checkbox" id="conceptOptimize" checked> Optimize for 3D <span class="hint">(plain background, whole object)</span></label>
+    <label class="opt" title="Characters you'll rig and animate: arms away from the body and legs apart, so the skin doesn't fuse where it touches"><input type="checkbox" id="conceptRigReady"> Rig-ready pose <span class="hint">(characters: A-pose, arms away from the body)</span></label>
     <button id="conceptGo" class="btn2">Create images</button>
     <div id="conceptGrid"></div>
     <div class="hint" id="conceptHint">Pick an image to use it as the input, then generate the 3D model as usual.</div>
@@ -201,6 +202,111 @@
     <div class="epSec">Export</div>
     <button class="epBtn" id="epExport">⬇ Export GLB with edited clips</button>
   </div>
+  <div id="rigPanel" class="sidePanel" hidden>
+    <div class="epTitle">🦴 Rig it yourself <button id="rgClose" class="spClose" title="Close">✕</button></div>
+    <ol id="rgSteps" aria-label="Steps">
+      <li data-step="reduce" title="Lighten a heavy model first (free)">Reduce</li><li data-step="skeleton">Skeleton</li><li data-step="joints">Joints</li><li data-step="bind">Bind</li><li data-step="check">Check</li><li data-step="animate">Animate</li><li data-step="sprites" title="Turn it into sprite sheets">Sprites</li>
+    </ol>
+    <div id="rgStart">
+      <div class="epHint2">Free and done here: place a skeleton, drag its joints into place, then bind — skin weights are worked out automatically. Weapons and shields can get their own bone so they stay rigid.</div>
+      <div class="lrow"><span>Skeleton</span><select id="rgTemplate"></select></div>
+      <div class="lrow"><span>Faces</span><select id="rgFacing">
+        <option value="+z">the front of the grid (+Z)</option><option value="-z">the back (−Z)</option>
+        <option value="+x">the right (+X)</option><option value="-x">the left (−X)</option></select></div>
+      <label class="lrow" title="Finds each finger and the thumb (a mitten hand gets one bone for its fingers), so animations can open, curl and clench the hands"><span>Fingers</span><input type="checkbox" id="rgFingers" checked> bones for the fingers</label>
+      <div class="epHint2">Works best on a character standing in a T- or A-pose with its arms clear of the body (when making a character from text, tick <b>Rig-ready pose</b>).</div>
+      <div id="rgPolyHint" class="epHint2 rgWarn" hidden></div>
+      <button class="epBtn" id="rgPolyGo" hidden>Reduce to 40k triangles first (free)</button>
+      <button class="epBtn" id="rgPlace">Place skeleton</button>
+    </div>
+    <div id="rgJointsSec" hidden>
+      <div class="epSec">Joints <span class="epHint">click a dot, drag the arrows</span></div>
+      <button class="epBtn accent" id="rgMarkers" title="Click chin, groin, elbow, wrist and knee on a front view; every joint follows">📍 Place with markers (free, 5 clicks)</button>
+      <button class="epBtn" id="rgAiFit" title="Claude looks at the model from the front and side and places every joint (uses your Anthropic key, about $0.05)">✨ Place joints with AI</button>
+      <div class="epHint2" id="rgAiStatus"></div>
+      <label class="opt"><input type="checkbox" id="rgMirror" checked> Mirror left ↔ right</label>
+      <select id="rgJoint"></select>
+      <div class="epRow"><button class="epBtn" id="rgAddBone">+ Child bone</button><button class="epBtn" id="rgDelBone">Delete</button></div>
+      <div class="epSec">Arm stuck to the body? <span class="epHint">sleeve grown into a robe</span></div>
+      <div class="epHint2">Cuts the arm free along the crease, from the armpit down, and closes both sides — so it can be raised without dragging the body with it. Place the joints first.</div>
+      <div class="epRow"><button class="epBtn" id="rgFreeR" title="The character's right arm (on your left, seen from the front)">✂ Free right arm</button><button class="epBtn" id="rgFreeL" title="The character's left arm (on your right, seen from the front)">✂ Free left arm</button></div>
+      <div class="epHint2" id="rgFreeNote"></div>
+      <div class="epSec">Prop <span class="epHint">weapon, shield, lantern…</span></div>
+      <div class="epHint2">Pick the joint that holds it (a hand), paint over the prop, then make it a bone. It will move rigidly with the hand.</div>
+      <div class="lrow"><span>Name</span><input type="text" id="rgDPropName" value="axe" spellcheck="false"></div>
+      <div class="lrow"><span>Place</span><select id="rgDPropHold">
+        <option value="">Where it is (already in the hand)</option><option value="hang">Move into the hand, hanging (lantern, bag)</option></select></div>
+      <div class="epRow"><button class="epBtn" id="rgDPropSel">🖌 Paint prop</button><button class="epBtn" id="rgDPropClear">Clear</button></div>
+      <div id="rgDSelBox" hidden><div class="epHint2">Drag on the model to paint · Alt+drag erases · Shift+drag orbits <span id="rgDSelCount"></span></div></div>
+      <button class="epBtn" id="rgDPropMake">Make prop bone of the picked joint</button>
+      <div class="epSec">Brush</div>
+      <div class="lrow"><span>Size</span><input type="range" id="rgBrushR" min="0.005" max="0.25" step="0.005" value="0.04"></div>
+      <div class="lrow"><span>Weights</span><select id="rgMethod">
+        <option value="heat">Bone heat (like Blender)</option><option value="nearest">Nearest bone (quicker)</option></select></div>
+      <button class="epBtn accent" id="rgBind">✓ Bind skin (automatic weights)</button>
+      <button class="epBtn" id="rgRestart">Start over</button>
+    </div>
+    <div id="rgSkinSec" hidden>
+      <div class="epHint2" id="rgSummary"></div>
+      <button class="epBtn" id="rgTest">▶ Flex test (bends each limb in turn)</button>
+      <div class="epSec">Weight check</div>
+      <div class="epHint2" id="rgCheck"></div>
+      <div class="epRow"><button class="epBtn" id="rgCheckBtn">Check again</button><button class="epBtn accent" id="rgFix" hidden>Fix stray weights</button></div>
+      <div class="epHint2" id="rgStretch" hidden></div>
+      <div class="epRow" id="rgStretchRow" hidden><button class="epBtn" id="rgStretchShow">Show it</button><button class="epBtn accent" id="rgStretchFix">Smooth it</button></div>
+      <div class="epSec">Animate <span class="epHint">free, made for this rig</span></div>
+      <div class="lrow"><span>Motion</span><select id="rgMotion"><optgroup label="Cycles"><option value="walk">Walk</option><option value="run">Run</option><option value="idle">Idle</option></optgroup><optgroup label="Actions"><option value="punch">Punch</option><option value="swipe">Claw swipe</option><option value="kick">Kick</option><option value="hit">Hit reaction</option><option value="jump">Jump</option><option value="death">Death</option><option value="taunt">Taunt (flex)</option></optgroup></select></div>
+      <div class="lrow"><span>Speed</span><input type="range" id="rgMvSpeed" min="0.5" max="2" step="0.05" value="1"></div>
+      <div class="lrow" id="rgMvStrideRow"><span>Stride</span><input type="range" id="rgMvStride" min="0.3" max="1.6" step="0.05" value="1"></div>
+      <div class="lrow"><span id="rgMvArmsLabel">Arm swing</span><input type="range" id="rgMvArms" min="0" max="2" step="0.05" value="1"></div>
+      <div class="lrow" id="rgMvBounceRow"><span>Bounce</span><input type="range" id="rgMvBounce" min="0" max="2" step="0.05" value="1"></div>
+      <div class="lrow" id="rgMvTailRow"><span>Tail sway</span><input type="range" id="rgMvTail" min="0" max="2.5" step="0.05" value="1"></div>
+      <button class="epBtn" id="rgMotionGo">＋ Add this animation</button>
+      <div class="epHint2">Sliders update the animation live once it's added. It's an ordinary clip: trim it, retime it, or refine it with ✨ AI animate.</div>
+      <div class="epSec">Weights</div>
+      <div class="lrow"><span>Bone</span><select id="rgWBone"></select></div>
+      <label class="opt"><input type="checkbox" id="rgWView"> Show this bone's weights</label>
+      <label class="opt"><input type="checkbox" id="rgTint"> …over the texture</label>
+      <div class="epRow"><button class="epBtn" id="rgPaintAdd">Paint +</button><button class="epBtn" id="rgPaintSub">Paint −</button><button class="epBtn" id="rgPaintSmooth">Smooth</button></div>
+      <div class="lrow"><span>Brush size</span><input type="range" id="rgBrushR2" min="0.005" max="0.25" step="0.005" value="0.04"></div>
+      <div class="lrow"><span>Strength</span><input type="range" id="rgBrushK" min="0.05" max="1" step="0.05" value="0.4"></div>
+      <button class="epBtn" id="rgSummaryBtn">Which bone moves how much?</button>
+      <div class="epSec">Prop bone <span class="epHint">rigid weapon or shield</span></div>
+      <div class="epHint2">Pick the hand above as the bone, paint over the prop, then add the bone.</div>
+      <div class="lrow"><span>Name</span><input type="text" id="rgPropName" value="axe" spellcheck="false"></div>
+      <div class="epRow"><button class="epBtn" id="rgPropSel">🖌 Paint prop</button><button class="epBtn" id="rgPropClear">Clear</button></div>
+      <div id="rgSelBox" hidden><div class="epHint2">Drag on the model to paint · Alt+drag erases · Shift+drag orbits <span id="rgSelCount"></span></div></div>
+      <button class="epBtn" id="rgPropMake">Add prop bone</button>
+      <div class="epSec">Done</div>
+      <button class="epBtn accent" id="rgSave">💾 Save to library</button>
+      <button class="epBtn" id="rgRedo">Re-rig from scratch</button>
+    </div>
+  </div>
+  <div id="aiPanel" class="sidePanel" hidden>
+    <div class="epTitle">✨ Animate with AI <button id="aiClose" class="spClose" title="Close">✕</button></div>
+    <div class="epHint2">Describe a move and an AI model keyframes it on this rig. Refine it in plain words. Uses your own key.</div>
+    <div class="seg" id="aiProvider" role="radiogroup" aria-label="AI provider">
+      <button data-v="anthropic" class="on">Anthropic key</button><button data-v="fal">fal key</button>
+    </div>
+    <div id="aiAnthropicBox">
+      <input type="password" id="aiKey" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Anthropic API key">
+      <label class="opt"><input type="checkbox" id="aiRemember" checked> Remember on this device</label>
+      <div class="epHint2">🔒 Stays in this browser and goes straight to Anthropic (shared with Keyframe.it's AI tools). Set a spend limit at console.anthropic.com.</div>
+    </div>
+    <div id="aiFalBox" hidden><div class="epHint2" id="aiFalNote"></div></div>
+    <div class="lrow"><span>Model</span><select id="aiModel"></select></div>
+    <textarea id="aiPrompt" rows="3" placeholder="e.g. overhead axe chop: wind up for half a second, slam down, recover"></textarea>
+    <div id="aiChips"></div>
+    <label class="opt" title="The model looks at frames of its result and fixes what it sees; about twice the cost"><input type="checkbox" id="aiReview"> Self-check <span class="hint">(≈2× cost)</span></label>
+    <div class="epHint2" id="aiCost"></div>
+    <button class="epBtn accent" id="aiGo">✨ Animate</button>
+    <div id="aiRefineBox" hidden>
+      <input type="text" id="aiRefine" placeholder="e.g. raise the arm higher, snappier impact">
+      <button class="epBtn" id="aiRefineGo">Refine</button>
+    </div>
+    <div class="epHint2" id="aiStatus" role="status"></div>
+    <button class="epBtn" id="aiSave" hidden>💾 Save model with this animation</button>
+  </div>
   <div id="bottomBar">
     <div id="statusRow"><div id="viewerStatus" role="status"><div class="spinner"></div><span id="statusText"></span></div></div>
     <div id="animBar" hidden>
@@ -268,7 +374,9 @@
       <label><input type="checkbox" id="lp_grid" checked> Grid</label>
       <label><input type="checkbox" id="lp_spin"> Spin</label>
       <label><input type="checkbox" id="lp_shadows" checked> Shadows</label>
+      <label title="Soft contact shadows in creases and under armour, as Blender's Eevee renders them"><input type="checkbox" id="lp_ao" checked> Ambient occlusion</label>
     </div>
+    <div class="lrow"><span>AO strength</span><input type="range" id="lp_aoStrength" min="0" max="2" step="0.05" value="1"></div>
     <button id="lp_reset">Reset lighting</button>
   </div>
 </div>
@@ -351,6 +459,7 @@
         </div>
         <div class="spRow"><span>Padding</span><input type="range" id="spPad" min="0" max="20" step="1" value="6"><output id="spPadVal"></output></div>
         <label class="opt"><input type="checkbox" id="spShadow"> Ground shadow</label>
+        <label class="opt" title="Soft contact shadows in creases and under armour (lit shading; follows Lighting ▸ AO strength)"><input type="checkbox" id="spAO" checked> Ambient occlusion</label>
         <div class="spRow"><span>Layout</span>
           <select id="spLayout"><option value="grid">Grid sheets — one per sheet</option><option value="atlas">Packed atlas — trimmed, fewer textures</option></select>
         </div>

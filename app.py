@@ -9,22 +9,24 @@ generate for real; without it the app runs in MOCK mode with a sample model.
 """
 
 import json
+import os
 import re
 import threading
 import time
 import uuid
 from pathlib import Path
 
+from typing import Optional
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 BASE = Path(__file__).parent
 
 # --- tiny .env loader (no dependency) --------------------------------------
 env_file = BASE / ".env"
 if env_file.exists():
-    import os
     for line in env_file.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
@@ -33,7 +35,7 @@ if env_file.exists():
 
 import providers  # noqa: E402  (import after .env so FAL_KEY is visible)
 
-DATA = BASE / "data"
+DATA = Path(os.environ.get("MESHFORGE_DATA_DIR") or BASE / "data").resolve()
 JOBS_DIR = DATA / "jobs"
 JOBS_DIR.mkdir(parents=True, exist_ok=True)
 JOBS_FILE = DATA / "jobs.json"
@@ -86,13 +88,22 @@ for j in jobs.values():
 _save_jobs(jobs)
 
 app = FastAPI(title="MeshForge")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"], www_redirect=False)
 
 
 @app.middleware("http")
 async def revalidate_static(request, call_next):
     """The front end is plain ES modules served as-is: make the browser
     revalidate them (cheap 304s) so an update never runs against stale JS."""
+    if request.url.path.startswith("/api/"):
+        # A local server can spend the owner's provider credits. Reject browser
+        # calls from unrelated pages, including simple cross-origin form posts.
+        origin = request.headers.get("origin")
+        expected_origin = f"{request.url.scheme}://{request.headers.get('host', '')}"
+        if request.headers.get("sec-fetch-site") == "cross-site" or (origin is not None and origin != expected_origin):
+            return JSONResponse({"detail": "Use MeshForge from its own local page"}, status_code=403)
     response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
     if not request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-cache")
     return response
@@ -155,7 +166,20 @@ def config():
         ],
         "animations": providers.ANIMATIONS,
         "animations_full": providers.ANIMATIONS_FULL,
+        "llm_models": [{"id": k, "label": v} for k, v in providers.LLM_MODELS.items()],
     }
+
+
+@app.post("/api/llm")
+def llm(payload: dict):
+    """The AI animator's text model, through fal.ai with the server's key."""
+    try:
+        return providers.ask_llm(str(payload.get("model", "")), str(payload.get("system", "")),
+                                 str(payload.get("prompt", "")), int(payload.get("max_tokens") or 16000))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:  # noqa: BLE001 — surface fal's message to the page
+        raise HTTPException(502, str(e)[:500])
 
 
 _balance_cache = {"at": 0.0, "data": None}
@@ -172,15 +196,23 @@ def balance(refresh: bool = False):
 
 
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif")
+MAX_IMAGE_BYTES = 20 * 1024 * 1024
+MAX_MODEL_BYTES = 200 * 1024 * 1024
+MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024
+
+
+async def _read_upload(upload: UploadFile, limit: int, what: str) -> bytes:
+    data = await upload.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(400, f"{what} too large (max {limit // (1024 * 1024)} MB)")
+    return data
 
 
 async def _read_image(upload: UploadFile, what: str) -> tuple[bytes, str]:
     ext = Path(upload.filename or "upload.png").suffix.lower() or ".png"
     if ext not in IMAGE_EXTS:
         raise HTTPException(400, f"Unsupported {what} type '{ext}'")
-    data = await upload.read()
-    if len(data) > 20 * 1024 * 1024:
-        raise HTTPException(400, f"{what.capitalize()} too large (max 20 MB)")
+    data = await _read_upload(upload, MAX_IMAGE_BYTES, what.capitalize())
     return data, ext
 
 
@@ -419,39 +451,70 @@ def retry_job(job_id: str):
 
 
 @app.post("/api/import")
-async def import_model(model_file: UploadFile = File(...)):
-    """Add an existing .glb (e.g. a previously downloaded model) to the library."""
-    name = model_file.filename or "model.glb"
-    if not name.lower().endswith(".glb"):
+async def import_model(model_file: UploadFile = File(...), name: Optional[str] = Form(None),
+                       label: Optional[str] = Form(None), source_job: Optional[str] = Form(None)):
+    """Add an existing .glb (e.g. a previously downloaded model) to the library.
+    Also how MeshForge saves a model edited, rigged or animated in the browser: then `label`
+    is set (and optionally a display `name` and the `source_job` it came from)."""
+    fname = model_file.filename or "model.glb"
+    if not fname.lower().endswith(".glb"):
         raise HTTPException(400, "Only .glb files can be imported")
-    data = await model_file.read()
-    if len(data) > 200 * 1024 * 1024:
-        raise HTTPException(400, "File too large (max 200 MB)")
-    if not data.startswith(b"glTF"):
-        raise HTTPException(400, "Not a valid GLB file (bad magic bytes)")
+    data = await _read_upload(model_file, MAX_MODEL_BYTES, "Model")
+    _check_glb(data)
 
     job_id = uuid.uuid4().hex[:12]
     job_dir = JOBS_DIR / job_id
     job_dir.mkdir(parents=True)
     (job_dir / "model.glb").write_bytes(data)
+    edited = label is not None
+    display = re.sub(r"[\x00-\x1f]", "", name or "").strip()[:120]
 
     with _lock:
         jobs[job_id] = {
             "id": job_id,
             "status": "done",
-            "message": "Imported",
-            "model": "import",
-            "model_label": "Imported",
+            "message": "Saved" if edited else "Imported",
+            "model": "edit" if edited else "import",
+            "model_label": (label or "Edited in MeshForge")[:60] if edited else "Imported",
             "options": {},
             "input_image": None,
-            "original_name": name,
+            "original_name": fname,
             "created_at": time.time(),
             "finished_at": time.time(),
             "est_cost_usd": 0,
             "files": {"glb": "model.glb"},
         }
+        if display:
+            jobs[job_id]["name"] = display
+        if source_job and re.fullmatch(r"[0-9a-f]{12}", source_job):
+            jobs[job_id]["source_job"] = source_job
         _save_jobs(jobs)
     return jobs[job_id]
+
+
+def _check_glb(data: bytes):
+    if len(data) > MAX_MODEL_BYTES:
+        raise HTTPException(400, "File too large (max 200 MB)")
+    if not data.startswith(b"glTF"):
+        raise HTTPException(400, "Not a valid GLB file (bad magic bytes)")
+
+
+@app.put("/api/jobs/{job_id}/model")
+async def replace_model(job_id: str, model_file: UploadFile = File(...)):
+    """Save over a model MeshForge saved before (never over a generated one: those cost money)."""
+    if job_id not in jobs:
+        raise HTTPException(404, "No such job")
+    if jobs[job_id].get("model") != "edit":
+        raise HTTPException(400, "Only models saved from MeshForge can be replaced; save a new one instead")
+    data = await _read_upload(model_file, MAX_MODEL_BYTES, "Model")
+    _check_glb(data)
+    (JOBS_DIR / job_id / "model.glb").write_bytes(data)
+    with _lock:
+        j = jobs[job_id]
+        j["finished_at"] = time.time()
+        j["files"] = {"glb": "model.glb", **({"thumbnail": j["files"]["thumbnail"]} if j.get("files", {}).get("thumbnail") else {})}
+        _save_jobs(jobs)
+        return dict(j)
 
 
 @app.post("/api/jobs/{job_id}/thumbnail")
@@ -459,9 +522,7 @@ async def upload_thumbnail(job_id: str, thumbnail: UploadFile = File(...)):
     """Store a client-rendered preview snapshot for jobs that lack one."""
     if job_id not in jobs:
         raise HTTPException(404, "No such job")
-    data = await thumbnail.read()
-    if len(data) > 2 * 1024 * 1024:
-        raise HTTPException(400, "Thumbnail too large (max 2 MB)")
+    data = await _read_upload(thumbnail, MAX_THUMBNAIL_BYTES, "Thumbnail")
     (JOBS_DIR / job_id / "thumbnail.png").write_bytes(data)
     with _lock:
         jobs[job_id].setdefault("files", {})["thumbnail"] = "thumbnail.png"
@@ -521,8 +582,9 @@ def job_file(job_id: str, name: str, dl: str | None = None):
     friendly name (the real extension is always kept)."""
     if job_id not in jobs:
         raise HTTPException(404, "No such job")
-    path = (JOBS_DIR / job_id / name).resolve()
-    if not str(path).startswith(str((JOBS_DIR / job_id).resolve())) or not path.exists():
+    directory = (JOBS_DIR / job_id).resolve()
+    path = (directory / name).resolve()
+    if not path.is_relative_to(directory) or not path.is_file():
         raise HTTPException(404, "No such file")
     media = "model/gltf-binary" if path.suffix == ".glb" else None
     if dl is None:

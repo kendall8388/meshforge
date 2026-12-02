@@ -3,3 +3,11 @@
 *.glb binary
 *.png binary
 *.jpg binary
+*.sh text eol=lf
+tools/quadmesh/** text eol=lf
+tools/quadmesh/*.patch whitespace=-blank-at-eol,-space-before-tab
+third-party/licenses/* text eol=lf whitespace=-blank-at-eol
+third-party/python/** text eol=lf whitespace=-blank-at-eol
+release/*.json text eol=lf
+# Retain upstream vendor formatting rather than editing their source for style.
+static/vendor/** whitespace=-blank-at-eol

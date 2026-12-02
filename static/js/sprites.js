@@ -7,6 +7,7 @@ import { S } from './state.js';
 import { $, esc, store, toast } from './util.js';
 import { loader } from './viewer.js';
 import { modelLoading } from './model.js';
+import { rigInfo } from './pose.js';
 import { fileBase, jobsById, refreshJobs } from './library.js';
 import { refreshAnimSel } from './editor.js';
 import { clipFromSaved, clipLabel, fitClip, fitSavedClip, loadAnimationSource, rememberRest, usableClips } from './anim-import.js';
@@ -15,7 +16,7 @@ import {
 } from './sprite-opts.js';
 import {
   aim, clearMeasureCache, disposeObjects, disposeStage, drawCell, frameTimes, framesFor, getStage, makePoser,
-  normalPass, renderDir, rootBone, spinDeg, splitObjects, superSample, swapTo,
+  normalPass, renderDir, rootBone, spinDeg, splitObjects, superSample, swapTo, loadStageAO,
 } from './sprite-render.js';
 import {
   applyBackground, cellOutline, convexHull, maskNormals, packRects, postProcess, recolor, rowOutline, trimRect,
@@ -175,6 +176,7 @@ function buildForm() {
   $('spPad').value = o.pad;
   $('spPadVal').textContent = `${o.pad}%`;
   $('spShadow').checked = o.shadow;
+  $('spAO').checked = o.ao !== false;
   $('spLayout').value = o.layout;
   $('spNormals').checked = o.normals;
   $('spCollision').checked = o.collision;
@@ -191,6 +193,7 @@ function buildForm() {
 function readForm() {
   o.dirs[o.view] = $('spDirs').value;
   o.pitch[o.view] = +$('spPitch').value;
+  if (+$('spFacing').value !== o.facing && S.shownJobId) o.facingBy[S.shownJobId] = +$('spFacing').value;
   o.facing = +$('spFacing').value;
   o.frames = +$('spFrames').value;
   o.inPlace = $('spInPlace').checked;
@@ -201,6 +204,7 @@ function readForm() {
   o.outline = $('spOutline').checked;
   o.pad = +$('spPad').value;
   o.shadow = $('spShadow').checked;
+  o.ao = $('spAO').checked;
   o.layout = $('spLayout').value;
   o.normals = $('spNormals').checked;
   o.collision = $('spCollision').checked;
@@ -316,9 +320,11 @@ function openPicker() {
   const jobs = Object.values(jobsById).filter(j => j.status === 'done' && j.files?.glb && !inPack.has(j.id))
     .sort((a, b) => b.created_at - a.created_at);
   $('spPickGrid').innerHTML = jobs.length ? jobs.map(j => `<button class="spPick" data-id="${j.id}">
-      <img alt="" src="${j.files.thumbnail ? `/api/jobs/${j.id}/file/${j.files.thumbnail}` : ''}" onerror="this.style.visibility='hidden'">
+      <img alt="" src="${j.files.thumbnail ? `/api/jobs/${j.id}/file/${j.files.thumbnail}` : ''}">
       <span>${esc(j.name || j.original_name || j.id)}</span><span class="hint">${esc(j.model_label || '')}</span></button>`).join('')
     : '<div class="hint">Every finished model is already in the pack.</div>';
+  // (set here, not as an onerror attribute, so a CSP without inline handlers allows it)
+  $('spPickGrid').querySelectorAll('img').forEach(im => { im.onerror = () => { im.style.visibility = 'hidden'; }; });
   $('spPickAdd').disabled = true;
   $('spPickAdd').textContent = 'Add';
   $('spPicker').hidden = false;
@@ -594,7 +600,9 @@ function schedulePreview() {
 }
 
 // ---------- render pipeline ----------
-async function renderAll() {
+// sink: optional extra destination for the rendered sheets (the browser edition's "open in
+// Sprite Puppeteer", js/web/puppeteer.js): capture() gets each view + size, finish() runs after the zip
+async function renderAll(sink = null) {
   const items = onItems(), views = packViews(), multiView = views.length > 1;
   const sizes = [...o.sizes].sort((a, b) => a - b);
   const name = slug($('spName').value || defaultName()), rootDir = `${name}_sprites`, editing = o.view;
@@ -610,6 +618,7 @@ async function renderAll() {
   $('spGo').disabled = true;
   $('spCancel').textContent = 'Stop';
   const status = text => { $('spProgText').textContent = text; };
+  await loadStageAO();  // every frame of the sheet with ambient occlusion, not just the later ones
   const files = {}, st = getStage(), poser = makePoser(o.inPlace);
   try {
     const godotRoot = ($('spGodotPath').value.trim() || `res://sprites/${name}/`).replace(/\/?$/, '/');
@@ -752,6 +761,12 @@ async function renderAll() {
             normalGuid: pg.nfile ? normalGuids.get(pg.nfile) : null }));
           files[`${dir}/${pg.file.replace(/\.png$/, '.json')}`] = strToU8(texturePackerJson(pg.file, pg.canvas.width, pg.canvas.height, pr));
         }
+        sink?.capture({
+          v, cell, dirs, pitch: o.pitch[v],
+          pages: pages.map(pg => ({ file: pg.file, bytes: files[`${dir}/${pg.file}`][0], w: pg.canvas.width, h: pg.canvas.height })),
+          recs: recs.map(x => ({ sheet: x.sheet.id, row: x.row, col: x.col, page: x.page, x: x.x, y: x.y, w: x.w, h: x.h,
+            sx: x.sx, sy: x.sy, cell: x.cell, pivot: x.pivot, frames: x.r.it.frames, fps: fpsOf(x.r.it) })),
+        });
         // Godot SpriteFrames: <sheet>_<direction> animations, frames in column order
         const anims = [];
         for (const r of rs) for (const sh of r.sheets) r.dirs.forEach((d, row) => {
@@ -824,7 +839,9 @@ async function renderAll() {
     setTimeout(() => URL.revokeObjectURL(a.href), 20000);
     const count = R.reduce((s, r) => s + r.sheets.length * r.dirs.length * r.times.length, 0);
     toast(`Sprites ready: ${count} sprite${count > 1 ? 's' : ''}${multiView ? ` in ${views.length} views` : ''} across ${sizes.map(z => z + 'px').join(', ')}.`, 'ok');
+    await sink?.finish(name);
   } catch (e) {
+    sink?.abort();
     if (e.message !== 'cancelled') { console.error(e); toast('Sprite rendering failed: ' + (e.message || e)); }
     else toast('Sprite rendering stopped.', 'info');
   } finally {
@@ -840,10 +857,23 @@ async function renderAll() {
 }
 
 // ---------- open / close ----------
+function facingOf(jobId, root) {
+  const set = jobId && o.facingBy?.[jobId];
+  if (set != null) return +set;
+  try {
+    // turn so the rig's front points at +Z: a front along +X needs 270°
+    const { fwd } = rigInfo(root, S.animClips || []);
+    const deg = Math.round(((-Math.atan2(fwd.x, fwd.z) * 180) / Math.PI) / 45) * 45;
+    return ((deg % 360) + 360) % 360;
+  } catch { return 0; }  // not rigged: as generated
+}
 function openSpriteDialog() {
   if (modelLoading) { toast('Wait for the model to finish loading, then open the sprite sheet.', 'info'); return; }
   if (!S.currentModel) { toast('Open a model from the library first'); return; }
   loadPrefs();
+  // which way the model faces belongs to the model, not to the dialog: one turned for an earlier
+  // model would turn every model after it (a rigged model knows its own front)
+  o.facing = facingOf(S.shownJobId, S.currentModel);
   const live = models[0];
   if (live && live.root === S.currentModel) {
     // same model: pick up clips added in the editor since last time
@@ -895,7 +925,7 @@ $('spPitchHint').addEventListener('click', e => {
 });
 $('spPad').oninput = () => { $('spPadVal').textContent = `${$('spPad').value}%`; readForm(); schedulePreview(); };
 $('spCrop').oninput = () => { $('spCropVal').textContent = `${$('spCrop').value}%`; readForm(); schedulePreview(); };
-for (const id of ['spDirs', 'spFacing', 'spFrames', 'spInPlace', 'spShade', 'spPixel', 'spPalette', 'spOutline', 'spShadow',
+for (const id of ['spDirs', 'spFacing', 'spFrames', 'spInPlace', 'spShade', 'spPixel', 'spPalette', 'spOutline', 'spShadow', 'spAO',
   'spLayout', 'spNormals', 'spCollision', 'spPrevImg', 'spBg', 'spBgColor', 'spSpin', 'spSpinSecs'])
   $(id).addEventListener('change', () => {
     readForm();
@@ -1018,7 +1048,9 @@ $('spAnimFile').onchange = () => {
 
 $('spGo').onclick = () => {
   if (models.some(m => m.animBusy)) { toast('Wait for the animations to finish loading.', 'info'); return; }
-  readForm(); renderAll();
+  // the browser edition can also open the sheets in Sprite Puppeteer: its tab must open inside this click
+  const sink = globalThis.MESHFORGE_SPRITE_SINK?.wanted() ? globalThis.MESHFORGE_SPRITE_SINK.begin() : null;
+  readForm(); renderAll(sink).finally(() => sink?.settle());
 };
 $('spCancel').onclick = closeSpriteDialog;
 $('spClose').onclick = closeSpriteDialog;

@@ -1,0 +1,42 @@
+{
+  "checked": "2026-12-02",
+  "textNormalization": "LF for text; exact bytes for binary assets",
+  "assets": [
+    {
+      "file": "assets/animations.json",
+      "bytes": 138411,
+      "sha256": "c3c39a11b976f5bd8901991b648b5257a5b0ded765f298c84931a652e66a6364",
+      "scope": "External catalog metadata/links; see ASSETS_LICENSE.md"
+    },
+    {
+      "file": "assets/examples/build_orc.js",
+      "bytes": 2197,
+      "sha256": "ca8a965d93d5ba48455e9a3ab758a58789381e03d169405d2250f848b74683a1",
+      "scope": "Owner-cleared original asset/documentation under MIT"
+    },
+    {
+      "file": "assets/examples/orc-thumb.png",
+      "bytes": 73686,
+      "sha256": "146b03fdb79fc52885c6e57123bcfbede081763da51a99567175571091a10134",
+      "scope": "Owner-cleared original asset/documentation under MIT"
+    },
+    {
+      "file": "assets/examples/orc.glb",
+      "bytes": 5468092,
+      "sha256": "d94085b6070573e7cc1c4666cc09a8f818f8b73be63b6121c663ffc983753b49",
+      "scope": "Owner-cleared original asset/documentation under MIT"
+    },
+    {
+      "file": "assets/examples/README.md",
+      "bytes": 1048,
+      "sha256": "d5de4e8ca142f163c4fa2f552293ac8493ea8da7c0dcc3127ce46c33a2e2a45b",
+      "scope": "Owner-cleared original asset/documentation under MIT"
+    },
+    {
+      "file": "assets/sample.glb",
+      "bytes": 211544,
+      "sha256": "4e596037e8496982978054fc5147605408e8f14c007206e891f97c2d7cd99565",
+      "scope": "Owner-cleared original asset/documentation under MIT"
+    }
+  ]
+}

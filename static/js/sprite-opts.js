@@ -7,7 +7,7 @@ export const DEG = Math.PI / 180;
 // Directions are screen-relative. ANGLE = degrees clockwise on screen from "down"
 // (facing the camera): 90 = left, 180 = up (away), 270 = right. YAW is the model
 // rotation that makes a +Z-facing model face that way.
-export const ANGLE = { down: 0, down_left: 45, left: 90, up_left: 135, up: 180, up_right: 225, right: 270, down_right: 315 };
+export const ANGLE = { down: 0, down_left: 45, left: 90, up_left: 135, up: 180, up_right: 225, right: 270, down_right: 315, front: 0, back: 180 };  // front/back: the side-scroller's names for down/up
 export const EIGHT = ['down', 'down_left', 'left', 'up_left', 'up', 'up_right', 'right', 'down_right'];  // clockwise
 // Denser rings and hex sets are named by angle: a000, a022_5, a045 ... (clockwise from down)
 function angleName(t) {
@@ -34,9 +34,9 @@ const GRID_ORDER = ['1', '4', '6p', '6f', '8', '16', '32'];
 
 export const VIEWS = {
   side: {
-    label: 'Side-scroller', pitch: 0, min: 0, max: 30, order: ['1', '2'],
-    dirs: { 1: ['right'], 2: ['right', 'left'] },
-    dirLabels: { 1: 'Right only — flip in engine', 2: 'Right + left' }, defDirs: '1',
+    label: 'Side-scroller', pitch: 0, min: 0, max: 30, order: ['1', '2', '4'],
+    dirs: { 1: ['right'], 2: ['right', 'left'], 4: ['right', 'left', 'front', 'back'] },
+    dirLabels: { 1: 'Right only — flip in engine', 2: 'Right + left', 4: 'Right, left, front + back (ladders, doors, idle facing you)' }, defDirs: '1',
   },
   top: {
     label: 'Top-down', pitch: 50, min: 30, max: 90, order: GRID_ORDER,
@@ -79,8 +79,9 @@ export const DEFAULTS = {
   view: 'top',
   dirs: { side: '1', top: '4', iso: '8', icon: 'q', portrait: 'f' },
   pitch: { side: 0, top: 50, iso: 30, icon: 25, portrait: 5 },
-  facing: 0, frames: 8, inPlace: true, sizes: [128], shade: 'lit', pixel: false, palette: 0,
-  outline: false, pad: 6, shadow: false,
+  facing: 0, facingBy: {},                  // facing: the model being edited; facingBy: what each model was set to
+  frames: 8, inPlace: true, sizes: [128], shade: 'lit', pixel: false, palette: 0,
+  outline: false, pad: 6, shadow: false, ao: true,
   split: 'objects', scaleMode: 'shared',  // static models with several props
   pack: [],                                // views in the zip; 0-1 ticked = the view being edited
   layout: 'grid',                          // 'grid' sheets or a trimmed, packed 'atlas'

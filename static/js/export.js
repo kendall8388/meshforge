@@ -67,6 +67,88 @@ async function exportOBJ() {
   toast('OBJ exported (geometry + UVs, current pose). Textures stay in the GLB.', 'ok');
 }
 
+// OBJ with quads: neighbouring triangles that make a good, flat, near-square quad are joined (best
+// pairs first). Only triangles sharing real vertices pair up, so a quad never straddles a UV seam.
+// Most useful on a model made by the free Remesh, whose even triangles pair up cleanly.
+function objQuads(group) {
+  const lines = ['# MeshForge OBJ (quads where triangles pair cleanly)'];
+  let vBase = 1, tBase = 1, nBase = 1, quadsTotal = 0, trisTotal = 0;
+  const a3 = (A, i) => [A.getX(i), A.getY(i), A.getZ(i)];
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const norm = p => { const l = Math.hypot(...p) || 1; return [p[0] / l, p[1] / l, p[2] / l]; };
+  for (const m of group.children) {
+    const g = m.geometry, P = g.attributes.position, UV = g.attributes.uv, N = g.attributes.normal;
+    const n = P.count, ix = g.index, T = (ix ? ix.count : n) / 3;
+    const vi = i => (ix ? ix.getX(i) : i);
+    // positions welded (OBJ v), uv and normal per vertex (vt, vn)
+    const key = new Map(), weld = new Int32Array(n), vs = [];
+    for (let i = 0; i < n; i++) { const p = a3(P, i), k = p.join(','); let id = key.get(k); if (id === undefined) { id = vs.length; key.set(k, id); vs.push(p); } weld[i] = id; }
+    lines.push(`o ${m.name || 'mesh'}`);
+    for (const p of vs) lines.push(`v ${p[0].toFixed(6)} ${p[1].toFixed(6)} ${p[2].toFixed(6)}`);
+    if (UV) for (let i = 0; i < n; i++) lines.push(`vt ${UV.getX(i).toFixed(6)} ${(1 - UV.getY(i)).toFixed(6)}`);
+    if (N) for (let i = 0; i < n; i++) lines.push(`vn ${N.getX(i).toFixed(5)} ${N.getY(i).toFixed(5)} ${N.getZ(i).toFixed(5)}`);
+    const tri = t => [vi(t * 3), vi(t * 3 + 1), vi(t * 3 + 2)];
+    const fn = t => { const [a, b, c] = tri(t); return norm(cross(sub(a3(P, b), a3(P, a)), sub(a3(P, c), a3(P, a)))); };
+    // candidate pairs over shared (unwelded) edges
+    const edges = new Map(), pairs = [];
+    for (let t = 0; t < T; t++) {
+      const v = tri(t);
+      for (let k = 0; k < 3; k++) {
+        const a = v[k], b = v[(k + 1) % 3], e = a < b ? `${a},${b}` : `${b},${a}`;
+        const o = edges.get(e);
+        if (o === undefined) { edges.set(e, t); continue; }
+        // quad a, d, b, c from triangle t (a b c) and o (b a d)
+        const c = v[(k + 2) % 3], ov = tri(o), d = ov.find(x => x !== a && x !== b);
+        if (d === undefined) continue;
+        const q = [a, d, b, c].map(i => a3(P, i));
+        const n1 = fn(t), n2 = fn(o);
+        if (dot(n1, n2) < 0.9) continue;
+        let worst = 0, convex = true;
+        for (let j = 0; j < 4; j++) {
+          const p0 = q[(j + 3) % 4], p1 = q[j], p2 = q[(j + 1) % 4];
+          const u = norm(sub(p0, p1)), w = norm(sub(p2, p1));
+          worst = Math.max(worst, Math.abs(dot(u, w)));
+          if (dot(cross(w, u), n1) < 0) convex = false;
+        }
+        if (!convex) continue;
+        pairs.push([1 - worst + dot(n1, n2) * 0.25, t, o, [a, d, b, c]]);
+      }
+    }
+    // a quad remesh stores each quad as triangles 2k, 2k+1: those pairs come first, exactly
+    if (/_quads$/.test(m.name || '')) {
+      for (let t = 0; t + 1 < T; t += 2) {
+        const v = tri(t), ov = tri(t + 1);
+        for (let k = 0; k < 3; k++) {
+          const a = v[k], b = v[(k + 1) % 3];
+          if (!ov.includes(a) || !ov.includes(b)) continue;
+          const d = ov.find(x => x !== a && x !== b);
+          if (d !== undefined) pairs.push([10, t, t + 1, [a, d, b, v[(k + 2) % 3]]]);
+          break;
+        }
+      }
+    }
+    pairs.sort((x, y) => y[0] - x[0]);
+    const used = new Uint8Array(T), f = i => { const v = weld[i] + vBase; return UV && N ? `${v}/${i + tBase}/${i + nBase}` : UV ? `${v}/${i + tBase}` : N ? `${v}//${i + nBase}` : `${v}`; };
+    for (const [, t, o, q] of pairs) {
+      if (used[t] || used[o]) continue;
+      used[t] = used[o] = 1;
+      lines.push(`f ${q.map(f).join(' ')}`); quadsTotal++;
+    }
+    for (let t = 0; t < T; t++) if (!used[t]) { lines.push(`f ${tri(t).map(f).join(' ')}`); trisTotal++; }
+    vBase += vs.length; if (UV) tBase += n; if (N) nBase += n;
+  }
+  return { text: lines.join('\n') + '\n', quads: quadsTotal, tris: trisTotal };
+}
+async function exportOBJQuads() {
+  if (!requireModel()) return;
+  const r = objQuads(bakedModel());
+  save(new Blob([r.text], { type: 'text/plain' }), `${baseName()}-quads.obj`);
+  const share = Math.round((r.quads * 2) / Math.max(1, r.quads * 2 + r.tris) * 100);
+  toast(`OBJ exported: ${r.quads.toLocaleString('en-US')} quads + ${r.tris.toLocaleString('en-US')} triangles (${share}% of the surface in quads). Textures stay in the GLB.`, 'ok');
+}
+
 async function exportUSDZ() {
   if (!requireModel()) return;
   setBanner('Building USDZ…', 'busy');
@@ -251,6 +333,7 @@ async function recordTurntable(seconds = 6) {
 // Entries for the Downloads menu (label, action)
 const EXPORT_ITEMS = [
   ['OBJ — geometry, current pose', exportOBJ],
+  ['OBJ — quads (pairs triangles, for Blender & co.)', exportOBJQuads],
   ['USDZ — AR Quick Look (iPhone / iPad)', exportUSDZ],
   ['STL for 3D printing…', openPrintDialog],
 ];
@@ -259,4 +342,4 @@ const CAPTURE_ITEMS = [
   ['Turntable video (6 s)', () => recordTurntable(6)],
 ];
 
-export { CAPTURE_ITEMS, EXPORT_ITEMS, meshCheck };
+export { CAPTURE_ITEMS, EXPORT_ITEMS, meshCheck, objQuads, bakedModel };

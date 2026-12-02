@@ -1,0 +1,66 @@
+{
+  "checked": "2026-12-02",
+  "records": [
+    {
+      "file": "third-party/licenses/three-r160-MIT.txt",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r160/LICENSE",
+      "status": 200,
+      "sha256": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d"
+    },
+    {
+      "file": "third-party/licenses/fflate-0.6.9-MIT.txt",
+      "url": "https://raw.githubusercontent.com/101arrowz/fflate/v0.6.9/LICENSE",
+      "status": 200,
+      "sha256": "09edb7d111972cbb9e4c633627d8f7ced76c5a0b88941238def940d930d2d336"
+    },
+    {
+      "file": "third-party/licenses/meshoptimizer-1.3-MIT.txt",
+      "url": "https://raw.githubusercontent.com/zeux/meshoptimizer/v1.3/LICENSE.md",
+      "status": 200,
+      "sha256": "f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26"
+    },
+    {
+      "file": "third-party/licenses/xatlasjs-0.2.0-MIT.txt",
+      "url": "https://unpkg.com/xatlasjs@0.2.0/LICENSE",
+      "status": 200,
+      "sha256": "85f4507f45355d1b1ea049037a59413619a27a42482f45405e2e8cf06e1a5d43"
+    },
+    {
+      "file": "third-party/licenses/Eigen-3.3.7-MPL-2.0.txt",
+      "url": "https://raw.githubusercontent.com/eigenteam/eigen-git-mirror/3.3.7/COPYING.MPL2",
+      "status": 200,
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+    },
+    {
+      "file": "third-party/licenses/Apache-2.0.txt",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "status": 200,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "third-party/licenses/LLVM-exception.txt",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-18.1.8/libcxx/LICENSE.TXT",
+      "status": 200,
+      "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+    },
+    {
+      "file": "third-party/licenses/N8AO-2.0.1-LICENSE.txt",
+      "url": "https://unpkg.com/n8ao@2.0.1/LICENSE",
+      "status": 200,
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+      "file": "third-party/sources/eigen-3.3.7.tar.gz",
+      "url": "https://codeload.github.com/eigenteam/eigen-git-mirror/tar.gz/refs/tags/3.3.7",
+      "status": 200,
+      "sha256": "a8d87c8df67b0404e97bcef37faf3b140ba467bc060e2b883192165b319cea8d"
+    },
+    {
+      "file": "third-party/licenses/half-1.11.0-MIT.txt",
+      "source": "License header in ext/half/half.hpp from the checksum-verified Instant Meshes archive pinned in tools/quadmesh/sources.lock; comment markers/trailing spaces removed.",
+      "url": "https://github.com/wjakob/instant-meshes/blob/7b3160864a2e1025af498c84cfed91cbfb613698/ext/half/half.hpp",
+      "sha256": "5ad0da605813efcc41fc8725144d1b61d3f7eae9973fd52c1c76912f3948a8b4"
+    }
+  ],
+  "normalization": "License text uses LF line endings; file hashes cover the distributed files. Source archive hashes cover the exact downloaded archives."
+}

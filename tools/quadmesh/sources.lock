@@ -1,0 +1,5 @@
+# name SHA-256 URL (immutable upstream revisions)
+instant-meshes e69598802342749f0a337eb381500e93f66ecac9675ce9f374e663e601b4d233 https://codeload.github.com/wjakob/instant-meshes/tar.gz/7b3160864a2e1025af498c84cfed91cbfb613698
+xatlas 57b56dbedab3bf0a487e4c0ed3cc3fe79210d4a008d59a8326af59196a3487eb https://codeload.github.com/jpcy/xatlas/tar.gz/f700c7790aaa030e794b52ba7791a05c085faf0c
+pcg32 d18bf6a1d3bce69f8d0791c8cd71af16626458b60eb84435b07f9cb2f2a4bf74 https://codeload.github.com/wjakob/pcg32/tar.gz/70099eadb86d3999c38cf69d2c55f8adc1f7fe34
+dset e6b42028c070e7f15fa1221c1ef5bc932c3eb6316abca751e2acf4642e819367 https://codeload.github.com/wjakob/dset/tar.gz/7967ef0e6041cd9d73b9c7f614ab8ae92e9e587a

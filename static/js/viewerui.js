@@ -31,7 +31,7 @@ const lpBind = [
   ['lp_key', 'key', 'number'], ['lp_keyAz', 'keyAz', 'number'], ['lp_keyEl', 'keyEl', 'number'],
   ['lp_keyColor', 'keyColor', 'value'], ['lp_fill', 'fill', 'number'], ['lp_bg', 'bg', 'value'],
   ['lp_shading', 'shading', 'value'], ['lp_tonemap', 'tonemap', 'value'], ['lp_shadows', 'shadows', 'checked'],
-  ['lp_grid', 'grid', 'checked'], ['lp_spin', 'spin', 'checked'],
+  ['lp_grid', 'grid', 'checked'], ['lp_spin', 'spin', 'checked'], ['lp_ao', 'ao', 'checked'], ['lp_aoStrength', 'aoStrength', 'number'],
   ['lp_view', 'view', 'value'], ['lp_wireOpacity', 'wireOpacity', 'number'],
 ];
 for (const [id, key, kind] of lpBind) {

@@ -1,0 +1,343 @@
+{
+  "checked": "2026-12-02",
+  "python": "3.14",
+  "scope": "All packages pinned in requirements.lock; auditing tools are not application dependencies.",
+  "lockSha256": "74e6363df5701b69997a5002f876db6ec6a3fff8a4227c7cbde4cd61d9804d36",
+  "packages": [
+    {
+      "name": "annotated-doc",
+      "version": "0.0.7",
+      "licenseExpression": "MIT",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/annotated-doc-0.0.7/licenses/LICENSE",
+          "sha256": "fff170779a6acbf65abdb405c087f1cee1786691e4a96a4034517e4a504a0cdf"
+        }
+      ],
+      "projectUrls": [
+        "Homepage, https://github.com/fastapi/annotated-doc",
+        "Documentation, https://github.com/fastapi/annotated-doc",
+        "Repository, https://github.com/fastapi/annotated-doc",
+        "Issues, https://github.com/fastapi/annotated-doc/issues",
+        "Changelog, https://github.com/fastapi/annotated-doc/release-notes.md"
+      ],
+      "sourceDistributions": "https://pypi.org/project/annotated-doc/0.0.7/#files"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "licenseExpression": "MIT",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/annotated-types-0.8.0/licenses/LICENSE",
+          "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
+        }
+      ],
+      "projectUrls": [
+        "Homepage, https://github.com/annotated-types/annotated-types",
+        "Source, https://github.com/annotated-types/annotated-types",
+        "Changelog, https://github.com/annotated-types/annotated-types/releases"
+      ],
+      "sourceDistributions": "https://pypi.org/project/annotated-types/0.8.0/#files"
+    },
+    {
+      "name": "anyio",
+      "version": "4.16.0",
+      "licenseExpression": "MIT",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/anyio-4.16.0/licenses/LICENSE",
+          "sha256": "5361ac9dc58f2ef5fd2e9b09c68297c17f04950909bbc8023bdb82eacf22c2b0"
+        }
+      ],
+      "projectUrls": [
+        "Documentation, https://anyio.readthedocs.io/en/latest/",
+        "Changelog, https://anyio.readthedocs.io/en/stable/versionhistory.html",
+        "Source code, https://github.com/agronholm/anyio",
+        "Issue tracker, https://github.com/agronholm/anyio/issues"
+      ],
+      "sourceDistributions": "https://pypi.org/project/anyio/4.16.0/#files"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.11.20",
+      "licenseExpression": null,
+      "licenseMetadata": "MPL-2.0",
+      "notices": [
+        {
+          "file": "third-party/python/certifi-2026.11.20/licenses/LICENSE",
+          "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
+        }
+      ],
+      "projectUrls": [
+        "Source, https://github.com/certifi/python-certifi"
+      ],
+      "sourceDistributions": "https://pypi.org/project/certifi/2026.11.20/#files"
+    },
+    {
+      "name": "click",
+      "version": "8.5.1",
+      "licenseExpression": "BSD-3-Clause",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/click-8.5.1/licenses/LICENSE.txt",
+          "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d"
+        }
+      ],
+      "projectUrls": [
+        "Changes, https://click.palletsprojects.com/page/changes/",
+        "Chat, https://discord.gg/pallets",
+        "Documentation, https://click.palletsprojects.com/",
+        "Donate, https://palletsprojects.com/donate",
+        "Source, https://github.com/pallets/click/"
+      ],
+      "sourceDistributions": "https://pypi.org/project/click/8.5.1/#files"
+    },
+    {
+      "name": "fastapi",
+      "version": "0.165.0",
+      "licenseExpression": "MIT",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/fastapi-0.165.0/licenses/LICENSE",
+          "sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e"
+        }
+      ],
+      "projectUrls": [
+        "Homepage, https://github.com/fastapi/fastapi",
+        "Documentation, https://fastapi.tiangolo.com/",
+        "Repository, https://github.com/fastapi/fastapi",
+        "Issues, https://github.com/fastapi/fastapi/issues",
+        "Changelog, https://fastapi.tiangolo.com/release-notes/"
+      ],
+      "sourceDistributions": "https://pypi.org/project/fastapi/0.165.0/#files"
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "licenseExpression": null,
+      "licenseMetadata": "MIT",
+      "notices": [
+        {
+          "file": "third-party/python/h11-0.16.0/licenses/LICENSE.txt",
+          "sha256": "37db5bb85926db28a427a25867f10b1232003aea1be69ccb851138adb8e6f361"
+        }
+      ],
+      "projectUrls": [],
+      "sourceDistributions": "https://pypi.org/project/h11/0.16.0/#files"
+    },
+    {
+      "name": "httpcore",
+      "version": "1.0.9",
+      "licenseExpression": "BSD-3-Clause",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/httpcore-1.0.9/licenses/LICENSE.md",
+          "sha256": "fdcb59154c74cbaba16a11242f7740bea9f23d6feb5547917d8c5f94a80392a5"
+        }
+      ],
+      "projectUrls": [
+        "Documentation, https://www.encode.io/httpcore",
+        "Homepage, https://www.encode.io/httpcore/",
+        "Source, https://github.com/encode/httpcore"
+      ],
+      "sourceDistributions": "https://pypi.org/project/httpcore/1.0.9/#files"
+    },
+    {
+      "name": "httpx",
+      "version": "0.29.0",
+      "licenseExpression": "BSD-3-Clause",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/httpx-0.29.0/licenses/LICENSE.md",
+          "sha256": "4ec59d544f12b5f539a3a716fd321ac58ccd8030b465221f2c880200cdf28d8d"
+        }
+      ],
+      "projectUrls": [
+        "Changelog, https://github.com/encode/httpx/blob/master/CHANGELOG.md",
+        "Documentation, https://www.python-httpx.org",
+        "Homepage, https://github.com/encode/httpx",
+        "Source, https://github.com/encode/httpx"
+      ],
+      "sourceDistributions": "https://pypi.org/project/httpx/0.29.0/#files"
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "licenseExpression": "BSD-3-Clause",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/idna-3.20/licenses/LICENSE.md",
+          "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04"
+        }
+      ],
+      "projectUrls": [
+        "Changelog, https://github.com/kjd/idna/blob/master/HISTORY.md",
+        "Issue tracker, https://github.com/kjd/idna/issues",
+        "Source, https://github.com/kjd/idna"
+      ],
+      "sourceDistributions": "https://pypi.org/project/idna/3.20/#files"
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.45.3",
+      "licenseExpression": "Apache-2.0",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/opentelemetry-api-1.45.3/licenses/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "projectUrls": [
+        "Homepage, https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api",
+        "Repository, https://github.com/open-telemetry/opentelemetry-python"
+      ],
+      "sourceDistributions": "https://pypi.org/project/opentelemetry-api/1.45.3/#files"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.4",
+      "licenseExpression": "MIT",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/pydantic-2.14.4/licenses/LICENSE",
+          "sha256": "a9e186f3ca16b5eef84318e7a701721351a00cb7b8ae3a4394b67b49e3529ef3"
+        }
+      ],
+      "projectUrls": [
+        "Homepage, https://github.com/pydantic/pydantic",
+        "Documentation, https://pydantic.dev/docs/validation/latest/get-started/",
+        "Funding, https://github.com/sponsors/samuelcolvin",
+        "Source, https://github.com/pydantic/pydantic",
+        "Changelog, https://pydantic.dev/docs/validation/latest/get-started/changelog/"
+      ],
+      "sourceDistributions": "https://pypi.org/project/pydantic/2.14.4/#files"
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.50.5",
+      "licenseExpression": "MIT",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/pydantic-core-2.50.5/licenses/LICENSE",
+          "sha256": "2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a"
+        }
+      ],
+      "projectUrls": [
+        "Funding, https://github.com/sponsors/samuelcolvin",
+        "Homepage, https://github.com/pydantic",
+        "Source, https://github.com/pydantic/pydantic/tree/main/pydantic-core"
+      ],
+      "sourceDistributions": "https://pypi.org/project/pydantic-core/2.50.5/#files"
+    },
+    {
+      "name": "python-multipart",
+      "version": "0.0.34",
+      "licenseExpression": "Apache-2.0",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/python-multipart-0.0.34/licenses/LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "projectUrls": [
+        "Homepage, https://github.com/Kludex/python-multipart",
+        "Documentation, https://kludex.github.io/python-multipart/",
+        "Changelog, https://github.com/Kludex/python-multipart/blob/master/CHANGELOG.md",
+        "Source, https://github.com/Kludex/python-multipart"
+      ],
+      "sourceDistributions": "https://pypi.org/project/python-multipart/0.0.34/#files"
+    },
+    {
+      "name": "starlette",
+      "version": "1.10.0",
+      "licenseExpression": "BSD-3-Clause",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/starlette-1.10.0/licenses/LICENSE.md",
+          "sha256": "dcb95677a02240243187e964f941847d19b17821cf99e5afae684fab328c19bf"
+        }
+      ],
+      "projectUrls": [
+        "Homepage, https://github.com/Kludex/starlette",
+        "Documentation, https://starlette.dev/",
+        "Changelog, https://starlette.dev/release-notes/",
+        "Funding, https://github.com/sponsors/Kludex",
+        "Source, https://github.com/Kludex/starlette"
+      ],
+      "sourceDistributions": "https://pypi.org/project/starlette/1.10.0/#files"
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "licenseExpression": "PSF-2.0",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/typing-extensions-4.16.0/licenses/LICENSE",
+          "sha256": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+        }
+      ],
+      "projectUrls": [
+        "Bug Tracker, https://github.com/python/typing_extensions/issues",
+        "Changes, https://github.com/python/typing_extensions/blob/main/CHANGELOG.md",
+        "Documentation, https://typing-extensions.readthedocs.io/",
+        "Home, https://github.com/python/typing_extensions",
+        "Q & A, https://github.com/python/typing/discussions",
+        "Repository, https://github.com/python/typing_extensions"
+      ],
+      "sourceDistributions": "https://pypi.org/project/typing-extensions/4.16.0/#files"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "licenseExpression": "MIT",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/typing-inspection-0.4.5/licenses/LICENSE",
+          "sha256": "804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3"
+        }
+      ],
+      "projectUrls": [
+        "Homepage, https://github.com/pydantic/typing-inspection",
+        "Documentation, https://pydantic.github.io/typing-inspection/dev/",
+        "Source, https://github.com/pydantic/typing-inspection",
+        "Changelog, https://github.com/pydantic/typing-inspection/blob/main/HISTORY.md"
+      ],
+      "sourceDistributions": "https://pypi.org/project/typing-inspection/0.4.5/#files"
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.55.0",
+      "licenseExpression": "BSD-3-Clause",
+      "licenseMetadata": null,
+      "notices": [
+        {
+          "file": "third-party/python/uvicorn-0.55.0/licenses/LICENSE.md",
+          "sha256": "efe1acf3e62fb99c288b0ec73e5a773b7268ef4320fe757ea994214e4b63c371"
+        }
+      ],
+      "projectUrls": [
+        "Changelog, https://github.com/Kludex/uvicorn/releases",
+        "Funding, https://github.com/sponsors/Kludex",
+        "Homepage, https://uvicorn.dev/",
+        "Source, https://github.com/Kludex/uvicorn"
+      ],
+      "sourceDistributions": "https://pypi.org/project/uvicorn/0.55.0/#files"
+    }
+  ]
+}

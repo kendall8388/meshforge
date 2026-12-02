@@ -1,0 +1,129 @@
+{
+  "checked": "2026-12-02",
+  "recoveredFrom": {
+    "repository": "kendall8388/meshforge",
+    "directory": "tools/quadmesh",
+    "note": "Recovered from the nested original local project; no credentials, user data or unrelated files imported."
+  },
+  "recoveredFiles": [
+    {
+      "originalPath": "tools/quadmesh/build.sh",
+      "publishedPath": "tools/quadmesh/build-original.sh",
+      "bytes": 1859,
+      "sha256": "7d73b5d0d3a47b3a99924b430df7ee1770e9e87949b135a795735078243378c5"
+    },
+    {
+      "originalPath": "tools/quadmesh/README.md",
+      "publishedPath": "tools/quadmesh/README-original.md",
+      "bytes": 1782,
+      "sha256": "1ada7f29a2d0637555ac384b63c14e0ee7a61678c0c42c4083cf7cbe8ee9e699"
+    },
+    {
+      "originalPath": "tools/quadmesh/im_wasm.cpp",
+      "publishedPath": "tools/quadmesh/im_wasm.cpp",
+      "bytes": 14084,
+      "sha256": "0bb3c14376b65a7395aaaab2fc529cca018eb67696594cf556e32fd0930fa6bf"
+    },
+    {
+      "originalPath": "tools/quadmesh/xa_wasm.cpp",
+      "publishedPath": "tools/quadmesh/xa_wasm.cpp",
+      "bytes": 3013,
+      "sha256": "886b8b89901395f3a4bf1b9dcc0d95004133b61c870abbe7ff44accbc37e152d"
+    },
+    {
+      "originalPath": "tools/quadmesh/instant-meshes.patch",
+      "publishedPath": "tools/quadmesh/instant-meshes.patch",
+      "bytes": 48659,
+      "sha256": "d4f108adb0fc3d288aca2e70128e89f5b1dc6d6da37c5f2a21f4f0a19979fb5c"
+    },
+    {
+      "originalPath": "tools/quadmesh/xatlas.patch",
+      "publishedPath": "tools/quadmesh/xatlas.patch",
+      "bytes": 1868,
+      "sha256": "2a7ae14c6f863e54567f97303d28893b2667992d4963c29d9627c13d7a906388"
+    },
+    {
+      "originalPath": "tools/quadmesh/shim/parallel_stable_sort.h",
+      "publishedPath": "tools/quadmesh/shim/parallel_stable_sort.h",
+      "bytes": 161,
+      "sha256": "ab8a0dad9456b9c4912e95c17ea4774772be6629985eb129a014a64393551179"
+    },
+    {
+      "originalPath": "tools/quadmesh/shim/tbb/concurrent_vector.h",
+      "publishedPath": "tools/quadmesh/shim/tbb/concurrent_vector.h",
+      "bytes": 30,
+      "sha256": "f38a263f9c3aa87fb497aa32678c52a938303634859b7a3be4d66b9b6a56c390"
+    },
+    {
+      "originalPath": "tools/quadmesh/shim/tbb/tbb.h",
+      "publishedPath": "tools/quadmesh/shim/tbb/tbb.h",
+      "bytes": 2645,
+      "sha256": "12b01f7f9afeb95269f5dccb23e4d2ce4507de10637946bea51d34de0e086be9"
+    }
+  ],
+  "upstream": [
+    {
+      "name": "instant-meshes",
+      "sha256": "e69598802342749f0a337eb381500e93f66ecac9675ce9f374e663e601b4d233",
+      "url": "https://codeload.github.com/wjakob/instant-meshes/tar.gz/7b3160864a2e1025af498c84cfed91cbfb613698"
+    },
+    {
+      "name": "xatlas",
+      "sha256": "57b56dbedab3bf0a487e4c0ed3cc3fe79210d4a008d59a8326af59196a3487eb",
+      "url": "https://codeload.github.com/jpcy/xatlas/tar.gz/f700c7790aaa030e794b52ba7791a05c085faf0c"
+    },
+    {
+      "name": "pcg32",
+      "sha256": "d18bf6a1d3bce69f8d0791c8cd71af16626458b60eb84435b07f9cb2f2a4bf74",
+      "url": "https://codeload.github.com/wjakob/pcg32/tar.gz/70099eadb86d3999c38cf69d2c55f8adc1f7fe34"
+    },
+    {
+      "name": "dset",
+      "sha256": "e6b42028c070e7f15fa1221c1ef5bc932c3eb6316abca751e2acf4642e819367",
+      "url": "https://codeload.github.com/wjakob/dset/tar.gz/7967ef0e6041cd9d73b9c7f614ab8ae92e9e587a"
+    }
+  ],
+  "eigen": {
+    "file": "third-party/sources/eigen-3.3.7.tar.gz",
+    "sha256": "a8d87c8df67b0404e97bcef37faf3b140ba467bc060e2b883192165b319cea8d"
+  },
+  "toolchain": {
+    "name": "Zig",
+    "version": "0.16.0",
+    "host": "x86_64-windows",
+    "shell": "Git Bash",
+    "target": "wasm32-wasi",
+    "url": "https://ziglang.org/download/0.16.0/zig-x86_64-windows-0.16.0.zip",
+    "sha256": "68659eb5f1e4eb1437a722f1dd889c5a322c9954607f5edcf337bc3684a75a7e",
+    "officialArchiveChecksumVerified": true
+  },
+  "validation": {
+    "allRecoveredFilesIdenticalToOriginals": true,
+    "sourceCredentialMatches": 0,
+    "archiveChecksumsVerified": true,
+    "patchesApplyWithoutFuzz": true,
+    "fullBuildSucceeded": true,
+    "rebuiltBytes": 663139,
+    "rebuiltSha256": "9e90e3cfb5083ffc7aa7c20a3294240a8cf7490072499c7f0c086c6b496b654a",
+    "originalBinarySha256": "9e90e3cfb5083ffc7aa7c20a3294240a8cf7490072499c7f0c086c6b496b654a",
+    "shippedBinarySha256": "9e90e3cfb5083ffc7aa7c20a3294240a8cf7490072499c7f0c086c6b496b654a",
+    "byteIdenticalToOriginalAndShipped": true,
+    "shippedBinaryReplaced": false,
+    "smokeChecks": {
+      "shipped": true,
+      "rebuilt": true,
+      "cases": [
+        "ordinary remesh",
+        "adaptive remesh",
+        "quad triangulation",
+        "UV unwrap",
+        "finite coordinates and valid indices"
+      ]
+    },
+    "standaloneCheckoutBuildConfirmed": true
+  },
+  "limitations": [
+    "Historical recipe named moving upstream branches and Zig 0.16 without exact revisions. The new pinned recipe demonstrates one environment that recreates the shipped bytes.",
+    "Other host platforms and compiler versions were not tested."
+  ]
+}

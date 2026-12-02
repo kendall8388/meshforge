@@ -1,0 +1,43 @@
+{
+  "checked": "2026-12-02",
+  "sourceBaseline": "b84340eca6f0045fa21a7199a25d6afe46771f8f",
+  "license": "MIT for MeshForge-authored code/documentation and owner-cleared original artwork",
+  "history": {
+    "scanner": "Gitleaks 8.30.1",
+    "scope": "All fetched refs",
+    "preReleaseCommits": 12,
+    "credentialMatches": 0,
+    "authorMetadataPreserved": true
+  },
+  "dependencies": {
+    "scanner": "pip-audit 2.10.1",
+    "lockedRuntimePackages": 18,
+    "knownAdvisories": 0,
+    "cleanHashLockedInstall": true,
+    "pipCheckPassed": true
+  },
+  "validation": {
+    "backendChecks": 15,
+    "cleanRuntimeBackendChecks": 15,
+    "browserModulesParsed": 82,
+    "browserViewerSmoke": true,
+    "remesherRebuildByteIdentical": true,
+    "remesherSmoke": true,
+    "wasmSha256": "9e90e3cfb5083ffc7aa7c20a3294240a8cf7490072499c7f0c086c6b496b654a"
+  },
+  "privacy": {
+    "excluded": [
+      ".env",
+      "data/",
+      "generated uploads/models/clips",
+      "local environments",
+      "private audit reports"
+    ],
+    "originalWorkingDirectoryModified": false
+  },
+  "limitations": [
+    "Local single-user server; public hosting requires authentication and other hosting controls.",
+    "External provider media/model weights are not included or relicensed.",
+    "Point-in-time audit; third-party terms apply and future dependency maintenance is needed."
+  ]
+}

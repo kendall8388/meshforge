@@ -236,4 +236,45 @@ function applyPBRExtras(job) {
   mapInf = {};
 }
 
-export { applyPBRExtras, buildMapsPanel, updateStats };
+/** After the geometry changed in place (the free reducer): refresh the triangle and vertex rows. */
+function refreshCounts(root, bytes = 0) {
+  // after an in-place edit (reduce, remesh, rig): recount what the stats panel shows
+  let tris = 0, verts = 0, meshes = 0;
+  const mats = new Set(), texs = new Set(), maps = new Set();
+  const LABEL = { map: 'color', normalMap: 'normal', metalnessMap: 'metal', roughnessMap: 'rough', aoMap: 'ao', emissiveMap: 'emissive' };
+  root.traverse(o => {
+    if (!o.isMesh || o.userData.helper) return;
+    meshes++;
+    const g = o.userData.origGeo || o.geometry, pos = g.attributes.position;
+    if (pos) verts += pos.count;
+    tris += Math.round((g.index ? g.index.count : pos ? pos.count : 0) / 3);
+    for (const m of [].concat(o.material)) {
+      if (!m) continue;
+      mats.add(m);
+      for (const k of Object.keys(LABEL)) if (m[k]) { texs.add(m[k]); maps.add(LABEL[k]); }
+    }
+  });
+  const panel = document.getElementById('statsPanel');
+  if (!panel) return;
+  const row = (k, v) => {
+    const e = [...panel.querySelectorAll('.k')].find(x => x.textContent === k);
+    if (v == null) { if (e) { e.nextElementSibling?.remove(); e.remove(); } return; }
+    if (e?.nextElementSibling) e.nextElementSibling.textContent = v;
+    else panel.insertAdjacentHTML('beforeend', `<span class="k">${k}</span><span>${v}</span>`);
+  };
+  const fmt = n => n.toLocaleString('en-US');
+  row('Triangles', fmt(tris)); row('Vertices', fmt(verts)); row('Meshes', fmt(meshes));
+  row('Materials', `${mats.size} · ${texs.size} tex`);
+  row('Maps', maps.size ? [...maps].join(' · ') : 'none');
+  const clips = S.animClips?.length || 0;
+  row('Clips', clips ? `${clips} animation${clips > 1 ? 's' : ''}` : null);
+  // the file size: once the edited model is saved, its new size (not the one it was loaded with);
+  // the File row stays last
+  const f = [...panel.querySelectorAll('.k')].find(x => x.textContent === 'File');
+  const size = bytes ? `${(bytes / 1048576).toFixed(bytes > 10485760 ? 0 : 1)} MB` : f?.nextElementSibling?.textContent;
+  if (f) { f.nextElementSibling?.remove(); f.remove(); }
+  const base = size?.replace(/ \(unsaved\)$/, '');
+  if (base) panel.insertAdjacentHTML('beforeend', `<span class="k">File</span><span>${base}${S.dirty && !bytes ? ' (unsaved)' : ''}</span>`);
+}
+
+export { applyPBRExtras, buildMapsPanel, refreshCounts, updateStats };

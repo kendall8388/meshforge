@@ -63,14 +63,21 @@ function showModel(url, onReady, job) {
     if (S.currentModel) { scene.remove(S.currentModel); disposeModel(S.currentModel); }
     S.currentModel = gltf.scene;
     rememberRest(S.currentModel);  // before any clip plays: retargeting needs the rest pose
-    // normalize: center + scale to ~1.5 units
-    const box = new THREE.Box3().setFromObject(S.currentModel);
+    // normalize: center + scale to ~1.5 units. A rigged model is measured in its rest pose
+    // (precise: skinned vertices), not by its raw geometry: Meshy's rigs keep the mesh lying in
+    // centimetres under a 0.01-scaled, rotated armature, so the plain box was the wrong shape
+    // and the model came out zoomed in.
+    let skinned = false;
+    S.currentModel.traverse(o => { if (o.isSkinnedMesh) skinned = true; });
+    S.currentModel.updateMatrixWorld(true);  // bones first: skinned vertices are placed by them
+    const box = new THREE.Box3().setFromObject(S.currentModel, skinned);
     const sizeV = box.getSize(new THREE.Vector3());
     const size = sizeV.length();
     const center = box.getCenter(new THREE.Vector3());
-    S.currentModel.position.sub(center);
     const s = 1.8 / size; S.currentModel.scale.setScalar(s);
-    const box2 = new THREE.Box3().setFromObject(S.currentModel);
+    S.currentModel.position.copy(center).multiplyScalar(-s);  // centre after scaling (scale applies about the origin)
+    S.currentModel.updateMatrixWorld(true);
+    const box2 = new THREE.Box3().setFromObject(S.currentModel, skinned);
     grid.position.y = box2.min.y - 0.02;
     shadowPlane.position.y = box2.min.y - 0.019;
     frontGroup.position.y = box2.min.y - 0.01;

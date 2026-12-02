@@ -57,6 +57,7 @@ function startRename(d, j) {
   input.onclick = e => e.stopPropagation();
 }
 
+const openGroups = new Set();  // library rows whose versions are unfolded
 async function refreshJobs() {
   clearTimeout(refreshJobs._t);
   let jobsList;
@@ -70,6 +71,7 @@ async function refreshJobs() {
     return;
   }
   jobsById = Object.fromEntries(jobsList.map(j => [j.id, j]));
+  S.libReady = true;
   const active =jobsList.some(j => j.status === 'queued' || j.status === 'generating');
   refreshJobs._t = setTimeout(refreshJobs, active ? 2500 : 10000);
   // a paid run just finished → the wallet changed (fal's ledger lags a little)
@@ -81,7 +83,13 @@ async function refreshJobs() {
   // skip the rebuild when nothing visible changed — avoids thumbnail flicker and lost hover/focus.
   // The minute bucket keeps "5m ago" labels fresh.
   const query = $('libSearch').value.trim().toLowerCase();
-  const sig = JSON.stringify([jobsList, S.selectedJob, query, conceptSpend, Math.floor(Date.now() / 60000)]);
+  // versions: copies made from a model (reduced, remeshed, rigged, edited) sit under it, folded
+  const rootOf = j => { let r = j, guard = 0; while (r.source_job && jobsById[r.source_job] && guard++ < 50) r = jobsById[r.source_job]; return r; };
+  const kids = new Map();
+  for (const j of jobsList) { const r = rootOf(j); if (r !== j) { if (!kids.has(r.id)) kids.set(r.id, []); kids.get(r.id).push(j); } }
+  const selRoot = S.selectedJob && jobsById[S.selectedJob] ? rootOf(jobsById[S.selectedJob]) : null;
+  if (selRoot && selRoot.id !== S.selectedJob) openGroups.add(selRoot.id);
+  const sig = JSON.stringify([jobsList, S.selectedJob, query, conceptSpend, Math.floor(Date.now() / 60000), [...openGroups]]);
   if (sig === refreshJobs._sig) return;
   refreshJobs._sig = sig;
   const focusedId = document.activeElement?.closest?.('.job')?.dataset.id;
@@ -89,7 +97,8 @@ async function refreshJobs() {
   const wrap = $('jobList'); wrap.innerHTML = '';
   $('libSearch').hidden = jobsList.length < 6 && !query;
   const shown = query ? jobsList.filter(j =>
-    `${jobName(j)} ${j.original_name || ''} ${j.model_label}`.toLowerCase().includes(query)) : jobsList;
+    `${jobName(j)} ${j.original_name || ''} ${j.model_label}`.toLowerCase().includes(query))
+    : jobsList.filter(j => rootOf(j) === j).flatMap(j => [j, ...(kids.get(j.id) || [])]);
   $('emptyLib').style.display = shown.length ? 'none' : 'block';
   $('emptyLib').textContent = jobsList.length ? `No matches for "${query}"` : 'No generations yet';
   const runs = jobsList.filter(j => j.status === 'done').reduce((s, j) => s + (j.est_cost_usd || 0), 0);
@@ -108,7 +117,9 @@ async function refreshJobs() {
   for (const j of shown) {
     const busy = j.status === 'queued' || j.status === 'generating';
     const d = document.createElement('div');
-    d.className = 'job' + (j.id === S.selectedJob ? ' sel' : '');
+    const root = query ? j : rootOf(j), child = root !== j, n = query ? 0 : (kids.get(j.id) || []).length;
+    d.className = 'job' + (j.id === S.selectedJob ? ' sel' : '') + (child ? ' child' : '');
+    if (child && !openGroups.has(root.id)) d.hidden = true;
     d.dataset.id = j.id;
     d.tabIndex = 0;
     d.setAttribute('role', 'button');
@@ -124,15 +135,18 @@ async function refreshJobs() {
       j.status === 'failed' ? '⚠ ' + j.message : ''].filter(Boolean).join('\n');
     d.innerHTML = `
       <span class="dot ${j.status}"></span>
-      <img class="thumb" ${thumbSrc ? `src="${thumbSrc}"` : ''} alt="" onerror="this.style.visibility='hidden'">
+      <img class="thumb" ${thumbSrc ? `src="${thumbSrc}"` : ''} alt="">
       <div class="meta">
         <div class="name">${esc(name)}</div>
         <div class="sub">${esc(j.model_label)} · ${esc(sub)}</div>
       </div>
       ${j.status === 'failed' ? `<button class="retry" title="Retry — runs the job again (billed)" aria-label="Retry ${esc(name)}">↻</button>` : ''}
+      ${n ? `<button class="ver" title="${n} version${n > 1 ? 's' : ''} made from this model" aria-expanded="${openGroups.has(j.id)}">${n} ${openGroups.has(j.id) ? '▴' : '▾'}</button>` : ''}
       <button class="ren" title="Rename (F2)" aria-label="Rename ${esc(name)}">✎</button>
       <button class="del" title="Delete" aria-label="Delete ${esc(name)}">✕</button>`;
+    d.querySelector('.thumb').onerror = e => { e.target.style.visibility = 'hidden'; };  // not an attribute: CSP-safe
     d.querySelector('.ren').onclick = () => startRename(d, j);
+    d.querySelector('.ver')?.addEventListener('click', () => { if (openGroups.has(j.id)) openGroups.delete(j.id); else openGroups.add(j.id); refreshJobs._sig = null; refreshJobs(); });
     d.querySelector('.name').ondblclick = () => startRename(d, j);
     d.onclick = e => {
       if (e.target.closest('button')) return;
@@ -220,6 +234,10 @@ function selectJobView(j) {
   showModel(`/api/jobs/${j.id}/file/${j.files.glb}`, () => {
     if (!j.files.thumbnail) captureThumbnail(j.id);
   }, j);
+  buildJobBar(j);
+}
+// the downloads menu and actions under the viewer, for the job shown
+function buildJobBar(j) {
   const bar = $('dlBar'); bar.style.display = 'flex'; bar.innerHTML = '';
   const entries = Object.entries(j.files).filter(([k]) => k !== 'thumbnail');
   const wrap = document.createElement('div');
@@ -245,9 +263,25 @@ function selectJobView(j) {
     a.textContent = fileLabel(e[0], e[1], j);
     const url = `/api/jobs/${j.id}/file/${e[1]}`;
     a.href = url; a.download = '';
-    // name resolved at click time so a rename after opening the model still applies
-    a.addEventListener('click', () => {
-      a.href = `${url}?dl=${encodeURIComponent(downloadName(e[0], jobsById[j.id] || j))}`;
+    // name resolved at click time so a rename after opening the model still applies. The file is
+    // fetched by the page and saved from memory: in the browser edition the library lives in this
+    // browser (the service worker answers the page's requests), and a plain download link would
+    // ask the web server instead ("file wasn't available on site").
+    a.addEventListener('click', async ev => {
+      ev.preventDefault();
+      menu.hidden = true;
+      const stem = downloadName(e[0], jobsById[j.id] || j).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 150) || 'model';
+      const ext = (e[1].match(/\.[a-z0-9]+$/i) || [''])[0];
+      try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(`${r.status}`);
+        const blob = await r.blob();
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = stem + ext;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 20000);
+      } catch (err) { toast(`Couldn't get that file (${err.message})`); }
     });
     menu.appendChild(a);
   }
@@ -267,10 +301,14 @@ function selectJobView(j) {
   wrap.append(dlBtn, menu);
   bar.appendChild(wrap);
   const acts = [
-    ['🦴 Rig / Animate', openRigModal],
+    ['🦴 Rig it', async () => (await import('./rigui.js')).openRigPanel()],
+    ['🧩 Add part', async () => (await import('./parts.js')).openPartsDialog()],
+    ['✂ Split objects', async () => (await import('./split.js')).openSplitPanel()],
+    ['✨ AI animate', async () => (await import('./aianim.js')).openAiPanel()],
+    ['☁ Meshy rig', openRigModal],
     ['🔧 Remesh', openRemeshModal],
     ['🎨 Retexture', openRetexModal],
-    ['🎞 Sprite sheet', openSpriteDialog],
+    ['🎞 Sprites', openSpriteDialog],
   ];
   for (const [label, fn] of acts) {
     const b = document.createElement('button');
@@ -321,4 +359,11 @@ async function captureThumbnail(jobId) {
   if (res.ok) refreshJobs();
 }
 
-export { downloadName, fileBase, jobsById, refreshJobs };
+/** Show the versions filed under a model (e.g. after saving new ones under it). */
+function unfoldGroup(id) {
+  let r = jobsById[id], guard = 0;
+  while (r?.source_job && jobsById[r.source_job] && guard++ < 50) r = jobsById[r.source_job];
+  if (r) { openGroups.add(r.id); refreshJobs._sig = null; }
+}
+
+export { buildJobBar, downloadName, fileBase, jobsById, refreshJobs, unfoldGroup };

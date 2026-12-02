@@ -11,8 +11,12 @@ import { refreshJobs } from './library.js';
 import './viewerui.js';
 import './editor.js';
 import './export.js';
+import './rigui.js';
+import './aianim.js';
+import './agent.js';
 import { closeSpriteDialog } from './sprites.js';
 import { closeModal } from './actions.js';
+import './mobile.js';
 
 // Global shortcuts: Ctrl+Enter generate, W wireframe, V surface, Esc closes the topmost overlay
 document.addEventListener('keydown', e => {

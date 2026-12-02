@@ -1,0 +1,1144 @@
+diff -ru a/adjacency.h b/adjacency.h
+--- a/adjacency.h	2026-10-05 00:28:31.217740916 +0000
++++ b/adjacency.h	2026-10-05 00:28:31.222429615 +0000
+@@ -65,7 +65,7 @@
+     for (Link* l = adj[i]; l != adj[i+1]; ++l)
+         if (l->id == j)
+             return *l;
+-    throw std::runtime_error("search_adjacency: failure!");
++    im_fail("search_adjacency: failure!");
+ }
+ 
+ class BVH;
+diff -ru a/bvh.cpp b/bvh.cpp
+--- a/bvh.cpp	2026-10-05 00:28:31.083618121 +0000
++++ b/bvh.cpp	2026-10-05 00:28:31.221753969 +0000
+@@ -298,7 +298,7 @@
+ 
+ #if defined(SINGLE_PRECISION)
+     if (sizeof(BVHNode) != 32)
+-        throw std::runtime_error("BVH Node is not packed! Investigate compiler settings.");
++        im_fail("BVH Node is not packed! Investigate compiler settings.");
+ #endif
+ 
+     cout << "Constructing Bounding Volume Hierarchy .. ";
+@@ -312,9 +312,13 @@
+ 
+     Timer<> timer;
+     uint32_t *temp = new uint32_t[total_size];
++#ifdef IM_WASM
++    BVHBuildTask::execute_serially(*this, 0u, mIndices, mIndices + total_size, temp);
++#else
+     BVHBuildTask& task = *new(tbb::task::allocate_root())
+         BVHBuildTask(*this, 0u, mIndices, mIndices + total_size, temp);
+     tbb::task::spawn_root_and_wait(task);
++#endif
+     delete[] temp;
+ 
+     std::pair<Float, uint32_t> stats = statistics();
+diff -ru a/common.h b/common.h
+--- a/common.h	2026-10-05 00:28:31.218000255 +0000
++++ b/common.h	2026-10-05 00:28:31.222497870 +0000
+@@ -26,9 +26,15 @@
+ #include <vector>
+ #include <atomic>
+ #include <tbb/tbb.h>
++#ifndef IM_WASM
+ #include <condition_variable>
+ #include <mutex>
+ #include <thread>
++#endif
++#include <string>
++#include <functional>
++#include <stdexcept>
++[[noreturn]] void im_fail(const std::string &msg);
+ #include <algorithm>
+ 
+ #define PARALLELIZE
+@@ -246,6 +252,9 @@
+     b = c.cross(a);
+ }
+ 
++#ifdef IM_WASM
++class ordered_lock { public: void lock() {} void unlock() {} };
++#else
+ class ordered_lock {
+ public:
+     ordered_lock() : next_ticket(0), counter(0) {}
+@@ -265,6 +274,8 @@
+     std::mutex               cvar_lock;
+     unsigned int             next_ticket, counter;
+ };
++#endif
++
+ 
+ inline std::string str_tolower(std::string str) {
+     std::transform(str.begin(), str.end(), str.begin(), ::tolower);
+@@ -275,7 +286,7 @@
+     char *end_ptr = nullptr;
+     uint32_t result = (uint32_t) strtoul(str.c_str(), &end_ptr, 10);
+     if (*end_ptr != '\0')
+-        throw std::runtime_error("Could not parse unsigned integer \"" + str + "\"");
++        im_fail("Could not parse unsigned integer \"" + str + "\"");
+     return result;
+ }
+ 
+@@ -283,7 +294,7 @@
+     char *end_ptr = nullptr;
+     int32_t result = (int32_t) strtol(str.c_str(), &end_ptr, 10);
+     if (*end_ptr != '\0')
+-        throw std::runtime_error("Could not parse signed integer \"" + str + "\"");
++        im_fail("Could not parse signed integer \"" + str + "\"");
+     return result;
+ }
+ 
+@@ -291,7 +302,7 @@
+     char *end_ptr = nullptr;
+     Float result = (Float) strtod(str.c_str(), &end_ptr);
+     if (*end_ptr != '\0')
+-        throw std::runtime_error("Could not parse floating point value \"" + str + "\"");
++        im_fail("Could not parse floating point value \"" + str + "\"");
+     return result;
+ }
+ 
+diff -ru a/dedge.cpp b/dedge.cpp
+--- a/dedge.cpp	2026-10-05 00:28:31.083798953 +0000
++++ b/dedge.cpp	2026-10-05 00:28:31.221803556 +0000
+@@ -40,7 +40,7 @@
+                              idx_next = F((i+1)%deg, f),
+                              edge_id = deg * f + i;
+                     if (idx_cur >= V.cols() || idx_next >= V.cols())
+-                        throw std::runtime_error("Mesh data contains an out-of-bounds vertex reference!");
++                        im_fail("Mesh data contains an out-of-bounds vertex reference!");
+                     if (idx_cur == idx_next)
+                         continue;
+ 
+diff -ru a/extract.cpp b/extract.cpp
+--- a/extract.cpp	2026-10-05 00:28:31.083959231 +0000
++++ b/extract.cpp	2026-10-05 00:28:31.221835775 +0000
+@@ -36,7 +36,8 @@
+               bool remove_unnecessary_edges,
+               bool snap_vertices) {
+ 
+-    Float scale = mRes.scale(), inv_scale = 1 / scale;
++    Float scale = mRes.scale();
++    VectorXf S_new;  // MeshForge: the sizing field carried to the extracted vertices
+ 
+     auto compat_orientation = rosy == 2 ? compat_orientation_extrinsic_2 :
+         (rosy == 4 ? compat_orientation_extrinsic_4 : compat_orientation_extrinsic_6);
+@@ -72,10 +73,11 @@
+                             Q.col(i), N.col(i), Q.col(j), N.col(j));
+ 
+                     Float error = 0;
++                    const Float sij = mRes.scaleAt(0, i, j);
+                     std::pair<Vector2i, Vector2i> shift = compat_position(
+                             V.col(i), N.col(i), Q_rot.first, O.col(i),
+                             V.col(j), N.col(j), Q_rot.second, O.col(j),
+-                            scale, inv_scale, &error);
++                            sij, 1 / sij, &error);
+ 
+                     Vector2i absDiff = (shift.first-shift.second).cwiseAbs();
+ 
+@@ -269,6 +271,8 @@
+         {
+             Eigen::VectorXf cluster_weight(nVertices);
+             cluster_weight.setZero();
++            S_new.resize(nVertices);
++            S_new.setZero();
+ 
+             tbb::blocked_range<uint32_t> range(0u, V.cols(), GRAIN_SIZE);
+             tbb::spin_mutex mutex;
+@@ -280,7 +284,9 @@
+                         continue;
+                     uint32_t j = it->second;
+ 
+-                    Float weight = std::exp(-(O.col(i)-V.col(i)).squaredNorm() * inv_scale * inv_scale * 9);
++                    const Float isi = 1 / mRes.scaleAt(0, i);
++                    Float weight = std::exp(-(O.col(i)-V.col(i)).squaredNorm() * isi * isi * 9);
++                    S_new[j] += mRes.scaleAt(0, i) * weight;
+                     if (COw.size() != 0 && COw[i] != 0) {
+                         tbb::spin_mutex::scoped_lock lock(mutex);
+                         crease_out.insert(j);
+@@ -301,10 +307,12 @@
+ 
+             for (uint32_t i=0; i<nVertices; ++i) {
+                 if (cluster_weight[i] == 0) {
++                    S_new[i] = scale;
+                     cout << "Warning: vertex " << i << " did not receive any contributions!" << endl;
+                     continue;
+                 }
+                 O_new.col(i) /= cluster_weight[i];
++                S_new[i] /= cluster_weight[i];
+                 N_new.col(i).normalize();
+             }
+ 
+@@ -325,7 +333,6 @@
+             bool changed_inner;
+             do {
+                 changed_inner = false;
+-                Float thresh = 0.3f * scale;
+ 
+                 std::vector<std::tuple<Float, uint32_t, uint32_t, uint32_t>> candidates;
+                 for (uint32_t i_id=0; i_id<adj_new.size(); ++i_id) {
+@@ -345,7 +352,7 @@
+                             if (a > std::max(b, c)) {
+                                 Float s = 0.5f * (a+b+c);
+                                 Float height = 2*std::sqrt(s*(s-a)*(s-b)*(s-c))/a;
+-                                if (height < thresh)
++                                if (height < 0.3f * S_new[i_id])
+                                     candidates.push_back(std::make_tuple(height, i_id, j_id, k_id));
+                             }
+                         }
+@@ -375,6 +382,7 @@
+                     Float height = 2*std::sqrt(s*(s-a)*(s-b)*(s-c))/a;
+                     if (height != std::get<0>(t))
+                         continue;
++                    const Float thresh = 0.3f * S_new[i];
+                     if ((p_i-p_j).norm() < thresh || (p_i-p_k).norm() < thresh) {
+                         uint32_t merge_id = (p_i-p_j).norm() < thresh ? j : k;
+                         O_new.col(i) = (O_new.col(i) + O_new.col(merge_id)) * 0.5f;
+@@ -611,7 +619,7 @@
+                     [](const std::pair<uint32_t, uint32_t> &v) { return v.first == (uint32_t) -1; }), verts.end());
+             } else {
+                 if (posy != 4)
+-                    throw std::runtime_error("Internal error in fill_hole");
++                    im_fail("Internal error in fill_hole");
+                 Vector3f centroid = Vector3f::Zero();
+                 Vector3f centroid_normal = Vector3f::Zero();
+                 for (uint32_t k=0; k<verts.size(); ++k) {
+@@ -880,7 +888,7 @@
+                     if (posy == 4 && F(2, f) == F(3, f)) {
+                         /* Irregular face */
+                         if (pure_quad) /* Should never get these when subdivision is on */
+-                            throw std::runtime_error("Internal error in extraction");
++                            im_fail("Internal error in extraction");
+                         uint32_t i0 = F(0, f), i1 = F(1, f);
+                         if (i0 < i1)
+                             std::swap(i1, i0);
+diff -ru a/field.cpp b/field.cpp
+--- a/field.cpp	2026-10-05 00:28:31.084101304 +0000
++++ b/field.cpp	2026-10-05 00:28:31.221867216 +0000
+@@ -68,7 +68,7 @@
+         case 4: return -rotate60(d, n);
+         case 5: return rotate60(d, -n);
+     }
+-    throw std::runtime_error("rotate60: invalid argument");
++    im_fail("rotate60: invalid argument");
+ }
+ 
+ Vector3f rotate_vector_into_plane(Vector3f q, const Vector3f &source_normal, const Vector3f &target_normal) {
+@@ -769,7 +769,7 @@
+         else
+             return optimize_orientations_impl(mRes, level, compat_orientation_intrinsic_6, rotate60_by, progress);
+     } else {
+-        throw std::runtime_error("Invalid rotation symmetry type " + std::to_string(rosy) + "!");
++        im_fail("Invalid rotation symmetry type " + std::to_string(rosy) + "!");
+     }
+ }
+ 
+@@ -791,7 +791,7 @@
+         else
+             return error_orientations_impl(mRes, level, compat_orientation_intrinsic_6);
+     } else {
+-        throw std::runtime_error("Invalid rotation symmetry type " + std::to_string(rosy) + "!");
++        im_fail("Invalid rotation symmetry type " + std::to_string(rosy) + "!");
+     }
+ }
+ 
+@@ -842,7 +842,7 @@
+         else
+             freeze_ivars_orientations_impl(mRes, level, compat_orientation_intrinsic_index_6);
+     } else {
+-        throw std::runtime_error("Invalid rotation symmetry type " + std::to_string(rosy) + "!");
++        im_fail("Invalid rotation symmetry type " + std::to_string(rosy) + "!");
+     }
+ }
+ 
+@@ -890,7 +890,7 @@
+         else
+             compute_orientation_singularities_impl<6>(mRes, sing, compat_orientation_intrinsic_index_6);
+     } else {
+-        throw std::runtime_error("Unknown rotational symmetry!");
++        im_fail("Unknown rotational symmetry!");
+     }
+ }
+ 
+@@ -900,7 +900,6 @@
+     const std::vector<std::vector<uint32_t>> &phases = mRes.phases(level);
+     const AdjacencyMatrix &adj = mRes.adj(level);
+     const MatrixXf &N = mRes.N(level), &Q = mRes.Q(level), &V = mRes.V(level);
+-    const Float scale = mRes.scale(), inv_scale = 1.0f / scale;
+     const std::vector<uint32_t> *phase = nullptr;
+     const MatrixXf &CQ = mRes.CQ(level);
+     const MatrixXf &CO = mRes.CO(level);
+@@ -933,6 +932,7 @@
+                     q_j.normalize();
+                 #endif
+ 
++                const Float scale = mRes.scaleAt(level, i, j), inv_scale = 1.0f / scale;
+                 std::pair<Vector3f, Vector3f> value = compat_functor(
+                     v_i, n_i, q_i, sum, v_j, n_j, q_j, o_j, scale, inv_scale);
+ 
+@@ -954,8 +954,10 @@
+                 }
+             }
+ 
+-            if (weight_sum > 0)
++            if (weight_sum > 0) {
++                const Float scale = mRes.scaleAt(level, i), inv_scale = 1.0f / scale;
+                 O.col(i) = round_functor(sum, q_i, n_i, v_i, scale, inv_scale);
++            }
+         }
+     };
+ 
+@@ -986,6 +988,7 @@
+                 #endif
+                 const Vector3f t_j = n_j.cross(q_j);
+ 
++                const Float scale = mRes.scaleAt(level, i, j);
+                 sum += o_j + scale * (
+                       q_j * link->ivar[1].translate_u
+                     + t_j * link->ivar[1].translate_v
+@@ -1074,7 +1077,7 @@
+         else
+             return optimize_positions_impl(mRes, level, compat_position_intrinsic_4, position_round_4, progress);
+     } else {
+-        throw std::runtime_error("Invalid position symmetry type " + std::to_string(posy) + "!");
++        im_fail("Invalid position symmetry type " + std::to_string(posy) + "!");
+     }
+ }
+ 
+@@ -1091,7 +1094,7 @@
+         else
+             return error_positions_impl(mRes, level, compat_position_intrinsic_4);
+     } else {
+-        throw std::runtime_error("Invalid position symmetry type " + std::to_string(posy) + "!");
++        im_fail("Invalid position symmetry type " + std::to_string(posy) + "!");
+     }
+ }
+ 
+@@ -1170,7 +1173,6 @@
+                                                int level, Functor functor) {
+     const AdjacencyMatrix &adj = mRes.adj(level);
+     const MatrixXf &N = mRes.N(level), &Q = mRes.Q(level), &V = mRes.V(level), &O = mRes.O(level);
+-    const Float scale = mRes.scale(), inv_scale = 1.0f / scale;
+ 
+     auto map = [&](const tbb::blocked_range<uint32_t> &range) {
+         for (uint32_t i = range.begin(); i<range.end(); ++i) {
+@@ -1189,6 +1191,7 @@
+                     q_j.normalize();
+                 #endif
+ 
++                const Float scale = mRes.scaleAt(level, i, j), inv_scale = 1.0f / scale;
+                 std::pair<Vector2i, Vector2i> value = functor(
+                     v_i, n_i, q_i, o_i,
+                     v_j, n_j, q_j, o_j,
+@@ -1223,7 +1226,7 @@
+         else
+             freeze_ivars_positions_impl(mRes, level, compat_position_intrinsic_index_4);
+     } else {
+-        throw std::runtime_error("Invalid position symmetry type " + std::to_string(posy) + "!");
++        im_fail("Invalid position symmetry type " + std::to_string(posy) + "!");
+     }
+ }
+ 
+@@ -1253,7 +1256,7 @@
+                     mRes, orient_sing, pos_sing, rotate180_by, rshift180,
+                     compat_position_intrinsic_index_4);
+         } else {
+-            throw std::runtime_error(
++            im_fail(
+                 "compute_position_singularities: unsupported!");
+         }
+     } else if (rosy == 4) {
+@@ -1276,7 +1279,7 @@
+                     mRes, orient_sing, pos_sing, rotate90_by, rshift90,
+                     compat_position_intrinsic_index_4);
+         } else {
+-            throw std::runtime_error(
++            im_fail(
+                 "compute_position_singularities: unsupported!");
+         }
+     } else if (rosy == 6) {
+@@ -1299,10 +1302,10 @@
+                     mRes, orient_sing, pos_sing, rotate60_by, rshift60,
+                     compat_position_intrinsic_index_4);
+         } else {
+-            throw std::runtime_error("compute_position_singularities: unsupported!");
++            im_fail("compute_position_singularities: unsupported!");
+         }
+     } else {
+-        throw std::runtime_error("compute_position_singularities: unsupported!");
++        im_fail("compute_position_singularities: unsupported!");
+     }
+ }
+ 
+@@ -1319,7 +1322,7 @@
+                 edge_idx[found++] = F(i, f_src);
+ 
+     if (found != 2)
+-        throw std::runtime_error("move_orientation_singularity: invalid argument");
++        im_fail("move_orientation_singularity: invalid argument");
+ 
+     int index = 0;
+     for (int i=0; i<3; ++i) {
+@@ -1415,7 +1418,7 @@
+                 index_f[found++] = i;
+ 
+     if (found != 2)
+-        throw std::runtime_error("Internal error!");
++        im_fail("Internal error!");
+ 
+     if (index_f[0] == 0 && index_f[1] == 2)
+         std::swap(index_f[0], index_f[1]);
+@@ -1425,7 +1428,7 @@
+ 
+     if (l0.ivar[1].shift()  != l1.ivar[0].shift() ||
+         l0.ivar[0].shift()  != l1.ivar[1].shift())
+-        throw std::runtime_error("Non-symmetry detected!");
++        im_fail("Non-symmetry detected!");
+ 
+     Vector2i delta_0 = rshift( index, best[index_f[0]]);
+     Vector2i delta_1 = rshift(-index, best[index_f[1]]);
+@@ -1455,6 +1458,7 @@
+     return true;
+ }
+ 
++#ifndef IM_WASM
+ Optimizer::Optimizer(MultiResolutionHierarchy &mRes, bool interactive)
+     : mRes(mRes), mRunning(true), mOptimizeOrientations(false),
+       mOptimizePositions(false), mLevel(-1), mLevelIterations(0),
+@@ -1691,3 +1695,5 @@
+     }
+ }
+ 
++
++#endif
+\ No newline at end of file
+diff -ru a/field.h b/field.h
+--- a/field.h	2026-10-05 00:28:31.218204857 +0000
++++ b/field.h	2026-10-05 00:28:31.222543156 +0000
+@@ -154,6 +154,7 @@
+ /* Field optimizer (invokes optimization kernels in a separate thread) */
+ 
+ class Serializer;
++#ifndef IM_WASM
+ class Optimizer {
+ public:
+     Optimizer(MultiResolutionHierarchy &mRes, bool interactive);
+@@ -220,3 +221,5 @@
+ #endif
+     Timer<> mTimer;
+ };
++#endif
++
+diff -ru a/hierarchy.cpp b/hierarchy.cpp
+--- a/hierarchy.cpp	2026-10-05 00:28:31.084281418 +0000
++++ b/hierarchy.cpp	2026-10-05 00:28:31.221921902 +0000
+@@ -351,7 +351,7 @@
+                 }
+                 if (chosen_color == INVALID_COLOR) {
+                     if (colorData.nColors == INVALID_COLOR-1)
+-                        throw std::runtime_error("Ran out of colors during graph coloring! "
++                        im_fail("Ran out of colors during graph coloring! "
+                             "The input mesh is very likely corrupt.");
+                     colorData.nNodes[colorData.nColors] = 1;
+                     color[i] = colorData.nColors++;
+@@ -391,7 +391,7 @@
+ 
+ MultiResolutionHierarchy::MultiResolutionHierarchy() {
+     if (sizeof(Link) != 12)
+-        throw std::runtime_error("Adjacency matrix entries are not packed! Investigate compiler settings.");
++        im_fail("Adjacency matrix entries are not packed! Investigate compiler settings.");
+     mA.reserve(MAX_DEPTH+1);
+     mV.reserve(MAX_DEPTH+1);
+     mN.reserve(MAX_DEPTH+1);
+@@ -443,6 +443,15 @@
+         else
+             generate_graph_coloring(adj_p, V_p.cols(), phases_p, progress);
+ 
++        if (!mS.empty()) {
++            VectorXf S_p(V_p.cols());
++            for (uint32_t j = 0; j < (uint32_t) V_p.cols(); ++j) {
++                Float sum = 0; int n = 0;
++                for (int k = 0; k < 2; ++k) { uint32_t c = toUpper(k, j); if (c != INVALID) { sum += mS[i][c]; n++; } }
++                S_p[j] = n ? sum / n : mScale;
++            }
++            mS.push_back(std::move(S_p));
++        }
+         mTotalSize += V_p.cols();
+         mPhases.push_back(std::move(phases_p));
+         mAdj.push_back(std::move(adj_p));
+@@ -479,7 +488,7 @@
+     );
+ }
+ 
+-void init_random_position(const MatrixXf &P, const MatrixXf &N, MatrixXf &O, Float scale) {
++void init_random_position(const MatrixXf &P, const MatrixXf &N, MatrixXf &O, Float scale, const VectorXf *S = nullptr) {
+     O.resize(N.rows(), N.cols());
+     tbb::parallel_for(tbb::blocked_range<uint32_t>(0u, (uint32_t) N.cols()),
+             [&](const tbb::blocked_range<uint32_t> &range) {
+@@ -490,7 +499,7 @@
+                 coordinate_system(N.col(i), s, t);
+                 float x = rng.nextFloat() * 2.f - 1.f,
+                       y = rng.nextFloat() * 2.f - 1.f;
+-                O.col(i) = P.col(i) + (s*x + t*y)*scale;
++                O.col(i) = P.col(i) + (s*x + t*y)*(S ? (*S)[i] : scale);
+             }
+         }
+     );
+@@ -506,7 +515,7 @@
+     }
+     for (size_t i=0; i<mV.size(); ++i) {
+         init_random_tangent(mN[i], mQ[i]);
+-        init_random_position(mV[i], mN[i], mO[i], mScale);
++        init_random_position(mV[i], mN[i], mO[i], mScale, mS.empty() ? nullptr : &mS[i]);
+     }
+     mFrozenO = mFrozenQ = false;
+     cout << "done. (took " << timeString(timer.value()) << ")" << endl;
+@@ -523,11 +532,13 @@
+     mCQw.clear(); mCOw.clear();
+     mToUpper.clear(); mToLower.clear();
+     mPhases.clear();
++    mS.clear();
+     mF.resize(0, 0);
+     mE2E.resize(0);
+     mTotalSize = 0;
+ }
+ 
++#ifndef IM_WASM
+ void MultiResolutionHierarchy::save(Serializer &serializer) {
+     serializer.set("levels", (uint32_t) mV.size());
+     serializer.set("iterations_O", mIterationsO);
+@@ -634,12 +645,12 @@
+         serializer.get("adj_weight", adj_weight);
+ 
+         if (adj_id.size() != adj_ivar.size() || adj_ivar.size() != adj_weight.size())
+-            throw std::runtime_error("Could not unserialize data");
++            im_fail("Could not unserialize data");
+         uint32_t linkCount = 0;
+ 
+         for (uint32_t j=0; j<adj_id.size(); ++j) {
+             if (adj_id[j].size() != adj_ivar[j].size() || adj_ivar[j].size() != adj_weight[j].size())
+-                throw std::runtime_error("Could not unserialize data");
++                im_fail("Could not unserialize data");
+             linkCount += adj_id[j].size();
+         }
+ 
+@@ -658,6 +669,7 @@
+         serializer.popPrefix();
+     }
+ }
++#endif
+ 
+ void MultiResolutionHierarchy::clearConstraints() {
+     if (levels() == 0)
+@@ -683,7 +695,7 @@
+     else if (rosy == 6)
+         compat_orient = compat_orientation_extrinsic_6;
+     else
+-        throw std::runtime_error("Unsupported symmetry!");
++        im_fail("Unsupported symmetry!");
+ 
+     cout << "Propagating updated solution.. ";
+     cout.flush();
+@@ -739,7 +751,7 @@
+     else if (rosy == 6)
+         compat_orient = compat_orientation_extrinsic_6;
+     else
+-        throw std::runtime_error("Unsupported symmetry!");
++        im_fail("Unsupported symmetry!");
+ 
+     auto compat_pos = compat_position_extrinsic_4;
+     if (posy == 4)
+@@ -747,7 +759,7 @@
+     else if (posy == 3)
+         compat_pos = compat_position_extrinsic_3;
+     else
+-        throw std::runtime_error("Unsupported symmetry!");
++        im_fail("Unsupported symmetry!");
+ 
+     Float scale = mScale, inv_scale = 1/mScale;
+ 
+diff -ru a/hierarchy.h b/hierarchy.h
+--- a/hierarchy.h	2026-10-05 00:28:31.218517563 +0000
++++ b/hierarchy.h	2026-10-05 00:28:31.222603551 +0000
+@@ -76,6 +76,13 @@
+     inline uint32_t size(int level = 0) const { return mV[level].cols(); }
+ 
+     inline Float scale() const { return mScale; }
++    /* MeshForge: optional per-vertex target edge length (an adaptive sizing field). When set, every
++       place that used the global scale uses the local one instead (the mean of the two ends of a link). */
++    inline bool adaptive() const { return !mS.empty(); }
++    inline Float scaleAt(int level, uint32_t i) const { return mS.empty() ? mScale : mS[level][i]; }
++    inline Float scaleAt(int level, uint32_t i, uint32_t j) const { return mS.empty() ? mScale : 0.5f * (mS[level][i] + mS[level][j]); }
++    inline void setS(VectorXf &&S) { mS.clear(); mS.push_back(std::move(S)); }
++    inline const VectorXf &S(int level = 0) const { return mS[level]; }
+     inline void setScale(Float scale) { mScale = scale; }
+     inline int iterationsQ() const { return mIterationsQ; }
+     inline void setIterationsQ(int iterationsQ) { mIterationsQ = iterationsQ; }
+@@ -125,6 +132,7 @@
+     bool mFrozenQ, mFrozenO;
+     ordered_lock mMutex;
+     Float mScale;
++    std::vector<VectorXf> mS;
+     int mIterationsQ;
+     int mIterationsO;
+     uint32_t mTotalSize;
+diff -ru a/meshio.cpp b/meshio.cpp
+--- a/meshio.cpp	2026-10-05 00:28:31.084458971 +0000
++++ b/meshio.cpp	2026-10-05 00:28:31.221996282 +0000
+@@ -36,7 +36,7 @@
+     else if (extension == ".aln")
+         load_pointcloud(filename, V, N, progress);
+     else
+-        throw std::runtime_error("load_mesh_or_pointcloud: Unknown file extension \"" + extension + "\" (.ply/.obj/.aln are supported)");
++        im_fail("load_mesh_or_pointcloud: Unknown file extension \"" + extension + "\" (.ply/.obj/.aln are supported)");
+ }
+ 
+ void write_mesh(const std::string &filename, const MatrixXu &F,
+@@ -52,7 +52,7 @@
+     else if (extension == ".obj")
+         write_obj(filename, F, V, N, Nf, UV, C, progress);
+     else
+-        throw std::runtime_error("write_mesh: Unknown file extension \"" + extension + "\" (.ply/.obj are supported)");
++        im_fail("write_mesh: Unknown file extension \"" + extension + "\" (.ply/.obj are supported)");
+ }
+ 
+ void load_ply(const std::string &filename, MatrixXu &F, MatrixXf &V,
+@@ -65,11 +65,11 @@
+ 
+     p_ply ply = ply_open(filename.c_str(), message_cb, 0, nullptr);
+     if (!ply)
+-        throw std::runtime_error("Unable to open PLY file \"" + filename + "\"!");
++        im_fail("Unable to open PLY file \"" + filename + "\"!");
+ 
+     if (!ply_read_header(ply)) {
+         ply_close(ply);
+-        throw std::runtime_error("Unable to open PLY header of \"" + filename + "\"!");
++        im_fail("Unable to open PLY header of \"" + filename + "\"!");
+     }
+ 
+     p_ply_element element = nullptr;
+@@ -88,9 +88,9 @@
+     }
+ 
+     if (vertexCount == 0 && faceCount == 0)
+-        throw std::runtime_error("PLY file \"" + filename + "\" is invalid! No face/vertex/elements found!");
++        im_fail("PLY file \"" + filename + "\" is invalid! No face/vertex/elements found!");
+     else if (!pointcloud && faceCount == 0)
+-        throw std::runtime_error("PLY file \"" + filename + "\" is invalid! No faces found!");
++        im_fail("PLY file \"" + filename + "\" is invalid! No faces found!");
+ 
+     F.resize(3, faceCount);
+     V.resize(3, vertexCount);
+@@ -142,7 +142,7 @@
+         ply_get_argument_property(argument, nullptr, &length, &value_index);
+ 
+         if (length != 3)
+-            throw std::runtime_error("Only triangle faces are supported!");
++            im_fail("Only triangle faces are supported!");
+ 
+         ply_get_argument_user_data(argument, (void **) &data, nullptr);
+         ply_get_argument_element(argument, nullptr, &index);
+@@ -164,7 +164,7 @@
+         !ply_set_read_cb(ply, "vertex", "y", rply_vertex_cb, &vcbData, 1) ||
+         !ply_set_read_cb(ply, "vertex", "z", rply_vertex_cb, &vcbData, 2)) {
+         ply_close(ply);
+-        throw std::runtime_error("PLY file \"" + filename + "\" does not contain vertex position data!");
++        im_fail("PLY file \"" + filename + "\" does not contain vertex position data!");
+     }
+ 
+     if (pointcloud && faceCount == 0) {
+@@ -173,18 +173,18 @@
+             !ply_set_read_cb(ply, "vertex", "ny", rply_vertex_normal_cb, &vncbData, 1) ||
+             !ply_set_read_cb(ply, "vertex", "nz", rply_vertex_normal_cb, &vncbData, 2)) {
+             ply_close(ply);
+-            throw std::runtime_error("PLY file \"" + filename + "\" does not contain vertex normal or face data!");
++            im_fail("PLY file \"" + filename + "\" does not contain vertex normal or face data!");
+         }
+     } else {
+         if (!ply_set_read_cb(ply, "face", "vertex_indices", rply_index_cb, &fcbData, 0)) {
+             ply_close(ply);
+-            throw std::runtime_error("PLY file \"" + filename + "\" does not contain vertex indices!");
++            im_fail("PLY file \"" + filename + "\" does not contain vertex indices!");
+         }
+     }
+ 
+     if (!ply_read(ply)) {
+         ply_close(ply);
+-        throw std::runtime_error("Error while loading PLY data from \"" + filename + "\"!");
++        im_fail("Error while loading PLY data from \"" + filename + "\"!");
+     }
+ 
+     ply_close(ply);
+@@ -205,11 +205,11 @@
+     cout.flush();
+ 
+     if (N.size() > 0 && Nf.size() > 0)
+-        throw std::runtime_error("Please specify either face or vertex normals but not both!");
++        im_fail("Please specify either face or vertex normals but not both!");
+ 
+     p_ply ply = ply_create(filename.c_str(), PLY_DEFAULT, message_cb, 0, nullptr);
+     if (!ply)
+-        throw std::runtime_error("Unable to write PLY file!");
++        im_fail("Unable to write PLY file!");
+ 
+     ply_add_comment(ply, "Generated by Instant Meshes");
+     ply_add_element(ply, "vertex", V.cols());
+@@ -222,14 +222,14 @@
+         ply_add_scalar_property(ply, "ny", PLY_FLOAT);
+         ply_add_scalar_property(ply, "nz", PLY_FLOAT);
+         if (N.cols() != V.cols() || N.rows() != 3)
+-            throw std::runtime_error("Vertex normal matrix has incorrect size");
++            im_fail("Vertex normal matrix has incorrect size");
+     }
+ 
+     if (UV.size() > 0) {
+         ply_add_scalar_property(ply, "u", PLY_FLOAT);
+         ply_add_scalar_property(ply, "v", PLY_FLOAT);
+         if (UV.cols() != V.cols() || UV.rows() != 2)
+-            throw std::runtime_error("Texture coordinate matrix has incorrect size");
++            im_fail("Texture coordinate matrix has incorrect size");
+     }
+ 
+     if (C.size() > 0) {
+@@ -237,7 +237,7 @@
+         ply_add_scalar_property(ply, "green", PLY_FLOAT);
+         ply_add_scalar_property(ply, "blue", PLY_FLOAT);
+         if (C.cols() != V.cols() || (C.rows() != 3 && C.rows() != 4))
+-            throw std::runtime_error("Color matrix has incorrect size");
++            im_fail("Color matrix has incorrect size");
+     }
+ 
+     /* Check for irregular faces */
+@@ -261,7 +261,7 @@
+         ply_add_scalar_property(ply, "ny", PLY_FLOAT);
+         ply_add_scalar_property(ply, "nz", PLY_FLOAT);
+         if (Nf.cols() != F.cols() || Nf.rows() != 3)
+-            throw std::runtime_error("Face normal matrix has incorrect size");
++            im_fail("Face normal matrix has incorrect size");
+     }
+     ply_write_header(ply);
+ 
+@@ -340,7 +340,7 @@
+             std::vector<std::string> tokens = str_tokenize(string, '/', true);
+ 
+             if (tokens.size() < 1 || tokens.size() > 3)
+-                throw std::runtime_error("Invalid vertex data: \"" + string + "\"");
++                im_fail("Invalid vertex data: \"" + string + "\"");
+ 
+             p = str_to_uint32_t(tokens[0]);
+ 
+@@ -372,7 +372,7 @@
+ 
+     std::ifstream is(filename);
+     if (is.fail())
+-        throw std::runtime_error("Unable to open OBJ file \"" + filename + "\"!");
++        im_fail("Unable to open OBJ file \"" + filename + "\"!");
+     cout << "Loading \"" << filename << "\" .. ";
+     cout.flush();
+     Timer<> timer;
+@@ -454,7 +454,7 @@
+                      const ProgressCallback &progress) {
+     std::ifstream is(filename);
+     if (is.fail())
+-        throw std::runtime_error("Unable to open ALN file \"" + filename + "\"!");
++        im_fail("Unable to open ALN file \"" + filename + "\"!");
+     cout.flush();
+     Timer<> timer;
+     std::istringstream line;
+@@ -464,7 +464,7 @@
+         do {
+             std::getline(is, line_str);
+             if (is.eof())
+-                throw std::runtime_error("Parser error while processing ALN file!");
++                im_fail("Parser error while processing ALN file!");
+         } while (line_str.empty() || line_str[0] == '#');
+         line.clear();
+         line.str(std::move(line_str));
+@@ -475,7 +475,7 @@
+             if (line.eof())
+                 fetch_line();
+             else
+-                throw std::runtime_error("Parser error while processing ALN file!");
++                im_fail("Parser error while processing ALN file!");
+         }
+     };
+     auto fetch_uint = [&](uint32_t &value) {
+@@ -483,7 +483,7 @@
+             if (line.eof())
+                 fetch_line();
+             else
+-                throw std::runtime_error("Parser error while processing ALN file!");
++                im_fail("Parser error while processing ALN file!");
+         }
+     };
+ 
+@@ -492,7 +492,7 @@
+             if (line.eof())
+                 fetch_line();
+             else
+-                throw std::runtime_error("Parser error while processing ALN file!");
++                im_fail("Parser error while processing ALN file!");
+         }
+     };
+ 
+@@ -551,9 +551,9 @@
+     cout.flush();
+     std::ofstream os(filename);
+     if (os.fail())
+-        throw std::runtime_error("Unable to open OBJ file \"" + filename + "\"!");
++        im_fail("Unable to open OBJ file \"" + filename + "\"!");
+     if (N.size() > 0 && Nf.size() > 0)
+-        throw std::runtime_error("Please specify either face or vertex normals but not both!");
++        im_fail("Please specify either face or vertex normals but not both!");
+ 
+     for (uint32_t i=0; i<V.cols(); ++i)
+         os << "v " << V(0, i) << " " << V(1, i) << " " << V(2, i) << endl;
+diff -ru a/normal.cpp b/normal.cpp
+--- a/normal.cpp	2026-10-05 00:28:31.084617580 +0000
++++ b/normal.cpp	2026-10-05 00:28:31.222034490 +0000
+@@ -302,7 +302,7 @@
+     );
+ 
+     if (offset != (uint32_t) V.cols())
+-        throw std::runtime_error("Internal error (incorrect final vertex count)!");
++        im_fail("Internal error (incorrect final vertex count)!");
+ 
+     cout << "done. (";
+     if (badFaces > 0)
+diff -ru a/reorder.cpp b/reorder.cpp
+--- a/reorder.cpp	2026-10-05 00:28:31.084738460 +0000
++++ b/reorder.cpp	2026-10-05 00:28:31.222054818 +0000
+@@ -40,13 +40,13 @@
+ 
+     for (uint32_t i=0; i<V_vec.size(); ++i) {
+         if (V_vec[i].cols() != V_vec[0].cols())
+-            throw std::runtime_error("reorder_mesh: inconsistent input!");
++            im_fail("reorder_mesh: inconsistent input!");
+         V_new[i].resize(V_vec[i].rows(), V_vec[i].cols());
+     }
+ 
+     for (uint32_t i=0; i<F_vec.size(); ++i) {
+         if (F_vec[i].cols() != F.cols())
+-            throw std::runtime_error("reorder_mesh: inconsistent input!");
++            im_fail("reorder_mesh: inconsistent input!");
+         F_new[i].resize(F_vec[i].rows(), F_vec[i].cols());
+     }
+ 
+diff -ru a/serializer.cpp b/serializer.cpp
+--- a/serializer.cpp	2026-10-05 00:28:31.085113364 +0000
++++ b/serializer.cpp	2026-10-05 00:28:31.222069182 +0000
+@@ -73,11 +73,11 @@
+ 
+     p_ply ply = ply_open(filename.c_str(), message_cb, 0, nullptr);
+     if (!ply)
+-        throw std::runtime_error("Serializer: unable to open PLY file \"" + filename + "\"!");
++        im_fail("Serializer: unable to open PLY file \"" + filename + "\"!");
+ 
+     if (!ply_read_header(ply)) {
+         ply_close(ply);
+-        throw std::runtime_error("Serializer: unable to open PLY header of \"" + filename + "\"!");
++        im_fail("Serializer: unable to open PLY header of \"" + filename + "\"!");
+     }
+ 
+     p_ply_element element = nullptr;
+@@ -111,7 +111,7 @@
+             IMPLEMENT(float);
+             IMPLEMENT(double);
+             default:
+-                throw std::runtime_error("Unexpected data type while unserializing! (1)");
++                im_fail("Unexpected data type while unserializing! (1)");
+         }
+         if (state->progress && !state->visited) {
+             state->progress("Loading field \"" + state->name + "\"", state->offset / (float) state->total);
+@@ -154,7 +154,7 @@
+                 callbackStates.push_back(state);
+                 if (!ply_set_read_cb(ply, element_name, property_name, rply_element_cb, state, rows++)) {
+                     ply_close(ply);
+-                    throw std::runtime_error(
++                    im_fail(
+                         "Serializer: could not register read callback for " + std::string(element_name) +
+                         "." + std::string(property_name) + " in PLY file \"" + filename + "\"!");
+                 }
+@@ -163,7 +163,7 @@
+                 rows = 1;
+ 
+             if (fail)
+-                throw std::runtime_error("Serializer: unsupported data format in \"" + filename + "\"!");
++                im_fail("Serializer: unsupported data format in \"" + filename + "\"!");
+ 
+             Variant &variant = mData[std::string(element_name)];
+             totalSize += cols;
+@@ -189,7 +189,7 @@
+                 IMPLEMENT(PLY_FLOAT32, float)
+                 IMPLEMENT(PLY_FLOAT64, double)
+                 default:
+-                    throw std::runtime_error("Unexpected data type while unserializing! (2)");
++                    im_fail("Unexpected data type while unserializing! (2)");
+             }
+             #undef IMPLEMENT
+         }
+@@ -198,7 +198,7 @@
+ 
+         if (!ply_read(ply)) {
+             ply_close(ply);
+-            throw std::runtime_error("Error while loading application state from \"" + filename + "\"!");
++            im_fail("Error while loading application state from \"" + filename + "\"!");
+         }
+     } catch (...) {
+         for (auto c : callbackStates)
+@@ -240,7 +240,7 @@
+ 
+     p_ply ply = ply_create(filename.c_str(), PLY_DEFAULT, message_cb, 0, nullptr);
+     if (!ply)
+-        throw std::runtime_error("Unable to write PLY file!");
++        im_fail("Unable to write PLY file!");
+ 
+     ply_add_comment(ply, "Instant Meshes Application State");
+ 
+@@ -270,7 +270,7 @@
+             IMPLEMENT(PLY_FLOAT32, float)
+             IMPLEMENT(PLY_FLOAT64, double)
+             default:
+-                throw std::runtime_error("Unexpected data type while serializing! (1)");
++                im_fail("Unexpected data type while serializing! (1)");
+                 break;
+         }
+ 
+@@ -305,7 +305,7 @@
+             IMPLEMENT(float);
+             IMPLEMENT(double);
+             default:
+-                throw std::runtime_error("Unexpected data type while serializing! (2)");
++                im_fail("Unexpected data type while serializing! (2)");
+                 break;
+         }
+         if (progress)
+@@ -397,7 +397,7 @@
+             IMPLEMENT(float);
+             IMPLEMENT(double);
+             default:
+-                throw std::runtime_error("Unexpected data type while diffing!");
++                im_fail("Unexpected data type while diffing!");
+                 break;
+         }
+ 
+@@ -457,7 +457,7 @@
+             IMPLEMENT(float);
+             IMPLEMENT(double);
+             default:
+-                throw std::runtime_error("Unexpected type in stream operator");
++                im_fail("Unexpected type in stream operator");
+         }
+         os << "\t" << tname << " " << kv.first << " = " << value;
+     }
+diff -ru a/serializer.h b/serializer.h
+--- a/serializer.h	2026-10-05 00:28:31.219041156 +0000
++++ b/serializer.h	2026-10-05 00:28:31.222672589 +0000
+@@ -45,7 +45,7 @@
+             cerr << "Warning: Serializer: could not find element \"" + mPrefixStack.top() + key + "\"!" << endl; \
+             return false; \
+         } else { \
+-            throw std::runtime_error("Serializer: could not find element \"" + mPrefixStack.top() + key + "\"!"); \
++            im_fail("Serializer: could not find element \"" + mPrefixStack.top() + key + "\"!"); \
+         }
+ 
+     #define IMPLEMENT(type, btype) \
+@@ -93,9 +93,9 @@
+             auto it = mData.find(mPrefixStack.top() + key); \
+             if (it == mData.end()) { MISSING_KEY(key); } \
+             if (it->second.type_id != Variant::Type::Matrix_##btype) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
+             if (it->second.matrix_##btype->size() != 1) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
+             value = (type) (*(it->second.matrix_##btype))(0, 0); \
+             return true; \
+         } \
+@@ -104,9 +104,9 @@
+             auto it = mData.find(mPrefixStack.top() + key); \
+             if (it == mData.end()) { MISSING_KEY(key); } \
+             if (it->second.type_id != Variant::Type::Matrix_##btype) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
+             if (it->second.matrix_##btype->cols() != 1 && it->second.matrix_##btype->rows() != 2) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
+             v = it->second.matrix_##btype->col(0).cast<type>(); \
+             return true; \
+         } \
+@@ -115,9 +115,9 @@
+             auto it = mData.find(mPrefixStack.top() + key); \
+             if (it == mData.end()) { MISSING_KEY(key); } \
+             if (it->second.type_id != Variant::Type::Matrix_##btype) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
+             if (it->second.matrix_##btype->cols() != 1 && it->second.matrix_##btype->rows() != 3) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
+             v = it->second.matrix_##btype->col(0).cast<type>(); \
+             return true; \
+         } \
+@@ -126,9 +126,9 @@
+             auto it = mData.find(mPrefixStack.top() + key); \
+             if (it == mData.end()) { MISSING_KEY(key); } \
+             if (it->second.type_id != Variant::Type::Matrix_##btype) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
+             if (it->second.matrix_##btype->cols() != 1 && it->second.matrix_##btype->rows() != 4) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
+             v = it->second.matrix_##btype->col(0).cast<type>(); \
+             return true; \
+         } \
+@@ -137,9 +137,9 @@
+             auto it = mData.find(mPrefixStack.top() + key); \
+             if (it == mData.end()) { MISSING_KEY(key); } \
+             if (it->second.type_id != Variant::Type::Matrix_##btype) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
+             if (it->second.matrix_##btype->rows() != 1) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
+             v = it->second.matrix_##btype->row(0).cast<type>().transpose(); \
+             return true; \
+         } \
+@@ -148,9 +148,9 @@
+             auto it = mData.find(mPrefixStack.top() + key); \
+             if (it == mData.end()) { MISSING_KEY(key); } \
+             if (it->second.type_id != Variant::Type::Matrix_##btype) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
+             if (it->second.matrix_##btype->rows() != 1) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!"); \
+             v = it->second.matrix_##btype->row(0).cast<type>(); \
+             return true; \
+         } \
+@@ -159,7 +159,7 @@
+             auto it = mData.find(mPrefixStack.top() + key); \
+             if (it == mData.end()) { MISSING_KEY(key); } \
+             if (it->second.type_id != Variant::Type::Matrix_##btype) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
+             v = it->second.matrix_##btype->cast<type>(); \
+             return true; \
+         } \
+@@ -168,7 +168,7 @@
+             auto it = mData.find(mPrefixStack.top() + key); \
+             if (it == mData.end()) { MISSING_KEY(key); } \
+             if (it->second.type_id != Variant::Type::List_##btype) \
+-                throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
++                im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!"); \
+             v = reinterpret_cast<const std::vector<std::vector<type>>&>(*(it->second.list_##btype)); \
+             return true; \
+         }
+@@ -196,7 +196,7 @@
+         if (!get(key, temp))
+             return false;
+         if (temp.rows() != N && temp.cols() != 0)
+-            throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!");
++            im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": size mismatch!");
+         m.resize(temp.cols());
+         for (uint32_t i=0; i<temp.cols(); ++i)
+             m[i] = temp.col(i);
+@@ -221,7 +221,7 @@
+         if (!get(key + ".keys", keys) || !get(key + ".values", values))
+             return false;
+         if (keys.size() != values.size())
+-            throw std::runtime_error("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!");
++            im_fail("Serializer: element \"" + mPrefixStack.top() + key + "\": type mismatch!");
+         map.clear();
+         for (uint32_t i=0; i<values.size(); ++i)
+             map[keys[i]] = values[i];
+diff -ru a/subdivide.cpp b/subdivide.cpp
+--- a/subdivide.cpp	2026-10-05 00:28:31.085434626 +0000
++++ b/subdivide.cpp	2026-10-05 00:28:31.222106688 +0000
+@@ -15,6 +15,11 @@
+ #include "subdivide.h"
+ #include "dedge.h"
+ 
++// MeshForge: with a sizing field, an edge is split when it is longer than factor x the smaller of its
++// ends' sizes (new vertices take the mean of the two); without one, the global maxLength applies.
++VectorXf *g_im_sizing = nullptr;
++Float g_im_sizing_factor = 0.5f;
++
+ void subdivide(MatrixXu &F, MatrixXf &V, VectorXu &V2E, VectorXu &E2E,
+                VectorXb &boundary, VectorXb &nonmanifold, Float maxLength,
+                bool deterministic,
+@@ -30,6 +35,12 @@
+     tbb::concurrent_priority_queue<Edge, EdgeComp> queue;
+ 
+     maxLength *= maxLength;
++    VectorXf *S = g_im_sizing;
++    auto tooLong = [&](uint32_t a, uint32_t b, Float len2) {
++        if (!S) return len2 > maxLength;
++        Float m = g_im_sizing_factor * std::min((*S)[a], (*S)[b]);
++        return len2 > m * m;
++    };
+ 
+     cout << "Subdividing mesh .. ";
+     cout.flush();
+@@ -46,7 +57,7 @@
+             if (nonmanifold[v0] || nonmanifold[v1])
+                 continue;
+             Float length = (V.col(v0) - V.col(v1)).squaredNorm();
+-            if (length > maxLength) {
++            if (tooLong(v0, v1, length)) {
+                 uint32_t other = E2E[i];
+                 if (other == INVALID || other > i)
+                     queue.push(Edge(i, length));
+@@ -99,10 +110,12 @@
+             V2E.conservativeResize(V.cols());
+             boundary.conservativeResize(V.cols());
+             nonmanifold.conservativeResize(V.cols());
++            if (S) S->conservativeResize(V.cols());
+         }
+ 
+         /* Update V */
+         V.col(vn) = (V.col(v0) + V.col(v1)) * 0.5f;
++        if (S) (*S)[vn] = 0.5f * ((*S)[v0] + (*S)[v1]);
+         nonmanifold[vn] = false;
+         boundary[vn] = is_boundary;
+ 
+@@ -156,7 +169,7 @@
+         auto schedule = [&](uint32_t f) {
+             for (int i=0; i<3; ++i) {
+                 Float length = (V.col(F(i, f))-V.col(F((i+1)%3, f))).squaredNorm();
+-                if (length > maxLength)
++                if (tooLong(F(i, f), F((i+1)%3, f), length))
+                     queue.push(Edge(f*3+i, length));
+             }
+         };
+@@ -173,6 +186,7 @@
+     V2E.conservativeResize(nV);
+     boundary.conservativeResize(nV);
+     nonmanifold.conservativeResize(nV);
++    if (S) S->conservativeResize(nV);
+     E2E.conservativeResize(nF*3);
+ 
+     cout << "done. (split " << nSplit << " edges, took "
+diff -ru a/viewer.cpp b/viewer.cpp
+--- a/viewer.cpp	2026-10-05 00:28:31.213185926 +0000
++++ b/viewer.cpp	2026-10-05 00:28:31.222126645 +0000
+@@ -708,7 +708,7 @@
+     else if (rosy == 4 && posy == 4)
+         mSymmetryBox->setSelectedIndex(2);
+     else
+-        throw std::runtime_error("Selected RoSy/PoSy combination is not supported by the user interface");
++        im_fail("Selected RoSy/PoSy combination is not supported by the user interface");
+     mPureQuadBox->setEnabled(posy == 4);
+     mPureQuadBox->setChecked(false);
+     mPositionAttractor->setEnabled(false);
+@@ -1388,7 +1388,7 @@
+ #if !defined(_WIN32)
+     pid_t pid = fork(); /* Create a child process */
+     if (pid == -1) {
+-        throw std::runtime_error("Internal error!");
++        im_fail("Internal error!");
+     } else if (pid == 0) {
+         execlp("Mitsuba.app/Contents/MacOS/mtsgui", "Mitsuba.app/Contents/MacOS/mtsgui", "scene.xml", nullptr);
+         execlp("bash", "bash", "-c", "source ~/projects/mitsuba-git/setpath.sh; mtsgui scene.xml", nullptr);

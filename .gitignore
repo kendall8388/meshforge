@@ -1,5 +1,11 @@
 # secrets — never commit your fal.ai key
 .env
+.env.*
+!.env.example
+.npmrc
+.vercel/
+audit-private/
+tools/quadmesh/.build/
 
 # generated models, clips and job history (large, personal)
 data/
@@ -12,3 +18,4 @@ __pycache__/
 venv/
 *.tmp
 .claude/
+.pytest_cache/

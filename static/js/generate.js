@@ -289,7 +289,7 @@ async function loadConcepts() {
 function updateConceptBtn() {
   const m = conceptInfo?.models[$('conceptModel').value], n = +$('conceptCount').value;
   const what = `Create ${n} image${n > 1 ? 's' : ''}`;
-  $('conceptGo').textContent = !m ? 'Create images' : cfg?.mock ? `${what} · mock (free)` : `${what} · ~${money(m.price * n)}`;
+  $('conceptGo').textContent = !m ? 'Create images' : cfg?.mock ? `${what} · demo (free)` : `${what} · ~${money(m.price * n)}`;
 }
 for (const id of ['conceptModel', 'conceptCount']) $(id).addEventListener('change', () => {
   store.set('concept', { model: $('conceptModel').value, count: $('conceptCount').value });
@@ -331,8 +331,10 @@ async function useConcept(c, el) {
   toast('Concept set as the input image — pick a model and generate.', 'ok');
 }
 $('conceptGo').onclick = async () => {
-  const prompt = $('conceptPrompt').value.trim();
+  let prompt = $('conceptPrompt').value.trim();
   if (!prompt) { toast('Describe the object first'); $('conceptPrompt').focus(); return; }
+  // a pose that rigs cleanly: limbs apart, so the generated surface doesn't fuse arm to body
+  if ($('conceptRigReady').checked) prompt += ', full body, standing in a relaxed A-pose, arms held out and away from the body, hands open, legs slightly apart, nothing held, front view';
   const b = $('conceptGo');
   b.disabled = true;
   b.textContent = 'Creating…';
@@ -404,7 +406,7 @@ function updateGenerateBtn() {
     c.textContent = money(cfg.models.find(m => m.key === c.closest('.modelCard').dataset.key)?.price.base || 0);
   });
   const what = n > 1 ? `Generate ${n} models` : 'Generate 3D model';
-  b.textContent = !n ? 'Add an image to generate' : cfg.mock ? `${what} · mock (free)` : `${what} · ~${money(per * n)}`;
+  b.textContent = !n ? 'Add an image to generate' : cfg.mock ? `${what} · demo (free)` : `${what} · ~${money(per * n)}`;
 }
 
 $('generateBtn').onclick = async () => {

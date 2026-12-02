@@ -23,6 +23,7 @@ import re
 import shutil
 import struct
 import time
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
@@ -409,12 +410,16 @@ def _upload_to_fal(client: httpx.Client, path: str) -> str:
     )
     _raise_for(r, "Upload to fal storage")
     info = r.json()
-    up = client.put(
+    request = client.build_request("PUT",
         info["upload_url"],
         content=p.read_bytes(),
         headers={"Content-Type": ctype},
         timeout=300,
     )
+    # This is a signed storage URL, not the API endpoint used above.
+    request.headers.pop("authorization", None)
+    request.headers.pop("cookie", None)
+    up = client.send(request)
     _raise_for(up, "Upload to fal storage")
     return info["file_url"]
 
@@ -547,7 +552,12 @@ def _raise_for(resp: httpx.Response, what: str):
 
 
 def _download(client: httpx.Client, url: str, dest: Path) -> str:
-    with client.stream("GET", url, timeout=300) as r:
+    # The API client carries the owner's provider key. Result files are public
+    # or signed CDN URLs and must not receive API authorization or cookies.
+    request = client.build_request("GET", url, timeout=300)
+    request.headers.pop("authorization", None)
+    request.headers.pop("cookie", None)
+    with closing(client.send(request, stream=True, follow_redirects=True)) as r:
         r.raise_for_status()
         with open(dest, "wb") as f:
             for chunk in r.iter_bytes(chunk_size=1 << 16):
@@ -762,3 +772,43 @@ def generate(model_key: str, input_path: str, options: dict, out_dir: str,
             extra_files=extra,
             raw_response={k: v for k, v in result.items() if k != "timings"},
         )
+
+
+# ---------- text models (the AI animator) ----------
+LLM_ENDPOINT = "openrouter/router"
+LLM_MODELS = {
+    "anthropic/claude-opus-5.5": "Claude Opus 5.5 — best",
+    "anthropic/claude-sonnet-5.5": "Claude Sonnet 5.5 — balanced",
+    "google/gemini-3.8-flash": "Gemini 3.8 Flash — cheapest",
+    "openai/gpt-6.1-sol": "GPT-6.1 Sol",
+}
+
+
+def ask_llm(model: str, system: str, prompt: str, max_tokens: int = 16000) -> dict:
+    """One chat completion through fal's OpenRouter router (queue API). Returns {output, usage}."""
+    if MOCK:
+        raise RuntimeError("Set FAL_KEY to use the AI animator through fal.ai")
+    if model not in LLM_MODELS:
+        raise ValueError(f"Unknown model '{model}'")
+    payload = {"model": model, "system_prompt": system[:200000], "prompt": prompt[:200000],
+               "max_tokens": max(256, min(int(max_tokens), 64000)), "temperature": 0.7}
+    with httpx.Client(headers={"Authorization": f"Key {FAL_KEY}"}, timeout=60) as client:
+        r = client.post(f"{QUEUE_BASE}/{LLM_ENDPOINT}", json=payload)
+        _raise_for(r, "AI request")
+        sub = r.json()
+        status_url, response_url = sub["status_url"], sub["response_url"]
+        t0 = time.time()
+        while True:
+            time.sleep(1.5)
+            st = client.get(status_url)
+            _raise_for(st, "AI status")
+            if st.json().get("status") == "COMPLETED":
+                break
+            if time.time() - t0 > 600:
+                raise RuntimeError("The AI model took too long (10 min)")
+        res = client.get(response_url)
+        _raise_for(res, "AI result")
+        body = res.json()
+        if body.get("error"):
+            raise RuntimeError(str(body["error"])[:500])
+        return {"output": body.get("output", ""), "usage": body.get("usage")}

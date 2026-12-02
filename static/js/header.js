@@ -11,11 +11,16 @@ function applyThemeUI() {
   $('themeBtn').setAttribute('aria-label', $('themeBtn').title);
   applyLighting();  // "Match theme" viewer background
 }
+// On keyframe.it.com one setting covers every tool (window.KeyframeTheme, /theme.js); it fires
+// "keyframe:theme" when the theme changes here, in another tab or with the OS.
+const shared = () => window.KeyframeTheme;
 function setTheme(t, remember = true) {
+  if (shared() && remember) { shared().set(t); return; }
   document.documentElement.dataset.theme = t;
   if (remember) store.set('theme', t);
   applyThemeUI();
 }
+window.addEventListener('keyframe:theme', applyThemeUI);
 $('themeBtn').onclick = () => {
   // the stock dark/light viewer backdrops follow the theme from now on
   if (L.bg === 'space' || L.bg === 'light') { L.bg = 'auto'; store.set('lighting', L); syncLightPanel(); }
@@ -23,7 +28,7 @@ $('themeBtn').onclick = () => {
 };
 // follow OS changes until the user picks a theme themselves
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', e => {
-  if (!store.get('theme')) setTheme(e.matches ? 'light' : 'dark', false);
+  if (!shared() && !store.get('theme')) setTheme(e.matches ? 'light' : 'dark', false);
 });
 applyThemeUI();
 

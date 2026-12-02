@@ -49,7 +49,11 @@ const ROLES = [
 const CENTRAL = new Set(['hips', 'spine', 'neck', 'head']);
 function roleOf(raw) {
   // loaders strip ':' from names, so Mixamo's "mixamorig:Hips" arrives as "mixamorigHips"
-  const n = String(raw).toLowerCase().replace(/^.*[:|]/, '').replace(/^(mixamorig\d*|bip0?\d*[\s_]|def-|j_bip_)/, '');
+  let bare = String(raw).replace(/^.*[:|]/, '');
+  // Blender-style suffix with no separator: "upper_armR", "thighL" (MeshForge's own rigs too)
+  const suffix = /[a-z0-9]([LR])$/.exec(bare);
+  if (suffix) bare = bare.slice(0, -1) + '_' + suffix[1];
+  const n = bare.toLowerCase().replace(/^(mixamorig\d*|bip0?\d*[\s_]|def-|j_bip_)/, '');
   const tok = side => new RegExp(`(^|[._\\-\\s])${side}($|[._\\-\\s])`).test(n);
   let side = '';
   if (/left/.test(n) || tok('l')) side = 'l';
@@ -87,7 +91,8 @@ function findBones(root) {
 // Call right after loading.
 function rememberRest(root) {
   root.traverse(o => {
-    if (o.isBone && !o.userData.restLocal) o.userData.restLocal = { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() };
+    // (a file's own extras can carry a plain-object restLocal: replace it)
+    if (o.isBone && !o.userData.restLocal?.p?.isVector3) o.userData.restLocal = { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() };
   });
 }
 // matrix of an object relative to the character root
@@ -393,4 +398,4 @@ function fitSavedClip(targetRoot, clip) {
   return { clip, mode: 'by-name', matched, total: used.size };
 }
 
-export { clipFromSaved, clipLabel, fitClip, fitSavedClip, loadAnimationSource, rememberRest, roleOf, usableClips };
+export { clipFromSaved, clipLabel, describe, facing, findBones, fitClip, fitSavedClip, loadAnimationSource, rememberRest, roleOf, usableClips };
