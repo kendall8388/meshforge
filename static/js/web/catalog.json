@@ -1,0 +1,154 @@
+{
+  "meshy-t3": {
+    "label": "Meshy T3 Preview",
+    "kind": "image",
+    "fal_id": "meshy/t3-preview/image-to-3d",
+    "description": "Edit-friendly quads or triangles. Optional humanoid rig and animation.",
+    "est_cost": "$0.40 bare · $0.80 textured · $1.00 at 8K",
+    "price": {
+      "base": 0.8,
+      "finish": {
+        "bare": -0.4,
+        "8k": 0.2
+      },
+      "rig": 0.2,
+      "animate": 0.12
+    },
+    "timeout": 1800,
+    "prompt_limit": 800,
+    "text_id": "meshy/t3-preview/text-to-3d"
+  },
+  "meshy-75": {
+    "label": "Meshy 7.5",
+    "kind": "image",
+    "fal_id": "meshy/v7.5/image-to-3d",
+    "description": "Fine sculpted details, up to four views and 8K textures.",
+    "est_cost": "$0.80 bare · $1.20 textured · $1.40 at 8K",
+    "price": {
+      "base": 1.2,
+      "finish": {
+        "bare": -0.4,
+        "8k": 0.2
+      },
+      "rig": 0.2,
+      "animate": 0.12,
+      "ultra": 0.2,
+      "low_poly": 0.4
+    },
+    "timeout": 1800,
+    "prompt_limit": 800,
+    "views": {
+      "fal_id": "meshy/v7.5/multi-image-to-3d"
+    },
+    "text_id": "meshy/v7.5/text-to-3d"
+  },
+  "tripo-h35": {
+    "label": "Tripo H3.5",
+    "kind": "image",
+    "fal_id": "tripo3d/h3.5/image-to-3d",
+    "description": "Detailed silhouettes and complex poses from up to four views.",
+    "est_cost": "$0.30 bare · $0.40–$0.60 textured",
+    "price": {
+      "base": 0.4,
+      "finish": {
+        "bare": -0.1,
+        "detailed": 0.1,
+        "extreme": 0.2
+      },
+      "detailed_geometry": 0.15
+    },
+    "timeout": 1800,
+    "prompt_limit": 1024,
+    "views": {
+      "fal_id": "tripo3d/h3.5/multiview-to-3d",
+      "positional": true
+    },
+    "text_id": "tripo3d/h3.5/text-to-3d"
+  },
+  "meshy-t25": {
+    "label": "Meshy T2.5",
+    "kind": "image",
+    "fal_id": "meshy/t2.5/image-to-3d",
+    "description": "Smart Topology separates parts. Up to 30,000 triangles with optional rigging.",
+    "est_cost": "$0.20 bare · $0.60 textured",
+    "price": {
+      "base": 0.6,
+      "finish": {
+        "bare": -0.4
+      },
+      "rig": 0.2,
+      "animate": 0.12
+    },
+    "timeout": 1800,
+    "prompt_limit": 600,
+    "text_id": "meshy/t2.5/text-to-3d"
+  },
+  "hunyuan-36": {
+    "label": "Hunyuan 3D v3.6",
+    "kind": "image",
+    "fal_id": "hunyuan-3d/v3.6/image-to-3d",
+    "description": "Precise face counts, multi-view input and textures up to 8K.",
+    "est_cost": "$0.60 bare · $1.40 textured. Text or multiple photos cost $0.80 / $2.00.",
+    "price": {
+      "base": 1.4,
+      "finish": {
+        "bare": -0.8
+      },
+      "multi_rate": {
+        "bare": 0.2,
+        "textured": 0.6
+      }
+    },
+    "timeout": 1800,
+    "prompt_limit": 1024,
+    "views": {},
+    "text_id": "hunyuan-3d/v3.6/text-to-3d"
+  },
+  "hyper-low": {
+    "label": "Hyper3D Low Poly",
+    "kind": "image",
+    "fal_id": "hyper3d/lowpoly/image-to-3d",
+    "description": "Lightweight props and creatures with 200–10,000 faces. Optional rigging.",
+    "est_cost": "$0.20 per generation",
+    "price": {
+      "base": 0.2
+    },
+    "timeout": 1800,
+    "prompt_limit": 1024,
+    "views": {},
+    "text_id": "hyper3d/lowpoly/text-to-3d"
+  },
+  "hyper-rig": {
+    "label": "Hyper3D Rigging",
+    "kind": "mesh",
+    "fal_id": "hyper3d/rigging",
+    "description": "Rig humans, creatures or custom anatomy.",
+    "est_cost": "$0.20 per rig",
+    "price": {
+      "base": 0.2
+    },
+    "timeout": 1800
+  },
+  "meshy-n1": {
+    "label": "Meshy N1 Retexture",
+    "kind": "mesh",
+    "fal_id": "meshy/n1/retexture",
+    "description": "Repaint a model with reference artwork.",
+    "est_cost": "$0.30 per model",
+    "price": {
+      "base": 0.3
+    },
+    "timeout": 1800
+  },
+  "hunyuan-motion": {
+    "label": "Hunyuan Motion",
+    "kind": "motion",
+    "fal_id": "fal-ai/hunyuan-motion",
+    "description": "Create a human motion clip from a prompt.",
+    "est_cost": "$0.08 per clip",
+    "price": {
+      "base": 0.08
+    },
+    "timeout": 1800
+  }
+}

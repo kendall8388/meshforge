@@ -125,7 +125,7 @@ def _worker(job_id: str, resume: bool = False):
             _update(job_id, status="generating", message="Starting…")
         result = providers.generate(
             job["model"],
-            str(job_dir / job["input_image"]),
+            str(job_dir / job["input_image"]) if job["input_image"] else "",
             job.get("options", {}),
             str(job_dir),
             progress_cb=lambda m: _update(job_id, message=m),
@@ -133,7 +133,7 @@ def _worker(job_id: str, resume: bool = False):
             resume=job.get("fal") if resume else None,
             views={v: str(job_dir / f) for v, f in (job.get("views") or {}).items()},
         )
-        files = {"glb": Path(result.glb_path).name}
+        files = {"glb": Path(result.glb_path).name} if result.glb_path else {}
         if result.thumbnail_path:
             files["thumbnail"] = Path(result.thumbnail_path).name
         for k, p in result.extra_files.items():
@@ -158,7 +158,7 @@ def config():
         "mock": providers.MOCK,
         "models": [
             {"key": k, **{f: v[f] for f in ("label", "description", "est_cost", "kind")},
-             "price": providers.PRICES.get(k, {}),
+             "price": providers.PRICES.get(k, {}), "prompt_limit": v.get("prompt_limit"),
              # extra reference photos: None = not supported
              "views": ({"positional": bool(providers.VIEW_SUPPORT[k].get("positional"))}
                        if k in providers.VIEW_SUPPORT else None)}
@@ -218,7 +218,8 @@ async def _read_image(upload: UploadFile, what: str) -> tuple[bytes, str]:
 
 @app.post("/api/jobs")
 async def create_job(
-    image: UploadFile = File(...),
+    image: UploadFile | None = File(None),
+    prompt: str = Form(""),
     model: str = Form(...),
     options: str = Form("{}"),
     view_left: UploadFile | None = File(None),
@@ -229,7 +230,15 @@ async def create_job(
         raise HTTPException(400, f"Unknown model '{model}'")
     if providers.MODELS[model].get("kind", "image") != "image":
         raise HTTPException(400, f"'{model}' works on an existing 3D model — run it from the library")
-    data, ext = await _read_image(image, "image")
+    prompt = prompt.strip()
+    if prompt:
+        limit = providers.MODELS[model].get("prompt_limit", 0)
+        if len(prompt) > limit or image or view_left or view_back or view_right:
+            raise HTTPException(400, "Choose a supported 3D prompt or photos")
+    elif image:
+        data, ext = await _read_image(image, "image")
+    else:
+        raise HTTPException(400, "Add a prompt or image")
     view_data = {}
     for name, up in (("left", view_left), ("back", view_back), ("right", view_right)):
         if up is not None and up.filename:
@@ -238,8 +247,9 @@ async def create_job(
     job_id = uuid.uuid4().hex[:12]
     job_dir = JOBS_DIR / job_id
     job_dir.mkdir(parents=True)
-    input_name = f"input{ext}"
-    (job_dir / input_name).write_bytes(data)
+    input_name = None if prompt else f"input{ext}"
+    if input_name:
+        (job_dir / input_name).write_bytes(data)
     # keep only the views this model will actually use
     views = {}
     for name in providers.usable_views(model, {k: True for k in view_data}):
@@ -253,6 +263,9 @@ async def create_job(
         opts = {}
     if not isinstance(opts, dict):
         opts = {}
+    opts.pop("prompt", None)
+    if prompt:
+        opts["prompt"] = prompt
     opts["multiview"] = bool(views)  # priced by some models; set from what was actually sent
 
     with _lock:
@@ -265,9 +278,9 @@ async def create_job(
             "options": opts,
             "input_image": input_name,
             **({"views": views} if views else {}),
-            "original_name": image.filename,
+            "original_name": prompt[:70] if prompt else image.filename,
             "created_at": time.time(),
-            "est_cost_usd": providers.estimate_cost(model, opts),
+            "est_cost_usd": 0 if providers.MOCK else providers.estimate_cost(model, opts),
             "files": {},
         }
         _save_jobs(jobs)
@@ -380,8 +393,46 @@ def delete_clip(cid: str):
     return {"ok": True}
 
 
+@app.post("/api/jobs/{job_id}/motion")
+def generate_motion(job_id: str, payload: dict):
+    job = jobs.get(job_id)
+    if not job or job["status"] != "done" or not job.get("files", {}).get("glb"):
+        raise HTTPException(400, "Open a finished rigged model")
+    if providers.MOCK:
+        raise HTTPException(400, "Hunyuan Motion requires a fal key")
+    prompt, duration = payload.get("prompt"), payload.get("duration")
+    if (not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 800 or
+            type(duration) not in (float, int) or not 0.5 <= duration <= 12):
+        raise HTTPException(400, "Describe a motion and choose 0.5–12 seconds")
+    key = "motion_" + uuid.uuid4().hex[:12]
+    file = key + ".fbx"
+    try:
+        providers.generate_motion(prompt, duration, JOBS_DIR / job_id / file)
+    except Exception as exc:
+        raise HTTPException(502, str(exc)[:500]) from exc
+    with _lock:
+        if job_id not in jobs:
+            raise HTTPException(404, "Model was removed")
+        job["files"][key] = file
+        job["est_cost_usd"] = round((job.get("est_cost_usd") or 0) + providers.PRICES["hunyuan-motion"]["base"], 3)
+        _save_jobs(jobs)
+    return {"file": file}
+
+
+@app.post("/api/jobs/{job_id}/style")
+async def style_job(job_id: str, style: UploadFile = File(...), original_uv: bool = Form(True)):
+    data, ext = await _read_image(style, "reference")
+    if not data or ext not in (".png", ".jpg", ".jpeg", ".webp"):
+        raise HTTPException(400, "Choose PNG, JPEG or WebP reference artwork")
+    return _derive(job_id, {"model": "meshy-n1", "options": {"original_uv": original_uv}}, (data, ext))
+
+
 @app.post("/api/jobs/{job_id}/derive")
 def derive_job(job_id: str, payload: dict):
+    return _derive(job_id, payload)
+
+
+def _derive(job_id: str, payload: dict, style=None):
     """Run a 3D-to-3D model (rig / animate / retexture) on a finished job's GLB."""
     if job_id not in jobs:
         raise HTTPException(404, "No such job")
@@ -392,12 +443,20 @@ def derive_job(job_id: str, payload: dict):
     if model not in providers.MODELS or providers.MODELS[model].get("kind") != "mesh":
         raise HTTPException(400, f"Unknown 3D-to-3D model '{model}'")
     opts = payload.get("options") or {}
+    if not isinstance(opts, dict):
+        raise HTTPException(400, "Invalid options")
+    opts.pop("prompt", None)
+    if model == "meshy-n1" and not style:
+        raise HTTPException(400, "Add reference artwork")
 
     new_id = uuid.uuid4().hex[:12]
     new_dir = JOBS_DIR / new_id
     new_dir.mkdir(parents=True)
     import shutil
     shutil.copy(JOBS_DIR / job_id / src["files"]["glb"], new_dir / "input.glb")
+
+    if style:
+        (new_dir / ("style" + style[1])).write_bytes(style[0])
 
     # Facing correction: bake the chosen yaw into the copy before upload
     # (Meshy rigging requires the character to face +Z).
@@ -418,11 +477,12 @@ def derive_job(job_id: str, payload: dict):
             "model_label": providers.MODELS[model]["label"],
             "options": opts,
             "input_image": "input.glb",
+            **({"views": {"style": "style" + style[1]}} if style else {}),
             "source_job": job_id,
             "original_name": src.get("original_name"),
             **({"name": src["name"]} if src.get("name") else {}),  # keep a user rename
             "created_at": time.time(),
-            "est_cost_usd": providers.estimate_cost(model, opts),
+            "est_cost_usd": 0 if providers.MOCK else providers.estimate_cost(model, opts),
             "files": {},
         }
         _save_jobs(jobs)
@@ -440,7 +500,7 @@ def retry_job(job_id: str):
     j = jobs[job_id]
     if j["status"] != "failed":
         raise HTTPException(400, "Only failed jobs can be retried")
-    if not j.get("input_image") or not (JOBS_DIR / job_id / j["input_image"]).exists():
+    if not j.get("options", {}).get("prompt") and (not j.get("input_image") or not (JOBS_DIR / job_id / j["input_image"]).exists()):
         raise HTTPException(400, "The original input for this job is gone")
     with _lock:
         j.pop("fal", None)
@@ -504,15 +564,24 @@ async def replace_model(job_id: str, model_file: UploadFile = File(...)):
     """Save over a model MeshForge saved before (never over a generated one: those cost money)."""
     if job_id not in jobs:
         raise HTTPException(404, "No such job")
-    if jobs[job_id].get("model") != "edit":
+    job = jobs[job_id]
+    converting = job["model"] == "tripo-h35" and job["files"].get("source_fbx") and not job["files"].get("glb")
+    if job.get("model") != "edit" and not converting:
         raise HTTPException(400, "Only models saved from MeshForge can be replaced; save a new one instead")
     data = await _read_upload(model_file, MAX_MODEL_BYTES, "Model")
     _check_glb(data)
+    if converting:
+        with _lock:
+            if not job["files"].get("glb"):
+                (JOBS_DIR / job_id / "converted.glb").write_bytes(data)
+                job["files"]["glb"] = "converted.glb"
+                _save_jobs(jobs)
+        return dict(job)
     (JOBS_DIR / job_id / "model.glb").write_bytes(data)
     with _lock:
         j = jobs[job_id]
         j["finished_at"] = time.time()
-        j["files"] = {"glb": "model.glb", **({"thumbnail": j["files"]["thumbnail"]} if j.get("files", {}).get("thumbnail") else {})}
+        j["files"]["glb"] = "model.glb"
         _save_jobs(jobs)
         return dict(j)
 

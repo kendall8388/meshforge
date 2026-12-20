@@ -122,6 +122,51 @@ class ReleaseChecks(unittest.TestCase):
         job = response.json()
         self.assertEqual(self.client.get(f"/api/jobs/{job['id']}/file/{job['files']['glb']}").status_code, 200)
 
+    def test_fal_catalog(self):
+        import json
+        cases = json.loads((Path(__file__).parent / "catalog-cases.json").read_text(encoding="utf-8"))
+        for key, options, views, cost, route, expected in cases:
+            with self.subTest(key=key, route=route):
+                self.assertEqual(providers.estimate_cost(key, options), cost)
+                self.assertEqual(providers.endpoint(key, options, views), route)
+                payload = providers._build_input(key, "front", options, views)
+                for name, value in expected.items():
+                    self.assertEqual(payload[name], value)
+                if options.get("prompt"):
+                    self.assertFalse({"image_url", "image_urls"} & payload.keys())
+
+    def test_direct_prompt_and_reference_art_are_saved(self):
+        with patch("app._start", side_effect=app._worker), patch("providers.time.sleep"):
+            text = self.client.post("/api/jobs", data={"model": "meshy-t3", "prompt": "ranger"}).json()
+            self.assertIsNone(text["input_image"])
+            self.assertEqual(text["status"], "done")
+            self.assertEqual(text["est_cost_usd"], 0)
+            self.assertEqual(text["options"]["prompt"], "ranger")
+            for key, prompt in [("meshy-t3", "x" * 801), ("trellis-2", "bad"), ("tripo-h35", " ")]:
+                response = self.client.post("/api/jobs", data={"model": key, "prompt": prompt})
+                self.assertEqual(response.status_code, 400)
+            job_url = "/api/jobs/" + text["id"]
+            response = self.client.post(job_url + "/style", files={"style": ("art.png", b"front", "image/png")})
+            self.assertEqual(response.status_code, 200)
+            job = response.json()
+            self.assertEqual(job["source_job"], text["id"])
+            self.assertEqual(job["views"]["style"], "style.png")
+            self.assertEqual(job["status"], "done")
+            self.assertEqual(self.client.post(job_url + "/motion", json={"prompt": "wave", "duration": 1}).status_code, 400)
+
+    def test_motion_file_retained_without_replacing_model(self):
+        job = self.import_sample()
+        url = "/api/jobs/" + job["id"]
+        with patch("providers.MOCK", False), patch("providers.generate_motion") as motion:
+            motion.side_effect = lambda prompt, duration, path: path.write_bytes(b"motion")
+            self.assertEqual(self.client.post(url + "/motion", json={"prompt": "wave", "duration": 13}).status_code, 400)
+            result = self.client.post(url + "/motion", json={"prompt": "wave", "duration": 3}).json()
+            motion.assert_called_once()
+        updated = self.client.get(url).json()
+        self.assertEqual(updated["files"]["glb"], job["files"]["glb"])
+        self.assertEqual(updated["est_cost_usd"], 0.08)
+        self.assertEqual(self.client.get(url + "/file/" + result["file"]).content, b"motion")
+
     def test_downloads_do_not_forward_api_credentials(self):
         seen = []
         def handle(request):

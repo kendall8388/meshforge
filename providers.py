@@ -108,7 +108,7 @@ MODELS = {
         "label": "Hunyuan 3D v3.1 Pro (Tencent)",
         "fal_id": "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d",
         "kind": "image",
-        "description": "Newest Hunyuan — premium quality, optional true PBR materials.",
+        "description": "Premium quality, optional true PBR materials.",
         "est_cost": "$0.375 base, +$0.15 with PBR",
     },
     "hunyuan3d-v3": {
@@ -143,7 +143,7 @@ MODELS = {
         "label": "Meshy 7.1",
         "fal_id": "meshy/v7.1/image-to-3d",
         "kind": "image",
-        "description": "Meshy's latest engine — top-tier production assets, optional PBR and quad topology.",
+        "description": "Detailed assets, optional PBR and quad topology.",
         "est_cost": "$1.20 / generation (textured)",
     },
     # ---- 3D-to-3D (run on an existing library model) ----
@@ -221,6 +221,95 @@ VIEW_SUPPORT = {
 }
 
 
+CATALOG = json.loads((Path(__file__).parent / "static/js/web/catalog.json").read_text(encoding="utf-8"))
+for _key, _model in CATALOG.items():
+    MODELS[_key] = _model
+    PRICES[_key] = _model["price"]
+    if "views" in _model:
+        VIEW_SUPPORT[_key] = _model["views"]
+
+
+def endpoint(key, options, has_views):
+    model = MODELS[key]
+    if options.get("prompt"):
+        prompt = options["prompt"]
+        if not model.get("text_id") or not isinstance(prompt, str) or not prompt.strip() or len(prompt) > model["prompt_limit"]:
+            raise ValueError("Unsupported or invalid 3D prompt")
+        return model["text_id"]
+    if has_views and VIEW_SUPPORT.get(key, {}).get("fal_id"):
+        return VIEW_SUPPORT[key]["fal_id"]
+    return model["fal_id"]
+
+
+def _catalog_input(key, source, o, views, extra):
+    image = {"prompt": o["prompt"]} if o.get("prompt") else {"image_url": source}
+    multi = {"image_urls": [source, *extra]} if extra else image
+    textured = o.get("finish") != "bare"
+    if key == "hyper-rig":
+        p = dict(model_url=source, geometry_file_format="glb", bone_template=o.get("template") or "auto",
+                 skinning_method=o.get("skinning") or "shell")
+        if p["bone_template"] == "custom":
+            if not (o.get("anatomy") or "").strip():
+                raise ValueError("Describe the custom skeleton")
+            p["skeleton_description"] = o["anatomy"].strip()
+        return p
+    if key == "meshy-n1":
+        if not views.get("style"):
+            raise ValueError("Add a reference image")
+        return dict(model_url=source, image_style_url=views["style"], enable_original_uv=o.get("original_uv") is not False)
+    if key == "hyper-low":
+        p = image if o.get("prompt") else {"image_urls": [source, *extra]}
+        p.update(geometry_file_format="glb", face_count=o.get("faces") or 4000,
+                 mesh_mode="Raw" if o.get("topology") == "triangle" else "Quad", material=o.get("material") or "Shaded")
+        if o.get("template"):
+            p.update(rigging=True, rigging_bone_template=o["template"])
+        return p
+    if key == "tripo-h35":
+        p = dict(multi, texture=textured, pbr=textured,
+                 geometry_quality="detailed" if o.get("detailed_geometry") else "standard")
+        if textured:
+            p["texture_quality"] = o.get("finish") or "standard"
+        if o.get("faces"):
+            p["face_limit"] = o["faces"]
+        if o.get("seed"):
+            p["model_seed"] = int(o["seed"])
+        return p
+    if key == "hunyuan-36":
+        p = dict(image, generate_type="Normal" if textured else "Geometry",
+                 face_count=o.get("faces") or 30000, face_strict_mode=bool(o.get("strict")))
+        if extra:
+            p["view_images"] = [{"view": v, "image_url": views[v]} for v in VIEW_ORDER if views.get(v)]
+        if textured:
+            p.update(enable_pbr=bool(o.get("pbr")), texture_resolution=o.get("finish") or "4k")
+        return p
+    # Meshy T2.5, T3 Preview and 7.5
+    p = dict(multi, pose_mode=o.get("pose") or "", enable_pbr=textured and bool(o.get("pbr")))
+    if o.get("prompt") and key != "meshy-t3":
+        p["mode"] = "full" if textured else "preview"
+    else:
+        p["should_texture"] = textured
+    if key == "meshy-75":
+        p["should_remesh"] = bool(o.get("remesh") or o.get("rig"))
+        if o.get("ultra"):
+            p["geometry_resolution"] = "2k"
+        if o.get("low_poly"):
+            p["add_low_poly"] = True
+    if key != "meshy-t25":
+        if textured:
+            p["texture_resolution"] = o.get("finish") or "2k"
+        if key == "meshy-t3" or p.get("should_remesh"):
+            p["topology"] = o.get("topology") or ("quad" if key == "meshy-t3" else "triangle")
+    if o.get("faces") and p.get("should_remesh", True):
+        p["target_polycount"] = o["faces"]
+    if o.get("rig"):
+        p["enable_rigging"] = True
+        if o.get("skeleton"):
+            p["skeleton_template"] = o["skeleton"]
+        if o.get("animate"):
+            p.update(enable_animation=True, animation_action_id=o.get("clip", 1))
+    return p
+
+
 def usable_views(model_key: str, views: dict | None) -> list[str]:
     """Names of the given views this model will actually receive, in order."""
     if not views or model_key not in VIEW_SUPPORT:
@@ -240,7 +329,10 @@ def estimate_cost(model_key: str, options: dict) -> float:
         return 0.0
     total = p["base"]
     for k, v in p.items():
-        if k == "per_clip":
+        if k == "multi_rate":
+            if options.get("multiview") or options.get("prompt"):
+                total += v["bare" if options.get("finish") == "bare" else "textured"]
+        elif k == "per_clip":
             total += v * len(options.get("animation_action_ids") or [])
         elif isinstance(v, dict):
             total += v.get(str(options.get(k)), 0)
@@ -342,7 +434,7 @@ def generate_concepts(model_key: str, prompt: str, count: int, out_dir: str, opt
 
 @dataclass
 class GenerationResult:
-    glb_path: str
+    glb_path: str | None
     thumbnail_path: str | None = None
     extra_files: dict = field(default_factory=dict)
     raw_response: dict = field(default_factory=dict)
@@ -430,6 +522,8 @@ def _build_input(model_key: str, source_url: str, options: dict, view_urls: dict
     filtered by usable_views)."""
     view_urls = view_urls or {}
     extra = [view_urls[v] for v in VIEW_ORDER if v in view_urls]
+    if model_key in CATALOG:
+        return _catalog_input(model_key, source_url, options, view_urls, extra)
     if model_key == "trellis-2":
         payload = {"image_url": source_url}
         if options.get("resolution") in ("512", "1024", "1536"):
@@ -598,6 +692,10 @@ def _score_glb(name: str) -> int:
     user actually asked (and paid) for."""
     n = name.lower()
     score = 0
+    if "armature" in n:
+        score -= 10
+    if "low_poly" in n:
+        score -= 5
     if "animation" in n:
         score += 4
     if "basic" in n:
@@ -609,6 +707,19 @@ def _score_glb(name: str) -> int:
     if "model" in n or "mesh" in n:
         score += 1
     return score
+
+
+def generate_motion(prompt: str, duration: float, dest: Path):
+    """Generate an FBX clip. Only the motion description goes to fal."""
+    endpoint_id = MODELS["hunyuan-motion"]["fal_id"]
+    with httpx.Client(headers={"Authorization": f"Key {FAL_KEY}"}, timeout=300) as client:
+        result = client.post(f"https://fal.run/{endpoint_id}",
+                             json={"prompt": prompt, "duration": duration, "output_format": "fbx"})
+        _raise_for(result, "Motion")
+        url = (result.json().get("fbx_file") or {}).get("url")
+        if not url:
+            raise RuntimeError("Motion returned no FBX file")
+        _download(client, url, dest)
 
 
 def generate(model_key: str, input_path: str, options: dict, out_dir: str,
@@ -652,6 +763,10 @@ def generate(model_key: str, input_path: str, options: dict, out_dir: str,
             if model.get("kind") == "mesh":
                 report("Uploading model to fal storage…")
                 source_url = _upload_to_fal(client, input_path)
+                if model_key == "meshy-n1":
+                    view_urls["style"] = _upload_to_fal(client, views["style"])
+            elif options.get("prompt"):
+                source_url = None
             elif use_views:
                 # several photos would make a huge inline request — upload them instead
                 report(f"Uploading {len(use_views) + 1} photos to fal storage…")
@@ -660,8 +775,7 @@ def generate(model_key: str, input_path: str, options: dict, out_dir: str,
             else:
                 source_url = _image_to_data_uri(input_path)
             payload = _build_input(model_key, source_url, options, view_urls)
-            fal_id = VIEW_SUPPORT.get(model_key, {}).get("fal_id") if use_views else None
-            fal_id = fal_id or model["fal_id"]
+            fal_id = endpoint(model_key, options, use_views)
 
             report("Submitting job to fal.ai…")
             resp = client.post(f"{QUEUE_BASE}/{fal_id}", json=payload)
@@ -725,9 +839,16 @@ def generate(model_key: str, input_path: str, options: dict, out_dir: str,
 
         files = _walk_files(result)
         glbs = [(n, u) for n, u in files if _url_ext(u) == ".glb"]
+        if not glbs and model_key == "tripo-h35":
+            fbx = next((url for _, url in files if _url_ext(url) == ".fbx"), None)
+            if fbx:
+                original = _download(client, fbx, out / "source.fbx")
+                return GenerationResult(glb_path=None, extra_files={"source_fbx": original})
         if not glbs:
             raise RuntimeError(f"No GLB in response: {list(result.keys())}")
         main_name, main_url = max(glbs, key=lambda f: _score_glb(f[0]))
+        if model_key == "hyper-rig":
+            main_url = next((u for n, u in glbs if n == "model_mesh"), main_url)
         glb_path = _download(client, main_url, out / "model.glb")
 
         thumb_path = None

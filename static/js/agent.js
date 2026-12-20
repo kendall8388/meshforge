@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { S } from './state.js';
 import { refreshJobs, jobsById } from './library.js';
+import { quote } from './quote.js';
 import { cfg } from './generate.js';
 import { refreshAnimSel } from './editor.js';
 import { playClip } from './anim.js';
@@ -110,17 +111,32 @@ const api = {
     if (!res.ok) throw new Error(`Import failed: ${(await res.json().catch(() => ({}))).detail || res.status}`);
     return api.openModel((await res.json()).id);
   },
+  async listGenerators() {
+    const generators = cfg.models.filter(m => m.kind === 'image').map(m => ({
+      model: m.key, name: m.label, promptLimit: m.prompt_limit || 0, prices: m.price, description: m.description,
+    }));
+    return { ok: true, demo: cfg.mock, generators };
+  },
   async generateModel(opts = {}) {
     // paid (the user's fal key) unless MeshForge is in demo mode
-    const blob = await dataUrlBlob(opts.image);
-    const key = opts.model || 'trellis-2';
+    const prompt = String(opts.prompt || '').trim();
+    need(!prompt || !opts.image, 'Choose a prompt or an image.');
+    const key = opts.model || (prompt ? 'meshy-t3' : 'trellis-2');
     const m = cfg?.models?.find(x => x.key === key);
-    need(m, `Unknown model "${key}". Models: ${(cfg?.models || []).map(x => x.key).join(', ')}`);
-    need(cfg.mock || opts.confirmCost === true, `This runs ${m.label} on the user's fal.ai account (${m.est_cost || 'paid'}). Ask the user first, then pass {confirmCost:true}.`);
+    need(m?.kind === 'image', 'Choose a model from listGenerators().');
+    if (prompt) need(m.prompt_limit && prompt.length <= m.prompt_limit, 'Use a text-capable model and check its promptLimit.');
+    const options = { ...opts.options, prompt, multiview: false };
+    if (options.animate) options.rig = true;
+    const price = quote(m.price, options);
+    need(cfg.mock || opts.confirmCost === true, `This runs ${m.label} on the user's fal.ai account (~$${price}). Ask the user first, then pass {confirmCost:true}.`);
     const fd = new FormData();
-    fd.append('image', new File([blob], opts.name || 'input.png', { type: blob.type || 'image/png' }));
+    if (prompt) fd.append('prompt', prompt);
+    else {
+      const blob = await dataUrlBlob(opts.image);
+      fd.append('image', new File([blob], opts.name || 'input.png', { type: blob.type || 'image/png' }));
+    }
     fd.append('model', key);
-    fd.append('options', JSON.stringify(opts.options || {}));
+    fd.append('options', JSON.stringify(options));
     const res = await fetch('/api/jobs', { method: 'POST', body: fd });
     if (!res.ok) throw new Error(`Could not start: ${(await res.json().catch(() => ({}))).detail || res.status}`);
     const j = await res.json();
@@ -347,7 +363,8 @@ const METHODS = [
   ['getState', '()', 'The open model (rigged? bones, height), its animations, what is playing, unsaved changes. Start here.'],
   ['listModels / openModel', '() / (id or name)', 'The library (this browser) and opening a model in the viewer. A first visit has the example orc.'],
   ['importModel', '(dataUrl, {name})', 'Add a .glb (base64 data URL) to the library and open it.'],
-  ['generateModel / waitForModel', '({image, model, options, confirmCost}) / (id)', 'Image → 3D on the user\'s fal.ai key (paid unless demo mode: ask first, pass confirmCost:true).'],
+  ['listGenerators', '()', 'Available model keys, prices and prompt limits. A zero limit means image only.'],
+  ['generateModel / waitForModel', '({image OR prompt, model, options, confirmCost}) / (id)', 'Image or prompt → 3D on the user\'s fal.ai key (paid unless demo mode: ask first, pass confirmCost:true).'],
   ['getSkeleton', '()', 'Bones with parent, role, joint position and rest aim, in character space.'],
   ['animationGuide', '()', 'How to write an animation spec (aim/rot/root/ease, anatomy tips) plus the skeleton. Read once before buildAnimation.'],
   ['buildAnimation', '(spec, {replace})', 'Keyframe spec → animation on this rig, played at once (spec.parts: the parts this clip shows; keys can set hands). Returns warnings and measurements (feet vs floor, sliding, loop gap).'],

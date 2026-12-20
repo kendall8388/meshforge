@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { S } from './state.js';
-import { $, errText, esc, toast } from './util.js';
+import { cfg } from './generate.js';
+import { openModal, closeModal } from './actions.js';
+import { $, errText, esc, toast, money } from './util.js';
 import { animScrubEl, animTimeEl, camera, canvas, loader, scene, tc } from './viewer.js';
 import { playClip } from './anim.js';
-import { downloadName, jobsById } from './library.js';
+import { downloadName, jobsById, refreshJobs, buildJobBar } from './library.js';
 import { clipLabel, fitClip, loadAnimationSource, usableClips } from './anim-import.js';
 
 // ---------- animation editor ----------
@@ -447,6 +449,47 @@ $('epSaveLib').onclick = async () => {
   });
   if (res.ok) refreshLib(); else toast('Save failed: ' + await errText(res));
 };
+
+
+// Keep the original FBX in Downloads even if the model changes or the bones cannot be matched.
+export function openMotionModal(job) {
+  const target = S.currentModel;
+  const rigged = !!getBones().length;
+  const price = cfg.models.find(m => m.key === 'hunyuan-motion').price.base;
+  openModal('Hunyuan Motion', 'Describe one human movement. MeshForge saves the FBX in Downloads and fits the clip to the open rig.',
+    `<textarea id="motionPrompt" maxlength="800" aria-label="Motion description" placeholder="Take two steps forward, wave with the right hand, then stop."></textarea>
+     <label class="mrow">Seconds <input id="motionDuration" type="number" min="0.5" max="12" step="0.5" value="5" required></label>`,
+    async () => {
+      const prompt = $('motionPrompt').value.trim(), duration = Number($('motionDuration').value);
+      if (!prompt) return toast('Describe a movement first');
+      if (!$('motionDuration').reportValidity()) return;
+      if (S.currentModel !== target) return toast('Reopen Motion on the current model');
+      closeModal();
+      toast('Generating motion… Keep this tab open.', 'info');
+      try {
+        const res = await fetch('/api/jobs/' + job.id + '/motion', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, duration }) });
+        if (!res.ok) return toast(await errText(res));
+        const { file } = await res.json();
+        await refreshJobs();
+        if (S.currentModel !== target || !jobsById[job.id]) return toast('Motion saved with the original model in Downloads.', 'info');
+        buildJobBar(jobsById[job.id]);
+        const source = await loadAnimationSource('/api/jobs/' + job.id + '/file/' + file, file);
+        if (S.currentModel !== target) return toast('Motion saved in Downloads.', 'info');
+        const clip = usableClips(source.clips)[0];
+        if (!clip) throw new Error('No animation tracks in the FBX');
+        const fitted = fitClip(target, source, clip, S.animClips).clip;
+        fitted.name = 'Motion · ' + prompt.slice(0, 42);
+        addClipToModel(fitted);
+        toast('Motion added. The original FBX is in Downloads.', 'ok');
+      } catch (e) { toast('Motion could not be applied. ' + e.message + ' Check Downloads before retrying.'); }
+    });
+  $('modalCost').textContent = cfg.mock ? 'Add a fal key to generate motion.' :
+    !rigged ? 'Rig the model first.' : 'Estimated cost · ' + money(price) + ' per clip';
+  $('modalGo').textContent = 'Generate motion';
+  $('modalGo').disabled = cfg.mock || !rigged;
+  $('motionPrompt').focus();
+}
 
 // -- import clips from any GLB (Mixamo-via-Blender, downloaded clip files, …) --
 $('epImportClips').onclick = () => $('clipGlbInput').click();

@@ -98,13 +98,19 @@ async function falGenerate(job, report, resume) {
     started = job.fal.submitted_at || now();
     await report('Reconnecting to fal.ai job…');
   } else {
-    const input = await DB.getFile(job.id, job.input_image);
-    if (!input) throw new Error('The input for this job is missing');
+    const input = job.input_image && await DB.getFile(job.id, job.input_image);
+    if (!input && !job.options?.prompt) throw new Error('The input for this job is missing');
     const useViews = P.usableViews(job.model, job.views || {});
     let sourceUrl, viewUrls = {};
     if (model.kind === 'mesh') {
       await report('Uploading model to fal storage…');
       sourceUrl = await P.uploadToFal(key, input, job.input_image);
+      if (job.model === 'meshy-n1') {
+        const style = job.views.style;
+        viewUrls.style = await P.uploadToFal(key, await DB.getFile(job.id, style), style);
+      }
+    } else if (job.options?.prompt) {
+      sourceUrl = null;
     } else if (useViews.length) {
       await report(`Uploading ${useViews.length + 1} photos to fal storage…`);
       sourceUrl = await P.uploadToFal(key, input, job.input_image);
@@ -113,7 +119,7 @@ async function falGenerate(job, report, resume) {
       sourceUrl = await blobToDataUri(input);
     }
     const payload = P.buildInput(job.model, sourceUrl, job.options || {}, viewUrls);
-    const falId = (useViews.length && P.VIEW_SUPPORT[job.model]?.fal_id) || model.fal_id;
+    const falId = P.endpoint(job.model, job.options, useViews.length);
     await report('Submitting job to fal.ai…');
     const r = await fetch(`${P.QUEUE_BASE}/${falId}`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     await P.raiseFor(r, 'Submit');
@@ -160,7 +166,7 @@ async function falGenerate(job, report, resume) {
   }
   await P.raiseFor(r, 'Generation');
   const result = await r.json();
-  const plan = P.planDownloads(result);
+  const plan = P.planDownloads(result, job.model);
   const files = {};
   for (const f of plan) {
     try {
@@ -312,7 +318,7 @@ async function route(request) {
     return json({
       mock: isMock(), web: true,
       models: Object.entries(P.MODELS).map(([key, v]) => ({
-        key, label: v.label, description: v.description, est_cost: v.est_cost, kind: v.kind, price: P.PRICES[key] || {},
+        key, label: v.label, description: v.description, est_cost: v.est_cost, kind: v.kind, prompt_limit: v.prompt_limit, price: P.PRICES[key] || {},
         views: key in P.VIEW_SUPPORT ? { positional: !!P.VIEW_SUPPORT[key].positional } : null,
       })),
       animations: P.ANIMATIONS, animations_full: animationsFull,
@@ -335,16 +341,24 @@ async function route(request) {
     const image = fd.get('image'), model = String(fd.get('model') || '');
     if (!(model in P.MODELS)) throw new HttpError(400, `Unknown model '${model}'`);
     if ((P.MODELS[model].kind || 'image') !== 'image') throw new HttpError(400, `'${model}' works on an existing 3D model — run it from the library`);
-    if (!(image instanceof Blob)) throw new HttpError(400, 'No image');
-    const ext = readImage(image, 'image');
+    const prompt = String(fd.get('prompt') || '').trim();
+    if (prompt && (!P.MODELS[model].text_id || prompt.length > P.MODELS[model].prompt_limit || image))
+      throw new HttpError(400, 'Choose a supported 3D prompt or one image input');
+    if (!prompt && !(image instanceof Blob)) throw new HttpError(400, 'Add a prompt or image');
+    const ext = prompt ? '' : readImage(image, 'image');
     const viewFiles = {};
     for (const v of P.VIEW_ORDER) { const f = fd.get(`view_${v}`); if (f instanceof Blob && f.size) viewFiles[v] = [f, readImage(f, `${v} view`)]; }
     let opts = {};
     try { opts = JSON.parse(String(fd.get('options') || '{}')); } catch {}
     if (!opts || typeof opts !== 'object' || Array.isArray(opts)) opts = {};
     const id = newId();
-    const input = `input${ext}`;
-    await DB.putFile(id, input, new Blob([image], { type: image.type || typeOf(input) }));
+    delete opts.prompt;
+    if (prompt) {
+      if (Object.keys(viewFiles).length) throw new HttpError(400, 'Use either a prompt or photos');
+      opts.prompt = prompt;
+    }
+    const input = prompt ? null : 'input' + ext;
+    if (input) await DB.putFile(id, input, new Blob([image], { type: image.type || typeOf(input) }));
     const views = {};
     for (const v of P.usableViews(model, Object.fromEntries(Object.keys(viewFiles).map(k => [k, true])))) {
       const [f, vext] = viewFiles[v];
@@ -354,7 +368,7 @@ async function route(request) {
     opts.multiview = Object.keys(views).length > 0;
     const job = {
       id, status: 'queued', message: 'Queued', model, model_label: P.MODELS[model].label, options: opts,
-      input_image: input, ...(Object.keys(views).length ? { views } : {}), original_name: image.name || 'image' + ext,
+      input_image: input, ...(Object.keys(views).length ? { views } : {}), original_name: prompt ? prompt.slice(0, 70) : image.name || 'image' + ext,
       created_at: now(), est_cost_usd: isMock() ? 0 : P.estimateCost(model, opts), files: {}, ...(isMock() ? { demo: true } : {}),
     };
     await DB.put('jobs', job);
@@ -365,14 +379,43 @@ async function route(request) {
     const name = decodeURIComponent(m[2]);
     return fileResponse(await DB.getFile(m[1], name), name, method, url.searchParams.get('dl'));
   }
-  if ((m = path.match(/^\/api\/jobs\/([0-9a-f]{12})\/derive$/)) && method === 'POST') {
+  if ((m = path.match(/^\/api\/jobs\/([0-9a-f]{12})\/motion$/)) && method === 'POST') {
+    const id = m[1], src = await DB.get('jobs', id);
+    if (!src?.files?.glb || src.status !== 'done') throw new HttpError(400, 'Open a finished rigged model');
+    if (isMock()) throw new HttpError(400, 'Hunyuan Motion requires a fal key');
+    const { prompt, duration } = await request.json();
+    if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 800 || !Number.isFinite(duration) || duration < 0.5 || duration > 12)
+      throw new HttpError(400, 'Describe a motion and choose 0.5–12 seconds');
+    const model = P.MODELS['hunyuan-motion'];
+    const res = await fetch('https://fal.run/' + model.fal_id, {
+      method: 'POST', headers: { ...P.authHeaders(getKey()), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, duration, output_format: 'fbx' }),
+    });
+    await P.raiseFor(res, 'Motion');
+    const url = (await res.json()).fbx_file?.url;
+    if (!url) throw new HttpError(502, 'Motion returned no FBX file');
+    const key = 'motion_' + newId(), file = key + '.fbx';
+    await DB.putFile(id, file, await fetchBlob(url));
+    await update(id, j => ({ files: { ...j.files, [key]: file }, est_cost_usd: (j.est_cost_usd || 0) + model.price.base }));
+    return json({ file });
+  }
+  if ((m = path.match(/^\/api\/jobs\/([0-9a-f]{12})\/(derive|style)$/)) && method === 'POST') {
     const src = await DB.get('jobs', m[1]);
     if (!src) throw new HttpError(404, 'No such job');
     if (src.status !== 'done' || !src.files?.glb) throw new HttpError(400, 'Source job has no finished model');
-    const payload = await request.json();
+    const ref = m[2] === 'style' ? await request.formData() : null;
+    const payload = ref ? { model: 'meshy-n1', options: { original_uv: ref.get('original_uv') !== 'false' } } : await request.json();
     const model = payload.model;
     if (!(model in P.MODELS) || P.MODELS[model].kind !== 'mesh') throw new HttpError(400, `Unknown 3D-to-3D model '${model}'`);
     const opts = payload.options || {};
+    delete opts.prompt;
+    const style = ref?.get('style');
+    let styleFile;
+    if (model === 'meshy-n1') {
+      if (!(style instanceof Blob) || !style.size || !['.jpg', '.jpeg', '.png', '.webp'].includes(readImage(style, 'reference')))
+        throw new HttpError(400, 'Choose PNG, JPEG or WebP reference artwork');
+      styleFile = 'style' + extOf(style.name);
+    }
     let glb = await DB.getFile(src.id, src.files.glb);
     if (!glb) throw new HttpError(400, "The source model's file is missing");
     const yaw = (((parseInt(opts.facing_yaw, 10) || 0) % 360) + 360) % 360;
@@ -381,9 +424,11 @@ async function route(request) {
       try { glb = await bakeYawRotation(glb, yaw); } catch (e) { throw new HttpError(400, `Could not apply facing rotation: ${e.message}`); }
     }
     const id = newId();
+    if (styleFile) await DB.putFile(id, styleFile, style);
     await DB.putFile(id, 'input.glb', new Blob([glb], { type: 'model/gltf-binary' }));
     const job = {
       id, status: 'queued', message: 'Queued', model, model_label: P.MODELS[model].label, options: opts, input_image: 'input.glb',
+      ...(styleFile ? { views: { style: styleFile } } : {}),
       source_job: src.id, original_name: src.original_name, ...(src.name ? { name: src.name } : {}),
       created_at: now(), est_cost_usd: isMock() ? 0 : P.estimateCost(model, opts), files: {}, ...(isMock() ? { demo: true } : {}),
     };
@@ -395,7 +440,7 @@ async function route(request) {
     const j = await DB.get('jobs', m[1]);
     if (!j) throw new HttpError(404, 'No such job');
     if (j.status !== 'failed') throw new HttpError(400, 'Only failed jobs can be retried');
-    if (!j.input_image || !(await DB.getFile(j.id, j.input_image))) throw new HttpError(400, 'The original input for this job is gone');
+    if (!j.options?.prompt && (!j.input_image || !(await DB.getFile(j.id, j.input_image)))) throw new HttpError(400, 'The original input for this job is gone');
     delete j.fal;
     Object.assign(j, { status: 'queued', message: 'Queued (retry)', files: {}, created_at: now(), est_cost_usd: isMock() ? 0 : P.estimateCost(j.model, j.options || {}) });
     await DB.put('jobs', j);
@@ -448,11 +493,15 @@ async function route(request) {
     // save over a model MeshForge saved before (never over a generated one: those cost money)
     const j = await DB.get('jobs', m[1]);
     if (!j) throw new HttpError(404, 'No such job');
-    if (j.model !== 'edit') throw new HttpError(400, 'Only models saved from MeshForge can be replaced; save a new one instead');
+    const converting = j.model === 'tripo-h35' && j.files?.source_fbx && !j.files.glb;
+    if (j.model !== 'edit' && !converting) throw new HttpError(400, 'Only models saved from MeshForge can be replaced; save a new one instead');
     const f = (await request.formData()).get('model_file');
     if (!(f instanceof Blob)) throw new HttpError(400, 'No file');
-    await DB.putFile(j.id, 'model.glb', await checkGlb(f));
-    return json(await DB.modify('jobs', j.id, cur => cur && { ...cur, finished_at: now(), files: { glb: 'model.glb', ...(cur.files?.thumbnail ? { thumbnail: cur.files.thumbnail } : {}) } }));
+    const name = converting ? 'converted-' + newId() + '.glb' : 'model.glb';
+    await DB.putFile(j.id, name, await checkGlb(f));
+    if (converting) return json(await DB.modify('jobs', j.id, cur => !cur || cur.files.glb ? cur :
+      { ...cur, files: { ...cur.files, glb: name } }));
+    return json(await DB.modify('jobs', j.id, cur => cur && { ...cur, finished_at: now(), files: { ...cur.files, glb: 'model.glb' } }));
   }
 
   // ---- concept images ----

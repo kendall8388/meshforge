@@ -104,7 +104,7 @@ async function refreshJobs() {
   const runs = jobsList.filter(j => j.status === 'done').reduce((s, j) => s + (j.est_cost_usd || 0), 0);
   const spent = runs + conceptSpend;
   $('spend').hidden = !spent;
-  $('spend').textContent = `≈ ${money(spent)} spent on ${jobsList.filter(j => j.status === 'done' && j.est_cost_usd).length} paid runs` +
+  $('spend').textContent = `≈ ${money(spent)} spent on models and motion` +
     (conceptSpend ? ` + concept images` : '');
   $('spend').title = `3D runs ~${money(runs)}` + (conceptSpend ? ` · concept images ~${money(conceptSpend)}` : '') +
     ' — estimated from list prices; check your fal.ai dashboard for exact billing';
@@ -112,7 +112,7 @@ async function refreshJobs() {
   const selJ = jobsList.find(j => j.id === S.selectedJob);
   if (selJ) {
     updateJobBanner(selJ);
-    if (selJ.status === 'done' && selJ.files?.glb) selectJobView(selJ);
+    if (selJ.status === 'done' && (selJ.files?.glb || selJ.files?.source_fbx)) selectJobView(selJ);
   }
   for (const j of shown) {
     const busy = j.status === 'queued' || j.status === 'generating';
@@ -154,7 +154,7 @@ async function refreshJobs() {
       document.querySelectorAll('.job').forEach(x => x.classList.remove('sel'));
       d.classList.add('sel');
       updateJobBanner(j);
-      if (j.status === 'done' && j.files?.glb) selectJobView(j);
+      if (j.status === 'done' && (j.files?.glb || j.files?.source_fbx)) selectJobView(j);
     };
     d.onkeydown = e => {
       if (e.target !== d) return;
@@ -208,7 +208,9 @@ function fileBase(key, j) {
   const k = key.replace(/_\d+$/, '');  // strip dedupe suffix; format comes from the real extension
   let base;
   const clip = k.match(/^animations_(\d+)/);
-  if (k === 'glb' || k === 'file' || k === 'model' || /^model(_urls)?/.test(k)) base = 'Model';
+  if (key === 'glb' && j.options?.animate) base = 'Animated model';
+  else if (k === 'glb' || k === 'file' || k === 'model' || /^model(_urls)?/.test(k)) base = 'Model';
+  else if (key.startsWith('motion_')) base = 'Hunyuan Motion ' + key.slice(-5);
   else if (/^rigged_character/.test(k)) base = 'Rigged character';
   else if (clip) {
     const ids = j.options?.animation_action_ids || [];
@@ -227,7 +229,51 @@ document.addEventListener('click', e => {
   if (menu && !menu.hidden && !e.target.closest('#dlMenuWrap')) menu.hidden = true;
 });
 
+// Tripo can return only an FBX. Keep that file even when a local conversion fails.
+// Only convert the selected result, once, and never replace an existing GLB.
+const converting = new Set();
+async function convertFbx(j) {
+  if (converting.has(j.id)) return;
+  converting.add(j.id);
+  setBanner('Converting FBX for the viewer…', 'busy');
+  const url = '/api/jobs/' + j.id + '/file/' + j.files.source_fbx;
+  let blob;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('FBX unavailable');
+    blob = await res.blob();
+    const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
+    const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+    const { LoadingManager } = await import('three');
+    const manager = new LoadingManager();
+    // Import embedded textures only. Ignore links to external disk paths.
+    manager.setURLModifier(u => /^(blob:|data:)/.test(u) ? u : 'data:,');
+    let loaded;
+    const images = new Promise(resolve => { loaded = resolve; });
+    manager.onLoad = loaded;
+    manager.itemStart('fbx');
+    const root = new FBXLoader(manager).parse(await blob.arrayBuffer(), '');
+    manager.itemEnd('fbx');
+    await images;
+    const data = await new GLTFExporter().parseAsync(root, { binary: true, animations: root.animations });
+    const fd = new FormData();
+    fd.append('model_file', new Blob([data], { type: 'model/gltf-binary' }), 'model.glb');
+    const put = await fetch('/api/jobs/' + j.id + '/model', { method: 'PUT', body: fd });
+    if (!put.ok) throw new Error(await errText(put));
+    await refreshJobs();
+  } catch (error) {
+    if (S.selectedJob !== j.id) return;
+    setBanner('FBX preview unavailable. The original is saved in your library.', 'error');
+    if (blob && await confirmDlg('Download original FBX?', 'Conversion failed. ' + error.message, { ok: 'Download' })) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'tripo.fbx'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+  } finally { converting.delete(j.id); }
+}
+
 function selectJobView(j) {
+  if (!j.files.glb && j.files.source_fbx) return convertFbx(j);
   if (S.shownJobId === j.id) return;
   if (!$('spriteDlg').hidden) return;  // the sprite dialog is using the model; picked up again when it closes
   S.shownJobId = j.id;
@@ -305,7 +351,8 @@ function buildJobBar(j) {
     ['🧩 Add part', async () => (await import('./parts.js')).openPartsDialog()],
     ['✂ Split objects', async () => (await import('./split.js')).openSplitPanel()],
     ['✨ AI animate', async () => (await import('./aianim.js')).openAiPanel()],
-    ['☁ Meshy rig', openRigModal],
+    ['☁ Rig / Animate', openRigModal],
+    ['Motion', async j => (await import('./editor.js')).openMotionModal(j)],
     ['🔧 Remesh', openRemeshModal],
     ['🎨 Retexture', openRetexModal],
     ['🎞 Sprites', openSpriteDialog],

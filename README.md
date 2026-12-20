@@ -1,6 +1,6 @@
 # MeshForge
 
-An open-source, local image-to-3D studio: generate models with your own fal.ai
+An open-source, local 3D studio for images and prompts. You can generate models with your own fal.ai
 account, then view, rig, animate, remesh and render sprite sheets in your browser.
 Without a provider key, the server runs in free mock mode with a bundled sample.
 

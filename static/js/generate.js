@@ -1,4 +1,6 @@
 // Input image, model picker + options, cost estimate, and starting a generation.
+import { setupGenerator, generatorOptions } from './generator-options.js';
+import { quote } from './quote.js';
 import { S } from './state.js';
 import { $, confirmDlg, errText, esc, money, store, toast } from './util.js';
 import { balanceInfo, refreshBalance } from './header.js';
@@ -21,6 +23,9 @@ const OPT_CTRLS = ['trellisRes', 'texSize', 'pixRes', 'pixTex', 'pixDetail', 'pi
 
 function selectModel(key) {
   selectedModel = key;
+  if (inputMode === 'direct') directChoice = key;
+  else imageChoice = key;
+  $('seed').parentElement.hidden = !!modelCfg()?.prompt_limit && key !== 'tripo-h35';
   let selCard = null;
   document.querySelectorAll('.modelCard').forEach(c => {
     const on = c.dataset.key === key;
@@ -38,29 +43,41 @@ function selectModel(key) {
   renderViews();  // which extra views this model can use
   updateGenerateBtn();
 }
-// price tiers for grouping the picker, by default-options price
+// Keep existing projects and saved preferences working, including legacy versions.
 const TIERS = [
-  { max: 0.25, label: 'Drafts', hint: 'under $0.25' },
-  { max: 0.60, label: 'Standard', hint: '$0.25–0.60' },
-  { max: Infinity, label: 'Premium', hint: '$0.60+' },
+  { label: 'Recommended', hint: 'Start here', keys: ['trellis-2', 'meshy-t3', 'tripo-h35'] },
+  { label: 'Budget', hint: 'Fast drafts', keys: ['rodin-fast', 'hunyuan-31-rapid'] },
+  { label: 'Game Ready', hint: 'Lighter meshes', keys: ['hyper-low', 'meshy-t25'] },
+  { label: 'High Detail', hint: 'Final artwork', keys: ['meshy-75', 'hunyuan-36', 'pixal3d', 'rodin-v25', 'tripo-p2'] },
+  { label: 'Legacy', hint: 'Previous versions', keys: ['meshy-71', 'meshy-6', 'tripo-h31', 'hunyuan-31-pro', 'hunyuan3d-v3'] },
 ];
+let inputMode = 'image', imageChoice, directChoice = 'meshy-t3', submitting = false;
+function filterCards() {
+  const direct = inputMode === 'direct';
+  for (const el of $('modelList').children) {
+    el.hidden = direct && !el.dataset.direct;
+  }
+  const key = direct ? directChoice : imageChoice;
+  if (key) selectModel(key);
+}
 function saveGenPrefs() {
   const o = {};
   for (const id of OPT_CTRLS) o[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value;
-  store.set('generate', { model: selectedModel, opts: o });
+  store.set('generate', { model: imageChoice, direct: directChoice, opts: o });
 }
 
 async function loadConfig() {
   cfg = await (await fetch('/api/config')).json();
   if (cfg.mock) $('mockBadge').style.display = 'inline-block';
+  for (const id of ['tabImage', 'tabDirect', 'tabText']) $(id).disabled = false;
   const list = $('modelList'); list.innerHTML = '';
-  const imageModels = cfg.models.filter(x => x.kind === 'image')
-    .sort((a, b) => (a.price.base || 0) - (b.price.base || 0));
+  const imageModels = cfg.models.filter(x => x.kind === 'image');
   for (const tier of TIERS) {
-    const inTier = imageModels.filter(m => TIERS.find(t => (m.price.base || 0) < t.max) === tier);
+    const inTier = tier.keys.map(k => imageModels.find(m => m.key === k)).filter(Boolean);
     if (!inTier.length) continue;
     const h = document.createElement('div');
     h.className = 'tierHead';
+    if (inTier.some(m => m.prompt_limit)) h.dataset.direct = '1';
     h.innerHTML = `<span>${tier.label}</span><span>${tier.hint}</span>`;
     list.appendChild(h);
     for (const m of inTier) {
@@ -70,10 +87,14 @@ async function loadConfig() {
       d.setAttribute('role', 'radio');
       d.innerHTML = `<div class="mhead"><span class="name">${esc(m.label)}</span><span class="price">${money(m.price.base || 0)}</span></div>
         <div class="mbody"><div class="desc">${esc(m.description)}</div><div class="cost">${esc(m.est_cost)}</div><div class="optSlot"></div></div>`;
+      if (m.prompt_limit) {
+        d.dataset.direct = '1';
+        setupGenerator(d.querySelector('.optSlot'), m.key, cfg.animations, updateGenerateBtn);
+      }
       d.onclick = e => { if (!e.target.closest('.optSlot')) selectModel(m.key); };
       d.onkeydown = e => {
         if (e.target !== d) return;  // let option controls inside the card handle their own keys
-        const cards = [...list.querySelectorAll('.modelCard')], i = cards.indexOf(d);
+        const cards = [...list.querySelectorAll('.modelCard:not([hidden])')], i = cards.indexOf(d);
         const next = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
         if (next) {
           e.preventDefault();
@@ -89,7 +110,9 @@ async function loadConfig() {
     if (!OPT_CTRLS.includes(id)) continue;
     if ($(id).type === 'checkbox') $(id).checked = !!v; else $(id).value = v;
   }
-  selectModel(cfg.models.some(m => m.key === prefs?.model && m.kind === 'image') ? prefs.model : selectedModel);
+  imageChoice = imageModels.some(m => m.key === prefs?.model) ? prefs.model : 'trellis-2';
+  if (imageModels.some(m => m.key === prefs?.direct && m.prompt_limit)) directChoice = prefs.direct;
+  filterCards();
   document.querySelector('.modelCard.sel')?.scrollIntoView({ block: 'nearest' });
 }
 for (const id of OPT_CTRLS) $(id).addEventListener('change', () => { saveGenPrefs(); updateGenerateBtn(); });
@@ -120,6 +143,7 @@ function setImages(files) {
   images.forEach(forget);
   VIEW_NAMES.forEach(v => { forget(views[v]); views[v] = null; });  // views belong to the old object
   images = ok;
+  if (inputMode !== 'image') showTab('image');
   renderInput();
 }
 const setImage = f => setImages([f]);
@@ -192,7 +216,7 @@ const modelCfg = () => cfg?.models.find(m => m.key === selectedModel);
 // mirrors providers.usable_views: positional models stop at the first missing view
 function usableViews() {
   const mv = modelCfg()?.views;
-  if (!mv || images.length !== 1) return [];
+  if (inputMode !== 'image' || !mv || images.length !== 1) return [];
   const out = [];
   for (const v of VIEW_NAMES) {
     if (views[v]) out.push(v);
@@ -225,8 +249,9 @@ function renderViews() {
     }
   }
   let note;
-  if (!m?.views) note = `${m?.label || 'This model'} only uses the front image — Meshy 7.1, Tripo H3.1, Rodin and Hunyuan 3D Pro / v3 can use extra views.`;
+  if (!m?.views) note = `${m?.label || 'This model'} only uses the front image — try Meshy 7.5, Tripo H3.5, Hyper3D Low Poly or Hunyuan 3.6 for extra views.`;
   else if (used.length < given.length) note = 'Tripo reads views in order left → back → right, so a missing view skips the ones after it (dimmed).';
+  else if (m.price?.multi_rate) note = 'Extra views cost $0.20 more for geometry or $0.60 more with textures.';
   else if (m.price?.multiview) note = `Extra views add $${m.price.multiview.toFixed(2)} on ${m.label}.`;
   else note = 'Photos of the same object from the side and back — no extra cost.';
   $('viewsNote').textContent = note;
@@ -257,17 +282,23 @@ $('viewInput').onchange = () => {
   $('viewInput').value = '';
 };
 
-// ---- Image / Text tabs ----
+// ---- Photos, direct generation and concept images ----
 function showTab(t) {
-  for (const [id, name] of [['tabImage', 'image'], ['tabText', 'text']]) {
+  inputMode = t;
+  for (const [id, name] of [['tabImage', 'image'], ['tabDirect', 'direct'], ['tabText', 'text']]) {
     $(id).classList.toggle('on', t === name);
     $(id).setAttribute('aria-selected', t === name);
   }
   $('imagePane').hidden = t !== 'image';
   $('textPane').hidden = t !== 'text';
+  $('directPane').hidden = t !== 'direct';
+  if (cfg) filterCards();
+  if (t === 'direct') $('directPrompt').focus();
   if (t === 'text') { loadConcepts(); $('conceptPrompt').focus(); }
 }
 $('tabImage').onclick = () => showTab('image');
+$('tabDirect').onclick = () => showTab('direct');
+$('directPrompt').addEventListener('input', updateGenerateBtn);
 $('tabText').onclick = () => showTab('text');
 
 // ---- text → concept images (the input for image-to-3D) ----
@@ -363,7 +394,8 @@ $('conceptPrompt').addEventListener('keydown', e => {
 
 // ---------- generate ----------
 function collectOpts() {
-  const opts = {};
+  const opts = modelCfg()?.prompt_limit ? generatorOptions(document.querySelector('.modelCard.sel .optSlot')) : {};
+  if (inputMode === 'direct') opts.prompt = $('directPrompt').value.trim();
   const panel = OPT_DIVS[selectedModel];
   if (panel === 'optTrellis') { opts.resolution = $('trellisRes').value; opts.texture_size = $('texSize').value; }
   if (panel === 'optPixal') {
@@ -377,41 +409,48 @@ function collectOpts() {
     opts.hd_texture = $('tripoHd').checked; opts.detailed_geometry = $('tripoGeo').checked; opts.quad = $('tripoQuad').checked;
   }
   if (panel === 'optTripoP2') { opts.texture_quality = $('p2Tex').value; opts.quad = $('p2Quad').checked; }
-  if ($('seed').value) opts.seed = $('seed').value;
+  if (!$('seed').parentElement.hidden && $('seed').value) opts.seed = $('seed').value;
   if (usableViews().length) opts.multiview = true;  // (the server re-derives this from the uploaded views)
   return opts;
 }
-// mirrors providers.estimate_cost
-function estimateCost(modelKey, opts) {
-  const p = cfg?.models.find(m => m.key === modelKey)?.price;
-  if (!p) return 0;
-  let total = p.base || 0;
-  for (const [k, v] of Object.entries(p)) {
-    if (k === 'per_clip') total += v * (opts.animation_action_ids?.length || 0);
-    else if (typeof v === 'object') total += v[String(opts[k])] || 0;
-    else if (k !== 'base' && opts[k]) total += v;
-  }
-  return total;
+function estimateCost(key, opts) {
+  return quote(cfg?.models.find(m => m.key === key)?.price, opts);
 }
 function updateGenerateBtn() {
-  const b = $('generateBtn'), n = images.length;
-  b.disabled = !n;
-  b.title = n ? 'Ctrl+Enter' : '';
+  const b = $('generateBtn'), direct = inputMode === 'direct', n = direct ? 1 : images.length;
   if (!cfg) return;
-  const per = estimateCost(selectedModel, collectOpts());
-  // selected card's chip shows the price with its current options
+  const opts = collectOpts(), per = estimateCost(selectedModel, opts);
+  const limit = modelCfg()?.prompt_limit;
+  const length = opts.prompt?.length || 0;
+  const invalid = document.querySelector('.modelCard.sel input[name=faces]');
+  const badFaces = invalid && !invalid.closest('[hidden]') && !invalid.validity.valid;
+  if (direct) {
+    $('directHint').textContent = 'One model from text · ' + length + ' / ' + limit;
+    $('directHint').classList.toggle('over', length > limit);
+  }
+  const blocked = inputMode === 'text' ? 'Pick a concept image' :
+    direct && !length ? 'Describe a model first' : direct && length > limit ? 'Shorten the prompt' :
+    !n ? 'Add an image to generate' : badFaces ? 'Choose a valid face count' : '';
+  b.disabled = submitting || !!blocked;
+  b.title = blocked || 'Ctrl+Enter';
   const chip = document.querySelector('.modelCard.sel .price');
   if (chip) chip.textContent = money(per);
-  document.querySelectorAll('.modelCard:not(.sel) .price').forEach(c => {
-    c.textContent = money(cfg.models.find(m => m.key === c.closest('.modelCard').dataset.key)?.price.base || 0);
-  });
-  const what = n > 1 ? `Generate ${n} models` : 'Generate 3D model';
-  b.textContent = !n ? 'Add an image to generate' : cfg.mock ? `${what} · demo (free)` : `${what} · ~${money(per * n)}`;
+  for (const c of document.querySelectorAll('.modelCard:not(.sel) .price'))
+    c.textContent = money(estimateCost(c.closest('.modelCard').dataset.key, direct ? { prompt: 'text' } : {}));
+  const what = n > 1 ? `Generate ${n} models` : opts.animate ? 'Generate → Rig → Animate' :
+    opts.rig || opts.template ? 'Generate → Rig' : 'Generate 3D model';
+  const qty = n || 1;
+  const detail = opts.rig ? money(estimateCost(selectedModel, { ...opts, rig: false, animate: false })) +
+    ' + $0.20 rig' + (opts.animate ? ' + $0.12 clip' : '') : money(per) + ' per model';
+  $('runQuote').textContent = inputMode === 'text' ? '' : badFaces ? `Enter ${invalid.min}–${invalid.max} faces.` :
+    detail + (qty > 1 ? ' × ' + qty : '') + (cfg.mock ? ' · Demo uses a sample' : '');
+  b.textContent = submitting ? 'Starting…' : blocked || (cfg.mock ? what + ' · Demo' : what + ' · ~' + money(per * qty));
 }
 
 $('generateBtn').onclick = async () => {
-  if (!images.length) return;
-  const opts = collectOpts(), n = images.length;
+  if ($('generateBtn').disabled || submitting) return;
+  const model = selectedModel, opts = collectOpts(), batch = opts.prompt ? [null] : [...images], n = batch.length;
+  const used = usableViews(), refs = { ...views };
   const label = cfg.models.find(m => m.key === selectedModel)?.label || 'generation';
   const est = estimateCost(selectedModel, opts) * n;
   if (!cfg.mock && balanceInfo?.available && balanceInfo.balance < est) {
@@ -421,16 +460,18 @@ $('generateBtn').onclick = async () => {
       { ok: 'Run anyway' })) return;
   } else if (n > 1 && !await confirmDlg(`Generate ${n} models?`,
     `One ${label} run per image${cfg.mock ? ' (mock mode, free)' : `, ~${money(est)} in total`}.`, { ok: `Generate ${n}` })) return;
-  const used = usableViews(), b = $('generateBtn');
+  const b = $('generateBtn');
+  submitting = true;
   b.disabled = true;
   let started = 0, firstId = null;
-  for (const [i, f] of [...images].entries()) {
+  for (const [i, f] of batch.entries()) {
     if (n > 1) b.textContent = `Starting ${i + 1} / ${n}…`;
     const fd = new FormData();
-    fd.append('image', f);
-    fd.append('model', selectedModel);
+    if (opts.prompt) fd.append('prompt', opts.prompt);
+    else fd.append('image', f);
+    fd.append('model', model);
     fd.append('options', JSON.stringify(opts));
-    if (n === 1) for (const v of used) fd.append(`view_${v}`, views[v]);
+    if (n === 1) for (const v of used) fd.append(`view_${v}`, refs[v]);
     try {
       const res = await fetch('/api/jobs', { method: 'POST', body: fd });
       if (!res.ok) { toast(`Could not start ${n > 1 ? `"${f.name}"` : 'generation'}: ` + await errText(res)); continue; }
@@ -445,8 +486,9 @@ $('generateBtn').onclick = async () => {
   if (firstId) S.selectedJob = firstId;
   if (started) toast(started > 1 ? `Started ${started} ${label} runs — they appear in the library as they finish.`
     : `Started ${label}${used.length ? ` with ${used.length + 1} photos` : ''} — progress shows in the viewer and library.`, 'info');
-  await refreshJobs();
+  submitting = false;
   updateGenerateBtn();
+  await refreshJobs();
 };
 
 export { IMAGE_RE, cfg, conceptSpend, loadConfig, setImage, setImages };

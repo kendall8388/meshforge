@@ -19,7 +19,7 @@
 <body>
 <header>
   <span class="logo">◆ MeshForge</span>
-  <span class="tag">image → textured 3D model</span>
+  <span class="tag">image or text → 3D</span>
   <div id="headRight">
     <span id="mockBadge">MOCK MODE — set FAL_KEY to generate for real</span>
     <button class="hbtn" id="balanceBtn" hidden><span class="lbl">fal balance</span><span class="bal"></span></button>
@@ -31,8 +31,9 @@
   <div class="stepHead">
     <h3>1 · Input</h3>
     <div class="seg" role="tablist" aria-label="Input type">
-      <button id="tabImage" role="tab" aria-selected="true" class="on">Image</button>
-      <button id="tabText" role="tab" aria-selected="false">Text</button>
+      <button id="tabImage" role="tab" disabled aria-selected="true" class="on">Image</button>
+      <button id="tabDirect" role="tab" disabled aria-selected="false">Text → 3D</button>
+      <button id="tabText" role="tab" disabled aria-selected="false">Concepts</button>
     </div>
   </div>
   <div id="imagePane">
@@ -54,6 +55,10 @@
       <input type="file" id="viewInput" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
       <div id="viewsNote" class="hint"></div>
     </div>
+  </div>
+  <div id="directPane" hidden>
+    <textarea id="directPrompt" rows="3" aria-label="3D prompt" placeholder="A forest ranger in leather armor, standing in an A-pose"></textarea>
+    <div id="directHint" class="hint"></div>
   </div>
   <div id="textPane" hidden>
     <textarea id="conceptPrompt" rows="3" placeholder="Describe the object — e.g. “a weathered bronze dragon statue on a round base”"></textarea>
@@ -128,7 +133,7 @@
     <input type="number" id="seed" placeholder="random">
   </label>
 
-  <div id="genDock"><button id="generateBtn" disabled>Generate 3D model</button></div>
+  <div id="genDock"><div id="runQuote" class="hint" aria-live="polite"></div><button id="generateBtn" disabled>Generate 3D model</button></div>
 </div>
 
 <div id="viewerWrap">

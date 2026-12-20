@@ -9,6 +9,9 @@
 // Auth header: "Authorization: Key <FAL_KEY>". fal accepts these calls straight from a web page
 // (CORS), so the visitor's key goes from their browser to fal and nowhere else.
 
+import catalog from './catalog.json' with { type: 'json' };
+import { quote } from '../quote.js';
+
 export const QUEUE_BASE = 'https://queue.fal.run';
 export const REST_BASE = 'https://rest.fal.ai';
 
@@ -36,7 +39,7 @@ export const MODELS = {
     description: 'Strong all-rounder with PBR by default; optional HD textures, detailed geometry and quad mesh.',
     est_cost: '$0.30 / gen · +$0.10 HD textures · +$0.20 detailed geometry · +$0.05 quad' },
   'hunyuan-31-pro': { label: 'Hunyuan 3D v3.1 Pro (Tencent)', fal_id: 'fal-ai/hunyuan-3d/v3.1/pro/image-to-3d', kind: 'image',
-    description: 'Newest Hunyuan — premium quality, optional true PBR materials.', est_cost: '$0.375 base, +$0.15 with PBR' },
+    description: 'Premium quality, optional true PBR materials.', est_cost: '$0.375 base, +$0.15 with PBR' },
   'hunyuan3d-v3': { label: 'Hunyuan3D v3 (Tencent)', fal_id: 'fal-ai/hunyuan3d-v3/image-to-3d', kind: 'image',
     description: 'Previous-generation Hunyuan, same price as v3.1 Pro. Optional PBR.', est_cost: '$0.375 base, +$0.15 with PBR' },
   'rodin-v25': { label: 'Rodin v2.5 (Hyper3D)', fal_id: 'fal-ai/hyper3d/rodin/v2.5', kind: 'image',
@@ -47,7 +50,7 @@ export const MODELS = {
     description: "Tripo's flagship — PBR by default, texture quality up to extreme, free quad mesh.",
     est_cost: '$1.10 / gen · $1.20 detailed · $1.30 extreme textures' },
   'meshy-71': { label: 'Meshy 7.1', fal_id: 'meshy/v7.1/image-to-3d', kind: 'image',
-    description: "Meshy's latest engine — top-tier production assets, optional PBR and quad topology.",
+    description: "Detailed assets, optional PBR and quad topology.",
     est_cost: '$1.20 / generation (textured)' },
   // ---- 3D-to-3D (run on an existing library model) ----
   'meshy-rig': { label: 'Meshy Rigging', fal_id: 'fal-ai/meshy/rigging', kind: 'mesh',
@@ -86,6 +89,12 @@ export const VIEW_SUPPORT = {
   'rodin-fast': {}, 'rodin-v25': {}, 'hunyuan-31-pro': {}, 'hunyuan3d-v3': {},
 };
 
+for (const [key, model] of Object.entries(catalog)) {
+  MODELS[key] = model;
+  PRICES[key] = model.price;
+  if (model.views) VIEW_SUPPORT[key] = model.views;
+}
+
 export const CONCEPT_MODELS = {
   'flux2-flash': { label: 'FLUX.2 [flash]', fal_id: 'fal-ai/flux-2/flash', note: 'fast drafts', price: 0.0053 },
   'nano-banana': { label: 'Nano Banana (Gemini)', fal_id: 'fal-ai/nano-banana', note: 'best prompt following', price: 0.039 },
@@ -103,16 +112,74 @@ export function usableViews(modelKey, views) {
   return names;
 }
 
-export function estimateCost(modelKey, options) {
-  const p = PRICES[modelKey];
-  if (!p) return 0;
-  let total = p.base;
-  for (const [k, v] of Object.entries(p)) {
-    if (k === 'per_clip') total += v * (options.animation_action_ids?.length || 0);
-    else if (typeof v === 'object') total += v[String(options[k])] || 0;
-    else if (k !== 'base' && options[k]) total += v;
+export const estimateCost = (key, options) => quote(PRICES[key], options);
+
+// Options here are also consumed by the standalone provider in providers.py.
+export function endpoint(key, options, hasViews) {
+  const model = MODELS[key];
+  if (options.prompt) {
+    if (!model.text_id || !options.prompt.trim() || options.prompt.length > model.prompt_limit)
+      throw new Error('Unsupported or invalid 3D prompt');
+    return model.text_id;
   }
-  return Math.round(total * 1000) / 1000;
+  return (hasViews && VIEW_SUPPORT[key]?.fal_id) || model.fal_id;
+}
+
+function catalogInput(key, source, o, viewUrls, extra) {
+  const image = o.prompt ? { prompt: o.prompt } : { image_url: source };
+  const multi = extra.length ? { image_urls: [source, ...extra] } : image;
+  const textured = o.finish !== 'bare';
+  if (key === 'hyper-rig') {
+    const p = { model_url: source, geometry_file_format: 'glb', bone_template: o.template || 'auto', skinning_method: o.skinning || 'shell' };
+    if (p.bone_template === 'custom') {
+      if (!o.anatomy?.trim()) throw new Error('Describe the custom skeleton');
+      p.skeleton_description = o.anatomy.trim();
+    }
+    return p;
+  }
+  if (key === 'meshy-n1') {
+    if (!viewUrls.style) throw new Error('Add a reference image');
+    return { model_url: source, image_style_url: viewUrls.style, enable_original_uv: o.original_uv !== false };
+  }
+  if (key === 'hyper-low') {
+    const p = { ...(o.prompt ? image : { image_urls: [source, ...extra] }), geometry_file_format: 'glb',
+      face_count: o.faces || 4000, mesh_mode: o.topology === 'triangle' ? 'Raw' : 'Quad', material: o.material || 'Shaded' };
+    if (o.template) Object.assign(p, { rigging: true, rigging_bone_template: o.template });
+    return p;
+  }
+  if (key === 'tripo-h35') {
+    const p = { ...multi, texture: textured, pbr: textured, geometry_quality: o.detailed_geometry ? 'detailed' : 'standard' };
+    if (textured) p.texture_quality = o.finish || 'standard';
+    if (o.faces) p.face_limit = o.faces;
+    if (o.seed) p.model_seed = int(o.seed);
+    return p;
+  }
+  if (key === 'hunyuan-36') {
+    const p = { ...image, generate_type: textured ? 'Normal' : 'Geometry', face_count: o.faces || 30000, face_strict_mode: !!o.strict };
+    if (extra.length) p.view_images = VIEW_ORDER.filter(v => viewUrls[v]).map(view => ({ view, image_url: viewUrls[view] }));
+    if (textured) Object.assign(p, { enable_pbr: !!o.pbr, texture_resolution: o.finish || '4k' });
+    return p;
+  }
+  // Meshy T2.5, T3 and 7.5 support a single paid request for the whole workflow.
+  const p = { ...multi, pose_mode: o.pose || '', enable_pbr: textured && !!o.pbr };
+  if (o.prompt && key !== 'meshy-t3') p.mode = textured ? 'full' : 'preview';
+  else p.should_texture = textured;
+  if (key === 'meshy-75') {
+    p.should_remesh = !!(o.remesh || o.rig);
+    if (o.ultra) p.geometry_resolution = '2k';
+    if (o.low_poly) p.add_low_poly = true;
+  }
+  if (key !== 'meshy-t25') {
+    if (textured) p.texture_resolution = o.finish || '2k';
+    if (key === 'meshy-t3' || p.should_remesh) p.topology = o.topology || (key === 'meshy-t3' ? 'quad' : 'triangle');
+  }
+  if (o.faces && p.should_remesh !== false) p.target_polycount = o.faces;
+  if (o.rig) {
+    p.enable_rigging = true;
+    if (o.skeleton) p.skeleton_template = o.skeleton;
+    if (o.animate) Object.assign(p, { enable_animation: true, animation_action_id: o.clip ?? 1 });
+  }
+  return p;
 }
 
 const int = v => parseInt(v, 10);
@@ -120,6 +187,7 @@ const int = v => parseInt(v, 10);
 export function buildInput(modelKey, sourceUrl, options, viewUrls = {}) {
   const extra = VIEW_ORDER.filter(v => v in viewUrls).map(v => viewUrls[v]);
   const o = options;
+  if (Object.hasOwn(catalog, modelKey)) return catalogInput(modelKey, sourceUrl, o, viewUrls, extra);
   if (modelKey === 'trellis-2') {
     const p = { image_url: sourceUrl };
     if (['512', '1024', '1536'].includes(String(o.resolution))) p.resolution = int(o.resolution);
@@ -258,6 +326,8 @@ export function urlExt(url) {
 export function scoreGlb(name) {
   const n = name.toLowerCase();
   let s = 0;
+  if (n.includes('armature')) s -= 10;
+  if (n.includes('low_poly')) s -= 5;
   if (n.includes('animation')) s += 4;
   if (n.includes('basic')) s -= 3;
   if (n.includes('rigged')) s += 3;
@@ -269,11 +339,17 @@ export const MODEL_EXTS = ['.glb', '.fbx', '.obj', '.usdz', '.stl'];
 export const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp'];
 
 /** The files of a finished result, named the way providers.generate names them. */
-export function planDownloads(result) {
+export function planDownloads(result, key) {
   const files = walkFiles(result);
   const glbs = files.filter(([, u]) => urlExt(u) === '.glb');
+  if (!glbs.length && key === 'tripo-h35') {
+    const fbx = files.find(([, url]) => urlExt(url) === '.fbx');
+    if (fbx) return [{ key: 'source_fbx', name: 'source.fbx', url: fbx[1], required: true }];
+  }
   if (!glbs.length) throw new FalError(`No GLB in response: ${Object.keys(result).join(', ')}`);
-  const [, mainUrl] = glbs.reduce((a, b) => (scoreGlb(b[0]) > scoreGlb(a[0]) ? b : a));
+  // Hyper3D includes a separate, unanimated GLB alongside the complete model.
+  const full = key === 'hyper-rig' && glbs.find(([name]) => name === 'model_mesh');
+  const [, mainUrl] = full || glbs.reduce((a, b) => (scoreGlb(b[0]) > scoreGlb(a[0]) ? b : a));
   const plan = [{ key: 'glb', name: 'model.glb', url: mainUrl, required: true }];
   const thumb = files.find(([n, u]) => /thumbnail|rendered_image/i.test(n) && IMAGE_EXTS.includes(urlExt(u)));
   if (thumb) plan.push({ key: 'thumbnail', name: 'thumbnail.png', url: thumb[1] });

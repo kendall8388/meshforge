@@ -2,6 +2,7 @@
 import { S } from './state.js';
 import { $, errText, toast } from './util.js';
 import { frontGroup } from './viewer.js';
+import { creatureTemplates } from './generator-options.js';
 import { cfg } from './generate.js';
 import { refreshJobs } from './library.js';
 
@@ -12,6 +13,7 @@ function openModal(title, desc, bodyHtml, onGo) {
   $('modalDesc').textContent = desc;
   $('modalBody').innerHTML = bodyHtml;
   modalAction = onGo;
+  $('modalGo').disabled = false;
   $('modalGo').textContent = 'Start';  // callers may relabel it after opening
   $('modal').classList.remove('side');
   $('modal').hidden = false;
@@ -54,11 +56,20 @@ function openRigModal(j) {
     ? `Model measures ${mh.toFixed(2)} units tall — enter the character's real-world height.`
     : '';
   openModal('Rig / Animate',
-    'Auto-rigs a humanoid model with Meshy (skeleton + skin weights), optionally applying motion clips. ' +
-    'The skeleton is detected automatically — there are no manual joint markers, so the two things that guide it are ' +
-    'height and facing: the character must face the yellow FRONT arrow now shown in the viewer.',
-    `<div class="mrow">Character height (m) <input type="number" id="rigHeight" value="${preHeight}" step="0.1" min="0.1"></div>
-     <div style="font-size:11.5px;color:var(--muted)">${heightHint}</div>
+    'Face the character toward the yellow FRONT arrow. Meshy includes humanoid clips. Hyper3D also rigs creatures and custom anatomy.',
+    `<label class="mrow">Rigging service
+       <select id="rigService"><option value="meshy">Meshy · Humanoid</option><option value="hyper">Hyper3D · Any body</option></select>
+     </label>
+     <div id="hyperPanel" hidden>
+       <label class="mrow">Skeleton <select id="boneTemplate">
+         ${Object.entries(creatureTemplates).map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}
+         <option value="custom">Custom anatomy</option>
+       </select></label>
+       <textarea hidden id="rigAnatomy" aria-label="Custom anatomy" placeholder="Four legs, two wings and a long jointed tail"></textarea>
+       <label class="mrow">Skin weights <select id="rigSkin"><option value="shell">Shell · smooth</option><option value="core">Core · precise</option></select></label>
+     </div>
+     <div id="meshyHeight"><div class="mrow">Character height (m) <input type="number" id="rigHeight" value="${preHeight}" step="0.1" min="0.1"></div>
+     <div style="font-size:11.5px;color:var(--muted)">${heightHint}</div></div>
      <div class="mrow">Facing
        <select id="rigFacing">
          <option value="0">faces the arrow already</option>
@@ -68,6 +79,7 @@ function openRigModal(j) {
        </select>
      </div>
      <div style="font-size:11.5px;color:var(--muted)">Rotation previews live in the viewer and is baked in before rigging.</div>
+     <div id="meshyClips">
      <div style="font-size:12px;color:var(--muted);margin-top:8px">Animation clips (optional, +$0.12 each) — hover a clip to preview:</div>
      <div class="clipTools">
        <input type="text" id="clipSearch" placeholder="Search ${lib.length} clips…">
@@ -75,12 +87,18 @@ function openRigModal(j) {
          ${cats.map(c => `<option>${c}</option>`).join('')}</select>
      </div>
      <div id="clipPreview" hidden><img id="clipPreviewImg" alt=""></div>
-     <div id="clipList"></div>`,
+     <div id="clipList"></div></div>`,
     async () => {
       const ids = [...selClips];
       const options = { height_meters: parseFloat($('rigHeight').value) || 1.7 };
       const yaw = parseInt($('rigFacing').value);
       if (yaw) options.facing_yaw = yaw;
+      if ($('rigService').value === 'hyper') {
+        const template = $('boneTemplate').value, anatomy = $('rigAnatomy').value.trim();
+        if (template === 'custom' && !anatomy) return toast('Describe the anatomy first');
+        return derive(j.id, 'hyper-rig', { template, skinning: $('rigSkin').value, facing_yaw: yaw,
+          ...(template === 'custom' ? { anatomy } : {}) });
+      }
       if (ids.length) options.animation_action_ids = ids;
       await derive(j.id, ids.length ? 'meshy-rig-anim' : 'meshy-rig', options);
     });
@@ -90,7 +108,8 @@ function openRigModal(j) {
     if (S.currentModel) S.currentModel.rotation.y = parseInt(e.target.value) * Math.PI / 180;
   };
   const cost = () => {
-    const n = selClips.size;
+    const n = $('rigService').value === 'hyper' ? 0 : selClips.size;
+    if (cfg.mock) { $('modalCost').textContent = 'Demo · sample model only'; return; }
     $('modalCost').textContent = `Estimated cost: $${(0.20 + 0.12 * n).toFixed(2)}`
       + (n ? ` ($0.20 rig + ${n} clip${n > 1 ? 's' : ''} × $0.12)` : ' (rig only)');
   };
@@ -145,6 +164,14 @@ function openRigModal(j) {
   $('clipSearch').oninput = renderClips;
   $('clipCat').onchange = renderClips;
   $('clipList').onmouseleave = hidePreview;
+  $('rigService').onchange = () => {
+    const hyper = $('rigService').value === 'hyper';
+    $('hyperPanel').hidden = !hyper;
+    $('meshyHeight').hidden = $('meshyClips').hidden = hyper;
+    hidePreview();
+    cost();
+  };
+  $('boneTemplate').onchange = () => { $('rigAnatomy').hidden = $('boneTemplate').value !== 'custom'; };
   $('clipList').onscroll = hidePreview;
   renderClips();
   cost();
@@ -318,15 +345,38 @@ function openRemeshModal(j) {
 
 function openRetexModal(j) {
   openModal('Retexture',
-    "Repaints the model's textures with Meshy 5 from a style prompt — geometry is unchanged.",
-    `<textarea id="retexPrompt" placeholder="e.g. weathered bronze statue, verdigris patina&#10;or: pastel low-poly toy style"></textarea>
-     <div class="mrow"><label class="opt" style="margin:0"><input type="checkbox" id="retexPbr"> PBR materials</label></div>`,
+    'Create a retextured copy from a prompt or your own artwork.',
+    `<label class="mrow">Source <select id="styleMode"><option value="text">Meshy 5 · Text</option>
+       <option value="image">Meshy N1 · Reference image</option></select></label>
+     <div id="styleImage" hidden>
+       <label class="mrow">Artwork <input id="styleFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+       <label class="opt"><input type="checkbox" id="originalUV" checked> Keep original UVs</label>
+       <div class="hint">Use a PNG, JPEG or WebP front view. Meshy N1 creates a 2K base color texture.</div>
+     </div>
+     <div id="styleText"><textarea id="retexPrompt" placeholder="e.g. weathered bronze statue, verdigris patina&#10;or: pastel low-poly toy style"></textarea>
+     <div class="mrow"><label class="opt" style="margin:0"><input type="checkbox" id="retexPbr"> PBR materials</label></div></div>`,
     async () => {
+      if ($('styleMode').value === 'image') {
+        const file = $('styleFile').files[0];
+        if (!file) return toast('Add a reference image first');
+        const data = new FormData();
+        data.append('style', file);
+        data.append('original_uv', String($('originalUV').checked));
+        const res = await fetch('/api/jobs/' + j.id + '/style', { method: 'POST', body: data });
+        if (!res.ok) return toast('Could not start retexturing. ' + await errText(res));
+        S.selectedJob = (await res.json()).id;
+        closeModal();
+        return refreshJobs();
+      }
       const prompt = $('retexPrompt').value.trim();
       if (!prompt) { toast('Describe the texture style first'); return; }
       await derive(j.id, 'meshy-retexture', { text_style_prompt: prompt, pbr: $('retexPbr').checked });
     });
-  $('modalCost').textContent = 'Estimated cost: $0.30';
+  $('styleMode').onchange = () => {
+    $('styleText').hidden = $('styleMode').value === 'image';
+    $('styleImage').hidden = !$('styleText').hidden;
+  };
+  $('modalCost').textContent = cfg.mock ? 'Demo · sample model only' : 'Estimated cost · $0.30';
 }
 
 export { closeModal, openModal, openRemeshModal, openRetexModal, openRigModal, previewReduce, previewRemesh };

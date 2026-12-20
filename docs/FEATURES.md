@@ -1,11 +1,10 @@
-# MeshForge feature guide (original workflow notes)
+# MeshForge feature guide
 
 See [the current README](../README.md) for installation, MIT licensing and the
-release audit. Prices below are historical estimates, not current quotes.
+release audit. Prices are estimates. Check your fal account for actual charges.
 
-Upload a photo → get a fully textured 3D model you can orbit in the browser and
-download as GLB/OBJ/FBX. Same pipeline concept as Meshy.ai — including Meshy's
-own models — but you pay only the raw inference cost, no credit packs.
+Start with a photo or a prompt. Orbit the model in the browser and download a GLB.
+Additional formats depend on the selected provider.
 
 Generation runs on **fal.ai's** hosted GPUs. Image-to-3D models, selectable per job:
 
@@ -21,28 +20,37 @@ Generation runs on **fal.ai's** hosted GPUs. Image-to-3D models, selectable per 
 | **Rodin v2.5** (Hyper3D) | Full-quality Rodin, detailed meshes | $0.40 / gen |
 | **Meshy 6** | The Meshy.ai engine, production assets | $0.80 / gen |
 | **Tripo P2** | Tripo's flagship, PBR by default | $1.10–1.30 / gen by texture quality |
-| **Meshy 7.1** | Meshy's latest engine, top-tier assets | $1.20 / gen textured |
+| **Meshy 7.1** | Earlier Meshy engine | $1.20 / gen textured |
+| **Meshy T3 Preview** | Quad or triangle mesh, optional humanoid rig and clip | $0.40 bare, $0.80 textured, $1.00 at 8K |
+| **Meshy 7.5** | Up to four views, Ultra geometry (+$0.20), low-poly copy (+$0.40), optional rig and clip | $0.80 bare, $1.20 textured, $1.40 at 8K |
+| **Tripo H3.5** | Up to four views, detailed geometry (+$0.15) | $0.30 bare, $0.40–$0.60 textured |
+| **Meshy T2.5** | Separated parts, up to 30,000 triangles, optional rig and clip | $0.20 bare, $0.60 textured |
+| **Hunyuan 3D v3.6** | Strict face count, PBR, textures up to 8K | $0.60 bare or $1.40 textured for one image, $0.80 or $2.00 for text or multiple views |
+| **Hyper3D Low Poly** | 200–10,000 faces, optional creature rig | $0.20 |
 
-Prices are fal.ai list prices as of September 2026; check each model's page on
-fal.ai for current rates.
-
-Plus **3D-to-3D actions** you can run on any finished model in your library
-(buttons appear under the viewer when a model is selected):
+**Tools for existing models** appear below the viewer.
 
 | Action | What it does | Approx. cost |
 |---|---|---|
-| **🦴 Rig / Animate** (Meshy) | Auto-rig a humanoid (skeleton + skin weights), optionally apply clips from Meshy's full 671-clip motion library — searchable by name/category with hover GIF previews in the dialog. Rigged/animated GLB + FBX out; clips play in the viewer with speed control and timeline scrubbing. | $0.20 rig + $0.12 per clip |
+| **☁ Rig / Animate** (Meshy) | Auto-rig a humanoid (skeleton + skin weights), optionally apply clips from Meshy's full 671-clip motion library — searchable by name/category with hover GIF previews in the dialog. Rigged/animated GLB + FBX out; clips play in the viewer with speed control and timeline scrubbing. | $0.20 rig + $0.12 per clip |
 | **🔧 Remesh** (Meshy 5) | Retopologize to quads (animation-ready) or decimate triangles to a polycount budget. Shape and textures preserved. | $0.20 |
 | **🎨 Retexture** (Meshy 5) | Repaint textures from a text style prompt, geometry unchanged. Optional PBR. | $0.30 |
+| **Hyper3D Rigging** | Under Rig / Animate choose automatic, human, quadruped, bird, dragon, kaiju or a custom anatomy description. | $0.20 |
+| **Hunyuan Motion** | On a rigged humanoid choose Motion, describe 0.5–12 seconds and keep the tab open. MeshForge saves the FBX in Downloads and tries to fit the clip. Save a copy to keep your edits. | $0.08 |
+| **Meshy N1** | Under Retexture use a front-view PNG, JPEG or WebP for a 2K base color texture. | $0.30 |
 
-**Other ways in:**
+**Making a model**
 
-- **Text → 3D:** the *Text* tab turns a prompt into 1–4 concept images
+- **Image** groups models under Recommended, Budget, Game Ready, High Detail and Legacy.
+- **Text → 3D** sends the prompt directly to one of the six new generators above.
+- **Generate → Rig → Animate** is available under Output on Meshy T2.5, T3 Preview and 7.5. For a humanoid, choose Rig + animate, a skeleton and a clip. Check the total before running. Rigging adds $0.20 and the selected animation adds $0.12. Meshy 7.5 enables remeshing for rigs. For T3 quads, download the OBJ or FBX. The viewer uses triangles.
+
+- **Concepts** turns a prompt into 1–4 concept images
   (FLUX.2 flash ≈ $0.005 each, or Nano Banana $0.039 each), optionally tuned
   for 3D (plain background, whole object). Pick one and generate as usual,
   so you only pay for 3D once the image looks right.
 - **Extra photos:** add left / back / right views of the same object for
-  sharper backs and sides. Meshy 7.1, Tripo H3.1 and Rodin take them at no
+  sharper backs and sides. Meshy 7.1 and 7.5, Tripo H3.1 and H3.5, Hyper3D Low Poly and Rodin take them at no
   extra cost; Hunyuan 3D Pro / v3 add $0.15. Tripo reads them in order
   (left → back → right), so a missing view skips the later ones.
 - **Batch:** select or drop several images to start one model per image.

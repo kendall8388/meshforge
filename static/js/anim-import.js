@@ -153,8 +153,14 @@ function describe(root, clips = []) {
     rest = build(true, lift);
   }
   const byRole = new Map(), spine = [];
+  // Hunyuan Motion uses the SMPL joint convention. Here Shoulder moves the
+  // upper arm, and Foot is the toe. Keep other rigs' existing names intact.
+  const smpl = bones.some(b => b.name === 'L_Collar') && bones.some(b => b.name === 'L_Ankle');
+  const joints = { Hip: 'thigh', Knee: 'calf', Ankle: 'foot', Foot: 'toe',
+    Collar: 'shoulder', Shoulder: 'upperarm', Elbow: 'forearm', Wrist: 'hand' };
   for (const b of bones) {
-    const r = roleOf(b.name);
+    const match = smpl && /^([LR])_(\w+)$/.exec(b.name);
+    const r = match && Object.hasOwn(joints, match[2]) ? match[1].toLowerCase() + '_' + joints[match[2]] : roleOf(b.name);
     if (!r) continue;
     if (r === 'spine') spine.push(b);
     else if (!byRole.has(r)) byRole.set(r, b);
